@@ -189,7 +189,7 @@ La password definita durante la configurazione, o in seguito, regola l’accesso
 |---|---|
 | **WEB** | — |
 | Gruppo Telegram | [https://t.me/shackcore](https://t.me/shackcore) |
-| **GITHUB** | — |
+| **GITHUB** | [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless) |
 | Contatto | [radio.f1fqn@gmail.com](mailto:radio.f1fqn@gmail.com) |
 
 La documentazione completa è fornita con ogni versione in francese, inglese, spagnolo, italiano e portoghese.

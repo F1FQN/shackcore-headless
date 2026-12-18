@@ -189,7 +189,7 @@ A palavra-passe definida durante a instalação, ou mais tarde, controla o acess
 |---|---|
 | **WEB** | — |
 | Grupo Telegram | [https://t.me/shackcore](https://t.me/shackcore) |
-| **GITHUB** | — |
+| **GITHUB** | [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless) |
 | Contacto | [radio.f1fqn@gmail.com](mailto:radio.f1fqn@gmail.com) |
 
 A documentação completa é fornecida com cada versão em francês, inglês, espanhol, italiano e português.

@@ -189,7 +189,7 @@ Le mot de passe défini lors de l’initialisation, ou plus tard, régit l’acc
 |---|---|
 | **WEB** | — |
 | Groupe Telegram | [https://t.me/shackcore](https://t.me/shackcore) |
-| **GITHUB** | — |
+| **GITHUB** | [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless) |
 | Contact | [radio.f1fqn@gmail.com](mailto:radio.f1fqn@gmail.com) |
 
 La documentation complète est fournie avec chaque version, en français, anglais, espagnol, italien et portugais.

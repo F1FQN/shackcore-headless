@@ -189,7 +189,7 @@ The password defined during setup, or later, controls remote access.
 |---|---|
 | **WEB** | — |
 | Telegram group | [https://t.me/shackcore](https://t.me/shackcore) |
-| **GITHUB** | — |
+| **GITHUB** | [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless) |
 | Contact | [radio.f1fqn@gmail.com](mailto:radio.f1fqn@gmail.com) |
 
 The complete documentation is supplied with every release in French, English, Spanish, Italian and Portuguese.

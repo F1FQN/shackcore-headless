@@ -7,7 +7,7 @@ This manual describes **ShackCore 1.0.34**, remote-control software for transcei
 **Bugs and suggestions: radio.f1fqn@gmail.com**  
 **WEB**  
 **Telegram group:** [https://t.me/shackcore](https://t.me/shackcore)  
-**GITHUB**
+**GITHUB:** [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless)
 
 > **Real transmission.** ShackCore can control a transmitter's PTT, CAT, and audio. Check the antenna, frequency, power, mode and presence of an operator before any transmission.
 

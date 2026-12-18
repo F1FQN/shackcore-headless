@@ -7,7 +7,7 @@ Este manual describe **ShackCore 1.0.34**, software de control remoto para trans
 **Errores y sugerencias: radio.f1fqn@gmail.com**  
 **WEB**  
 **Grupo de Telegram:** [https://t.me/shackcore](https://t.me/shackcore)  
-**GITHUB**
+**GITHUB:** [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless)
 
 > **Transmisión real.** ShackCore puede controlar el PTT, CAT y el audio de un transmisor. Verifique la antena, frecuencia, potencia, modo y presencia de un operador antes de cualquier transmisión.
 

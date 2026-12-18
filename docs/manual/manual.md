@@ -7,7 +7,7 @@ Ce manuel décrit **ShackCore 1.0.34**, logiciel de contrôle à distance pour �
 **Bugs et suggestions : radio.f1fqn@gmail.com**  
 **WEB**  
 **Groupe Telegram :** [https://t.me/shackcore](https://t.me/shackcore)  
-**GITHUB**
+**GITHUB :** [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless)
 
 > **Émission réelle.** ShackCore peut commander le PTT, le CAT et l’audio d’un émetteur. Vérifier l’antenne, la fréquence, la puissance, le mode et la présence d’un opérateur avant toute émission.
 
