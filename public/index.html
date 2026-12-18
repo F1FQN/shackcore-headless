@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>CAT Control Desk · Hamlib</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b0f'/%3E%3Cpath d='M7 22V10h4l5 7v-7h4v12h-4l-5-7v7z' fill='%2357e6ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="auth-gate" id="authGate" hidden>
+  <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-brand"><span>SHACKCORE</span><em>HEADLESS</em></div>
+    <div class="auth-kicker" id="authKicker">ACCÈS À LA STATION</div>
+    <h1 id="authTitle">Connexion</h1>
+    <p class="auth-lead" id="authLead"></p>
+    <div class="auth-banner" id="authOwnerBanner" hidden></div>
+    <form id="authForm" class="auth-form" hidden>
+      <label for="authPassword" id="authPasswordLabel">Mot de passe</label>
+      <input id="authPassword" type="password" autocomplete="current-password" spellcheck="false">
+      <button class="btn primary auth-submit" id="authLogin" type="submit">Se connecter</button>
+    </form>
+    <div class="auth-guest-block">
+      <button class="btn auth-guest" id="authGuestBtn" type="button">Connexion SWL</button>
+      <p id="authGuestHint"></p>
+    </div>
+    <div class="auth-waiting" id="authWaiting" hidden>
+      <b id="authWaitingTitle">Reprise de la station</b>
+      <span id="authWaitingText"></span>
+    </div>
+    <div class="auth-error" id="authError" hidden></div>
+    <p class="auth-foot" id="authFooter"></p>
+  </div>
+</div>
+
+<div class="guest-eviction-gate" id="guestEviction" hidden>
+  <div class="guest-eviction-card" role="alertdialog" aria-modal="true" aria-labelledby="guestEvictionTitle">
+    <div class="auth-kicker" id="guestEvictionKicker">PROFIL SWL</div>
+    <h2 id="guestEvictionTitle"></h2>
+    <p id="guestEvictionBody"></p>
+    <div class="guest-eviction-count" id="guestEvictionCount"></div>
+  </div>
+</div>
+
+<div class="startup-gate" id="startupGate">
+  <div class="startup-card" role="dialog" aria-modal="true" aria-labelledby="startupTitle">
+    <div class="startup-brand"><span>HAMLIB</span><b id="startupRigModel">POSTE</b><em>CAT CONTROL DESK</em></div>
+    <label class="startup-language" for="startupLanguage">
+      <span>Langue / Language</span>
+      <select id="startupLanguage">
+        <option value="fr" data-i18n-skip>Français</option>
+        <option value="en" data-i18n-skip>English</option>
+        <option value="es" data-i18n-skip>Español</option>
+        <option value="it" data-i18n-skip>Italiano</option>
+        <option value="pt" data-i18n-skip>Português</option>
+      </select>
+    </label>
+    <div class="startup-kicker">VALIDATION DE LA LIAISON CAT</div>
+    <h1 id="startupTitle">CONNEXION AU POSTE</h1>
+    <p class="startup-lead">L'interface ne s'ouvre qu'une fois le poste réellement joignable.
+      Aucun mode démonstration n'est utilisé.</p>
+    <div class="startup-state" id="startupState"><i></i><span>Connexion au serveur CAT…</span></div>
+    <div class="startup-progress"><i id="startupBar"></i></div>
+    <div class="startup-error" id="startupError" hidden></div>
+    <div class="startup-log" id="startupLog"></div>
+    <div class="startup-actions">
+      <button class="btn primary" id="startupSettings">RÉGLAGES CAT</button>
+      <button class="btn" id="startupRetry">RÉESSAYER</button>
+      <button class="btn" id="startupConsole">CONSOLE CAT</button>
+    </div>
+    <div class="startup-foot">Port USB CI-V · Hamlib / rigctld · validation par lecture de fréquence</div>
+  </div>
+</div>
+<div class="app">
+
+  <main class="stage" id="stage">
+    <div class="rig-scale" id="rigScale">
+      <div class="rig" id="rig">
+
+        <!-- ======================= BANDEAU SUPÉRIEUR ======================= -->
+        <div class="rig-top">
+          <div class="rig-brand">
+            <span class="station-logo" id="stationCall">—</span>
+            <span class="rig-model" id="rigModelLabel">POSTE</span>
+          </div>
+          <div class="topbar-status" id="topbarStatus">
+          <span class="status-badge" id="connBadge"><i class="dot"></i><span id="connText">CONNEXION…</span></span>
+          <span class="status-badge ghost" id="modeBadge">USB CAT</span>
+          <span class="status-badge ghost" id="hamlibBadge">HAMLIB</span>
+          <span class="status-badge ghost" id="serverVersionBadge" title="Version du serveur en cours">SERVEUR —</span>
+          <span class="status-badge ghost" id="audioBadge">AUDIO OFF</span>
+          <span class="status-badge ghost weather" id="weatherBadge" title="Température extérieure selon le QRA">EXT —</span>
+          <span class="status-badge ghost" id="qraBadge" title="QRA Locator">QRA —</span>
+          <span id="swlCountdown" class="swl-countdown" title="Temps restant SWL" hidden>15:00</span>
+          </div>
+          <div class="topbar-actions">
+          <div class="top-clock" title="Date, heure UTC et heure locale">
+          <span class="top-times">
+          <span class="top-date" id="topDate">--</span>
+          <span id="topLocalClock">--:--:--</span><small id="topLocalZone">LOCAL</small>
+          <span class="top-sep">|</span>
+          <span id="utcClock">--:--:--</span><small>UTC</small>
+          </span>
+          </div>
+          <button class="top-button" data-open-console title="Console CAT">CAT</button>
+          <button class="top-button" data-open-settings="audio" title="Gestion audio">AUDIO</button>
+          <button class="top-button primary" data-open-settings="conn" title="Réglages et connexion">MENU</button>
+          <button class="top-button icon" id="fullscreenBtn" title="Plein écran" aria-label="Plein écran">
+          <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+          </div>
+          <span class="mobile-top-break" aria-hidden="true"></span>
+          <button class="top-button mobile-power" id="mobilePowerBtn" title="Mise sous tension">POWER</button>
+        </div>
+
+        <!-- ======================= PANNEAU PRINCIPAL ======================= -->
+        <div class="panel">
+
+          <!-- Colonne gauche -->
+          <aside class="col col-left">
+            <button class="power-key" id="powerBtn" aria-pressed="true" title="Mise sous tension">
+              <span class="power-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 3v9" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M6.4 6.3a8 8 0 1 0 11.2 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </span>
+              <span class="power-text">POWER</span>
+              <i class="led" id="powerLed"></i>
+            </button>
+
+            <div class="filter-matrix" aria-label="Filtres et fonctions">
+              <div class="filter-matrix-title">FILTRES</div>
+              <div class="filter-grid">
+                <button class="fn-key filter-choice" data-action="setFilter" data-value="1" id="filter1"><i class="led"></i><span class="fn-main">FILTRE 1</span></button>
+                <button class="fn-key filter-choice" data-action="setFilter" data-value="2" id="filter2"><i class="led"></i><span class="fn-main">FILTRE 2</span></button>
+                <button class="fn-key filter-choice" data-action="setFilter" data-value="3" id="filter3"><i class="led"></i><span class="fn-main">FILTRE 3</span></button>
+                <button class="fn-key" data-action="openPbt" id="fnPbt"><i class="led"></i><span class="fn-main">PBT</span><span class="fn-sub">TWIN</span></button>
+                <button class="fn-key" data-action="toggleFunc" data-func="NB" id="fnNb"><i class="led"></i><span class="fn-main">NB</span><span class="fn-sub">BLANKER</span></button>
+                <button class="fn-key" data-action="toggleFunc" data-func="NR" id="fnNr"><i class="led"></i><span class="fn-main">NR</span><span class="fn-sub">DSP</span></button>
+                <button class="fn-key" data-action="cycleNotch" id="fnNotch"><i class="led"></i><span class="fn-main">NOTCH</span><span class="fn-sub" id="fnNotchSub">OFF</span></button>
+                <button class="fn-key" data-action="cycleAgc" id="fnAgc"><i class="led"></i><span class="fn-main" id="fnAgcMain">AGC-F</span><span class="fn-sub" id="fnAgcSub">FAST</span></button>
+              </div>
+            </div>
+
+            <div class="memory-matrix" aria-label="Mémoires">
+              <div class="memory-matrix-title">MEMOIRES</div>
+              <div class="memory-grid" id="memoryGrid"></div>
+            </div>
+
+            <div class="left-controls">
+            <div class="pot-matrix">
+              <div class="pot-matrix-title">RÉGLAGES</div>
+            <div class="pot-grid" aria-label="Réglages linéaires">
+              <div class="pot-row" style="--pot-accent:#57e6ff">
+                <div class="pot-head"><span>VOLUME TRANSCEIVER</span><b id="afValue">42 %</b></div>
+                <div class="pot-body">
+                  <div class="pot-slider"><input type="range" id="potAf" min="0" max="100" step="1" value="42" aria-label="Volume audio"></div>
+                  <div class="pot-bar" title="Niveau audio reçu"><i id="barAf"></i></div>
+                </div>
+                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+              </div>
+
+              <div class="pot-row" style="--pot-accent:#b48cff">
+                <div class="pot-head"><span>VOLUME PC (HP, Casque audio)</span><b id="pcValue">70 %</b></div>
+                <div class="pot-body">
+                  <div class="pot-slider"><input type="range" id="potPc" min="0" max="100" step="1" value="70" aria-label="Volume de sortie audio du PC"></div>
+                  <div class="pot-bar" title="Niveau audio envoyé au PC"><i id="barPc"></i></div>
+                </div>
+                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+              </div>
+
+              <div class="pot-row no-bar" style="--pot-accent:#57e6ff">
+                <div class="pot-head" title="IC-7300 : le squelch agit en FM, ou dans tous les modes si RF/SQL Control = SQL."><span>SQUELCH</span><b id="sqlValue">8 %</b></div>
+                <div class="pot-body">
+                  <div class="pot-slider"><input type="range" id="potSql" min="0" max="100" step="1" value="8" aria-label="Squelch" title="IC-7300 : SQL actif en FM, ou en toutes modes si RF/SQL Control = SQL"></div>
+                </div>
+                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+              </div>
+
+              <div class="pot-row" style="--pot-accent:#55e0a4">
+                <div class="pot-head"><span>NIVEAU RF</span><b id="rfValue">78 %</b></div>
+                <div class="pot-body">
+                  <div class="pot-slider"><input type="range" id="potRf" min="0" max="100" step="1" value="78" aria-label="Gain RF"></div>
+                  <div class="pot-bar" title="Niveau RF reçu"><i id="barRf"></i></div>
+                </div>
+                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+              </div>
+
+              <div class="pot-row" style="--pot-accent:#ffb03a">
+                <div class="pot-head"><span>GAIN MIC</span><b id="micValue">35 %</b></div>
+                <div class="pot-body">
+                  <div class="pot-slider"><input type="range" id="potMic" min="0" max="100" step="1" value="35" aria-label="Gain microphone"></div>
+                  <div class="pot-bar" title="Niveau microphone émis"><i id="barMic"></i></div>
+                </div>
+                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+              </div>
+
+              <div class="pot-row no-bar" style="--pot-accent:#ff8a5c">
+                <div class="pot-head"><span>PUISSANCE TX</span><b id="powerValue">50 %</b></div>
+                <div class="pot-body">
+                  <div class="pot-slider"><input type="range" id="potPower" min="0" max="100" step="1" value="50" aria-label="Puissance TX"></div>
+                </div>
+                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+              </div>
+            </div>
+            </div>
+            </div>
+          </aside>
+
+          <!-- Écran -->
+          <section class="screen-bezel" aria-label="Écran du transceiver">
+            <i class="screw s-tl"></i><i class="screw s-tr"></i><i class="screw s-bl"></i><i class="screw s-br"></i>
+            <div class="screen" id="screen">
+              <div class="screen-glare"></div>
+              <div class="screen-alert" id="screenAlert" hidden></div>
+              <div class="scr-head">
+                <div class="scr-head-left">
+                  <span class="scr-vfo" id="vfoTag">VFO A</span>
+                  <span class="scr-pill mode" id="pillMode" data-open-modes="1">USB</span>
+                  <span class="scr-pill" id="pillFilter" data-open-filters="1">FIL1</span>
+                  <span class="scr-pill dim" id="pillBw">2.4k</span>
+                  <span class="scr-pill" id="pillAgc">AGC F</span>
+                  <span class="scr-pill" id="pillPre">PRE 1</span>
+                  <span class="scr-pill off" id="pillAtt">ATT</span>
+                  <span class="scr-pill alert hidden" id="pillSplit">SPLIT</span>
+                  <span class="scr-pill alert hidden" id="pillRit">RIT</span>
+                  <span class="scr-pill alert hidden" id="pillXit">XIT</span>
+                  <span class="scr-pill tx hidden" id="pillTx">TX</span>
+                </div>
+                <div class="scr-head-right">
+                  <span id="scrCatState">CAT OK</span>
+                  <span class="scr-sep">|</span>
+                  <span id="scrDate">--/--/----</span>
+                  <span class="scr-sep">|</span>
+                  <span id="scrClock">--:--:--</span><span class="dim">UTC</span>
+                  <span class="scr-sep">|</span>
+                  <span id="scrLocalClock">--:--:--</span><span id="scrLocalZone" class="dim">LOCAL</span>
+                </div>
+              </div>
+
+              <div class="screen-main">
+                <div class="freq-zone" id="freqZone" role="button" tabindex="0" title="Cliquer pour saisir une fréquence">
+                  <div class="freq-line">
+                    <div class="vfo-a-line">
+                      <span class="vfo-a-label">VFO A</span>
+                      <span class="freq" id="freqDisplay">14.074.00</span>
+                      <span class="freq-unit" id="freqUnit">MHz</span>
+                    </div>
+                    <div class="vfo-b-line">
+                      <span>VFO B</span><b id="vfoBFreq">7.074.00</b><span class="vfo-b-unit">MHz</span>
+                    </div>
+                  </div>
+                  <div class="freq-sub">
+                    <span class="band-chip" id="bandName">20m</span>
+                    <span class="sep">·</span>
+                    <span id="modeLong">USB</span>
+                    <span class="sep">·</span>
+                    <span id="filterText">FIL1 · 2.4 kHz</span>
+                    <span class="sep" id="stepSep">·</span>
+                    <span id="stepText">PAS 1k</span>
+                    <span class="vfo-b-inline"><span>VFO B</span><b id="vfoBFreqInline">7.074.00</b><span class="vfo-b-unit">MHz</span></span>
+                  </div>
+                  <div class="freq-aux">
+                    <span id="splitLine" class="hidden">TX <b id="txFreqDisplay">14.074.00</b></span>
+                    <span id="ritLine" class="hidden">RIT <b id="ritDisplay">+0</b> Hz</span>
+                    <span id="xitLine" class="hidden">XIT <b id="xitDisplay">+0</b> Hz</span>
+                    <span id="tuneLine" class="hidden">TUNER EN COURS…</span>
+                  </div>
+                </div>
+
+
+                <div class="meter-zone">
+                  <div class="meter-head">
+                    <span class="meter-title" id="meterTitle">S-MÈTRE</span>
+                    <span class="meter-readout" id="sReadout">57</span>
+                    <span class="meter-dbm" id="dbmReadout">-80 dBm</span>
+                  </div>
+                  <div class="seg-meter" id="sMeter" aria-hidden="true"></div>
+                  <div class="meter-scale">
+                    <span>51</span><span>53</span><span>55</span><span>57</span><span>59</span><span>+20</span><span>+40</span><span>+60</span>
+                  </div>
+                  <div class="tx-meters" id="txMeters">
+                    <div class="tx-meter"><span>PO</span><div class="mini-bar"><i id="poBar"></i></div><b id="poValue">0</b></div>
+                    <div class="tx-meter"><span>SWR</span><div class="mini-bar"><i id="swrBar"></i></div><b id="swrValue">1.0</b></div>
+                    <div class="tx-meter"><span>ALC</span><div class="mini-bar"><i id="alcBar"></i></div><b id="alcValue">0%</b></div>
+                    <div class="tx-meter"><span>COMP</span><div class="mini-bar"><i id="compBar"></i></div><b id="compValue">0%</b></div>
+                  </div>
+                </div>
+
+                <div class="scope-zone" id="scopeZone">
+                  <canvas id="scopeCanvas" width="900" height="260"></canvas>
+                  <div class="scope-hud-top">
+                    <span class="scope-badge" id="scopeSpan">±25 kHz</span>
+                    <span class="scope-badge dim" id="scopeSource">SCOPE RF</span>
+                    <span class="scope-badge dim" id="scopeRef">REF -10 dB</span>
+                    <span class="scope-badge hold hidden" id="scopeHold">HOLD</span>
+                    <button class="scope-badge action" id="scopeAuto" title="Calage automatique sur une porteuse stable à moins de 10 kHz">AUTO</button>
+                  </div>
+                  <div class="scope-hud-bottom">
+                    <span id="scopeCenterLabel">14.074.00</span>
+                    <span id="scopeModeLabel">EN ATTENTE DU SCOPE RF</span>
+                  </div>
+                  <span id="scopeTip" class="scope-tip hidden">—</span>
+                </div>
+              </div>
+
+              <div class="screen-softkeys">
+                <button data-open-settings="scope"><b>F1</b>SCOPE</button>
+                <button data-open-settings="audio"><b>F2</b>AUDIO</button>
+                <button data-open-settings="memo"><b>F3</b>MÉMOIRES</button>
+                <button data-open-settings="rx"><b>F4</b>RÉGLAGES</button>
+                <button data-open-console><b>F5</b>CAT</button>
+                <button data-screen-action="hold"><b>F6</b>HOLD</button>
+                <button data-screen-action="meter"><b>F7</b>MÈTRE</button>
+              </div>
+
+              <div class="screen-popover modes" id="modePopover" hidden>
+                <div class="pop-head">MODE DE DÉMODULATION</div>
+                <div class="pop-grid" id="modeGrid"></div>
+              </div>
+              <div class="screen-popover filters" id="filterPopover" hidden>
+                <div class="pop-head">FILTRE / BANDE PASSANTE</div>
+                <div class="pop-row" id="filterButtons"></div>
+                <label class="pop-slider">Largeur <input type="range" id="popWidth" min="50" max="6000" step="50"><b id="popWidthVal">2400 Hz</b></label>
+                <div class="pop-actions"><button id="pbtOpen">TWIN PBT…</button><button class="accent" id="filterClose">FERMER</button></div>
+              </div>
+
+              <div class="boot" id="bootOverlay">
+                <div class="boot-brand"><span>HAMLIB</span><b id="bootRigModel">POSTE</b></div>
+                <div class="boot-title">LECTURE DES DONNÉES CAT</div>
+                <div class="boot-progress"><i id="bootBar"></i></div>
+                <div class="boot-log" id="bootLog"></div>
+                <div class="boot-foot"><span id="bootStatus">Connexion au poste…</span><span id="bootCount">0 champ</span></div>
+              </div>
+
+              <div class="standby" id="standbyOverlay" hidden>
+                <div class="standby-icon">
+                  <svg viewBox="0 0 24 24"><path d="M12 3v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6.4 6.3a8 8 0 1 0 11.2 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                </div>
+                <div class="standby-title" id="standbyTitle">STANDBY</div>
+                <div class="standby-sub" id="standbySub">Appuyez sur POWER pour allumer le poste</div>
+              </div>
+            </div>
+            <div class="bezel-label">4.3" TOUCH SCREEN · BAND SCOPE</div>
+          </section>
+
+          <!-- Colonne droite -->
+          <aside class="col col-right">
+            <div class="vfo-panel" aria-label="VFO">
+              <div class="vfo-panel-title">VFO</div>
+              <div class="vfo-panel-body">
+                <div class="vfo-dial">
+                  <div class="dial-ticks"></div>
+                  <div class="dial" id="tuningDial" aria-label="Molette d'accord">
+                    <div class="dial-rotor" id="dialRotor">
+                      <div class="dial-cap">
+                        <span class="dial-mark"></span>
+                        <span class="dial-dot"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="vfo-controls">
+                  <button class="key vfo-control rit-under" data-action="toggleRit" id="ritKey" title="Activer le RIT"><i class="led"></i>RIT<small id="ritKeyVal">0</small></button>
+                  <button class="key vfo-control xit-under" data-action="toggleXit" id="xitKey" title="Activer le XIT"><i class="led"></i>XIT<small id="xitKeyVal">0</small></button>
+                  <button class="key vfo-control step-cycle" data-action="cycleStep" id="stepCycle" title="Changer le pas d'accord : 10 Hz → 100 Hz → 1 kHz">
+                    <b id="stepCycleValue">1 kHz</b>
+                    <span class="step-cycle-dots" aria-hidden="true">
+                      <i data-step-dot="10"></i><i data-step-dot="100"></i><i data-step-dot="1000"></i>
+                    </span>
+                  </button>
+                  <button class="key vfo-control lock-side" data-action="toggleLock" id="lockKey" title="Verrouillage du dial">LOCK</button>
+                  <button class="key vfo-control meter-under" data-action="cycleMeter" id="meterBtn" title="Changer le bargraphe multifonction">
+                    <span class="meter-label">METER</span>
+                    <span class="meter-leds" aria-hidden="true">
+                      <i data-meter-led="S"></i><i data-meter-led="PO"></i><i data-meter-led="SWR"></i><i data-meter-led="ALC"></i><i data-meter-led="COMP"></i>
+                    </span>
+                  </button>
+                  <button class="key vfo-control split-under" data-action="toggleSplit" id="splitKey" title="Activer le split"><i class="led"></i>SPLIT</button>
+                  <button class="key vfo-control vfo-key" data-action="setVfo" data-value="A" id="vfoAKey"><i class="led"></i>VFO A</button>
+                  <button class="key vfo-control vfo-key" data-action="setVfo" data-value="B" id="vfoBKey"><i class="led"></i>VFO B</button>
+                  <button class="key vfo-control vfo-key" data-action="vfoSwap" title="Échanger A et B">A ⇄ B</button>
+                </div>
+              </div>
+            </div>
+
+            <button class="ptt" id="pttBtn" title="Maintenir pour émettre (Espace)">
+              <span class="ptt-ring"><i class="led"></i></span>
+              <span class="ptt-label">PTT</span>
+              <span class="ptt-sub">MAINTENIR · ESPACE</span>
+            </button>
+
+            <div class="mode-matrix" aria-label="Modes de démodulation">
+              <div class="mode-matrix-title">MODES</div>
+              <button class="mode-key" data-mode-select="LSB" title="Lower Side Band"><i class="led"></i><span class="mode-main">LSB</span><span class="mode-sub">LOWER</span></button>
+              <button class="mode-key" data-mode-select="USB" title="Upper Side Band"><i class="led"></i><span class="mode-main">USB</span><span class="mode-sub">UPPER</span></button>
+              <button class="mode-key" data-mode-select="AM" title="Amplitude Modulation"><i class="led"></i><span class="mode-main">AM</span><span class="mode-sub">AMPLITUDE</span></button>
+              <button class="mode-key" data-mode-select="FM" title="Frequency Modulation"><i class="led"></i><span class="mode-main">FM</span><span class="mode-sub">FREQUENCE</span></button>
+              <button class="mode-key" data-mode-select="CW" title="CW / CW-R"><i class="led"></i><span class="mode-main">CW</span><span class="mode-sub">MORSE</span></button>
+              <button class="mode-key" data-mode-select="RTTY" title="RTTY / RTTY-R"><i class="led"></i><span class="mode-main">RTTY</span><span class="mode-sub">BAUDOT</span></button>
+              <button class="mode-key" data-mode-select="SSTV" title="Slow Scan TV"><i class="led"></i><span class="mode-main">SSTV</span><span class="mode-sub">IMAGE</span></button>
+              <button class="mode-key" data-mode-select="JS8" title="JS8Call · messagerie HF"><i class="led"></i><span class="mode-main">JS8</span><span class="mode-sub">MESSAGES</span></button>
+              <button class="mode-key" data-mode-select="RADE" title="FreeDV RADE V1 · voix numérique"><i class="led"></i><span class="mode-main">RADEv1</span><span class="mode-sub">FREEDV</span></button>
+              <button class="mode-key" data-mode-select="RADE2" title="FreeDV RADE V2 · voix numérique"><i class="led"></i><span class="mode-main">RADEv2</span><span class="mode-sub">FREEDV</span></button>
+              <button class="mode-key" data-mode-select="MERCURY" title="Mercury 1.9.28 · ARQ HF"><i class="led"></i><span class="mode-main">MERCURY</span><span class="mode-sub">HF ARQ</span></button>
+              <button class="mode-key data" data-mode-select="DATA" id="dataModeKey" title="Modes DATA (USB-D, LSB-D, AM-D, FM-D)"><i class="led"></i><span class="mode-main">DATA</span><span class="mode-sub" id="dataModeSub">USB-D</span></button>
+              <span class="mode-slot" aria-hidden="true"></span>
+              <span class="mode-slot" aria-hidden="true"></span>
+              <span class="mode-slot" aria-hidden="true"></span>
+            </div>
+
+            <div class="band-matrix" aria-label="Bandes">
+              <div class="band-matrix-title">BANDES</div>
+              <div class="band-grid" id="bandKeys"></div>
+            </div>
+
+            <div class="tuner-row" aria-label="Réglage de l'antenne">
+              <button class="key small" data-action="toggleFunc" data-func="COMP" id="fnComp"><i class="led"></i>COMP</button>
+              <button class="key small" data-action="toggleTuner" id="atuKey" title="Syntonisation automatique de l'antenne"><i class="led"></i>TUNER</button>
+              <button class="key small" data-action="tuneStart" id="tuneKey" title="Lancer la séquence TUNE">TUNE</button>
+            </div>
+
+          </aside>
+        </div>
+
+        <!-- ======================= DECK INFÉRIEUR ======================= -->
+        <div class="bottom-deck">
+          <div class="deck-row deck-keys">
+            <div class="key-group">
+              <button class="key" data-action="openMemory">MEM</button>
+              <button class="key" data-action="scan" id="scanKey"><i class="led"></i>SCAN</button>
+              <button class="key" data-action="freqInput">F-INP</button>
+              <div class="recorder-trio">
+                <button class="key recorder-key" id="recorderBtn" type="button" title="Enregistrer l'audio en cours" aria-pressed="false"><span class="rec-dot" aria-hidden="true"></span><span class="rec-label">ENREGISTREUR</span></button>
+                <button class="key diffusion-key" id="diffusionBtn" type="button" title="Diffuser un fichier WAV ou MP3 en émission">DIFFUSION</button>
+                <button class="key diffusion-stop" id="diffusionStop" type="button" title="Arrêter la diffusion" disabled>STOP</button>
+              </div>
+              <input type="file" id="diffusionFile" accept=".wav,.mp3,audio/wav,audio/mpeg" hidden>
+            </div>
+          </div>
+        </div>
+
+        <div class="rig-foot" aria-label="État de la station">
+          <div class="status-left">
+            <span class="status-dot" id="footerDot"></span>
+            <span id="footerCat">CAT : initialisation…</span>
+          </div>
+          <span id="footerAppVersion"><span class="footer-app-name">ShackCore</span> <span class="footer-app-release" id="footerAppRelease">—</span> <span class="footer-app-author" id="footerAppAuthor"></span></span>
+          <div class="status-right">
+            <span id="footerPtt">PTT : RÉCEPTION</span>
+            <span class="footer-sep">·</span>
+            <span><kbd>ESPACE</kbd> PTT</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd> ACCORD</span>
+            <span><kbd>F</kbd> FRÉQUENCE</span>
+            <span><kbd>M</kbd> MODE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<!-- ============================ CONSOLE CAT ============================ -->
+<aside class="cat-drawer" id="catDrawer" hidden aria-label="Console CAT">
+  <div class="cat-drawer-head">
+    <div><span class="modal-kicker">HAMLIB / rigctld</span><h3>Console CAT</h3></div>
+    <div class="cat-drawer-actions">
+      <span class="cat-count" id="catLogCount">0 trame</span>
+      <button class="modal-close" id="catDrawerClose" aria-label="Fermer">✕</button>
+    </div>
+  </div>
+  <div class="cat-drawer-body">
+    <div class="cat-log-wrap"><textarea class="cat-log" id="catLog" readonly spellcheck="false" wrap="off" aria-label="Journal CAT"></textarea></div>
+    <div class="cat-drawer-side">
+      <div class="cat-toolbar">
+        <input id="catFilter" placeholder="Filtrer (F, NB, 14074…)">
+        <button class="btn small" id="catClear">EFFACER</button>
+      </div>
+      <div class="cat-input-row">
+        <span class="prompt">rigctld ▸</span>
+        <input id="catInput" placeholder="f · l STRENGTH · M USB 2400" autocomplete="off" spellcheck="false">
+        <button class="btn primary" id="catSend">ENVOYER</button>
+      </div>
+      <div class="cat-help">
+        Commandes usuelles : <code>f</code> fréquence · <code>m</code> mode · <code>l AF</code> niveau ·
+        <code>u NB 1</code> fonction · <code>T 1</code> PTT · <code>\get_info</code> informations.
+      </div>
+      <div class="cat-legend">
+        <span><i class="dir-tx">→</i> commande</span><span><i class="dir-rx">←</i> réponse</span>
+        <span><i class="dir-boot">◌</i> initialisation</span>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ============================ MODALE RÉGLAGES ============================ -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <header class="modal-head">
+      <button class="modal-back" id="settingsBack" type="button" aria-label="Revenir au menu des réglages">← MENU</button>
+      <div class="modal-head-title">
+        <div class="modal-kicker" id="menuRigModel">POSTE · MENU</div>
+        <h2 id="settingsTitle">Réglages du poste</h2>
+      </div>
+      <div class="modal-head-right">
+        <span class="modal-status" id="modalStatus">CAT connecté</span>
+        <button class="modal-close" id="settingsClose" aria-label="Fermer">✕</button>
+      </div>
+    </header>
+    <div class="modal-layout">
+      <nav class="modal-tabs" id="settingsTabs">
+        <button data-tab="conn" class="active">CONNEXION</button>
+        <button data-tab="rx">RÉCEPTION</button>
+        <button data-tab="tx">ÉMISSION</button>
+        <button data-tab="scope">SCOPE</button>
+        <button data-tab="audio">AUDIO</button>
+        <button data-tab="memo">MÉMOIRES</button>
+        <button data-tab="expert" id="settingsExpertTab">EXPERT CAT</button>
+        <button data-tab="cat">CONSOLE CAT</button>
+        <button data-tab="security" id="settingsSecurityTab" hidden>SÉCURITÉ</button>
+        <button data-tab="about">À PROPOS</button>
+      </nav>
+      <div class="modal-body" id="settingsBody">
+
+        <section class="tab-panel active" data-panel="conn">
+          <div class="panel-title"><h3>Liaison CAT</h3><p>Hamlib / rigctld pilote le port USB CI-V du poste réel. L'interface reste verrouillée tant que la fréquence ne répond pas.</p></div>
+          <div class="form-grid">
+            <label class="field">Mode
+              <select id="cfgMode">
+                <option value="hamlib">Hamlib · rigctld USB</option>
+                <option value="external">rigctld externe (TCP)</option>
+              </select>
+            </label>
+            <label class="field">Modèle Hamlib
+              <select id="cfgModel"></select>
+            </label>
+            <label class="field">Port série (CI-V)
+              <input id="cfgPort" list="portList" autocomplete="off" spellcheck="false" placeholder="/dev/ttyUSB0">
+              <datalist id="portList"></datalist>
+            </label>
+            <label class="field">Vitesse (bauds)
+              <select id="cfgBaud">
+                <option>4800</option><option>9600</option><option>19200</option><option>38400</option>
+                <option>57600</option><option selected>115200</option><option>230400</option>
+              </select>
+            </label>
+            <label class="field">Adresse CI-V (hex)
+              <input id="cfgCiv" value="94" maxlength="4" spellcheck="false">
+              <small id="cfgCivHint">0x94 = 148 (valeur par défaut du modèle)</small>
+            </label>
+            <label class="field">Intervalle de polling (ms)
+              <input id="cfgPoll" type="number" min="200" max="5000" step="50" value="500">
+            </label>
+            <label class="field ext-field">Hôte rigctld
+              <input id="cfgHost" value="127.0.0.1" spellcheck="false">
+            </label>
+            <label class="field ext-field">Port TCP rigctld
+              <input id="cfgTcp" type="number" min="1" max="65535" value="4533">
+            </label>
+            <label class="field">Indicatif de station
+              <input id="cfgCall" maxlength="20" value="F1FQN">
+            </label>
+            <label class="field">Prénom de l’opérateur
+              <input id="cfgOperator" maxlength="40" placeholder="Prénom">
+            </label>
+            <label class="field">Interface language / Langue
+              <select id="cfgLanguage">
+                <option value="fr" data-i18n-skip>Français</option>
+                <option value="en" data-i18n-skip>English</option>
+                <option value="es" data-i18n-skip>Español</option>
+                <option value="it" data-i18n-skip>Italiano</option>
+                <option value="pt" data-i18n-skip>Português</option>
+              </select>
+            </label>
+            <label class="field">Langue
+              <select id="cfgNationality">
+                <option value="Français">Français</option>
+              </select>
+            </label>
+            <div class="field">
+              <label for="cfgTimezone">Fuseau horaire (IANA)</label>
+              <div class="tz-combo" data-tz-combo>
+                <input id="cfgTimezone" spellcheck="false" autocomplete="off" placeholder="Europe/Paris">
+                <button type="button" class="tz-toggle" aria-label="Afficher la liste des fuseaux horaires">▾</button>
+              </div>
+            </div>
+            <label class="field">QRA Locator
+              <input id="cfgQra" maxlength="10" placeholder="JN18eu" spellcheck="false">
+            </label>
+            <label class="field check-field">
+              <input type="checkbox" id="cfgAuto" checked>
+              <span>Reconnexion automatique</span>
+            </label>
+          </div>
+          <div class="inline-note" id="connNote">
+            Le port USB du poste expose deux interfaces : <b>CI-V</b> (port série) et <b>USB Audio</b>.
+            Sous Linux, ajoutez votre utilisateur au groupe <code>dialout</code> pour accéder au port série.
+            Le scope RF réel est reçu par Hamlib, en parallèle du CAT.
+          </div>
+          <div class="form-actions">
+            <button class="btn primary" id="cfgApply">APPLIQUER</button>
+            <button class="btn" id="cfgReconnect">RECONNECTER</button>
+            <span class="save-state" id="cfgSaved"></span>
+          </div>
+          <div class="info-grid">
+            <div><span>HAMLIB</span><b id="infoHamlib">—</b></div>
+            <div><span>MODÈLE ACTIF</span><b id="infoModel">—</b></div>
+            <div><span>PORT</span><b id="infoPort">—</b></div>
+            <div><span>LATENCE CAT</span><b id="infoLatency">—</b></div>
+            <div><span>CHAMPS CAT</span><b id="infoFields">—</b></div>
+            <div><span>COMMANDE</span><b id="infoRigctld" class="mono small">—</b></div>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="rx">
+          <div class="panel-title"><h3>Réception</h3><p>Gains, filtres DSP, traitement du bruit et décalages.</p></div>
+          <div class="form-grid three">
+            <label class="field">AGC
+              <select id="rxAgc"><option>OFF</option><option>FAST</option><option>MID</option><option>SLOW</option></select>
+            </label>
+            <label class="field">Préampli
+              <select id="rxPreamp"><option value="0">OFF</option><option value="1">PRE 1</option><option value="2">PRE 2</option></select>
+            </label>
+            <label class="field">Atténuateur
+              <select id="rxAtt"><option value="0">OFF</option><option value="20">20 dB</option></select>
+            </label>
+            <label class="field check-field">Profils automatiques par mode
+              <input id="rxModeProfiles" type="checkbox" checked>
+              <small>AGC, compresseur, filtre, puissance</small>
+            </label>
+          </div>
+          <div class="sliders">
+            <div class="slider-row"><label>VOLUME</label><input type="range" id="rxAf" min="0" max="1" step="0.01" data-level="AF"><output id="rxAfOut">42</output></div>
+            <div class="slider-row"><label>NIVEAU RF</label><input type="range" id="rxRf" min="0" max="1" step="0.01" data-level="RF"><output id="rxRfOut">78</output></div>
+            <div class="slider-row"><label>SQUELCH</label><input type="range" id="rxSql" min="0" max="1" step="0.01" data-level="SQL"><output id="rxSqlOut">8</output></div>
+            <div class="slider-row"><label>PBT IN</label><input type="range" id="rxPbtIn" min="0" max="1" step="0.01" data-level="PBT_IN"><output id="rxPbtInOut">50</output></div>
+            <div class="slider-row"><label>PBT OUT</label><input type="range" id="rxPbtOut" min="0" max="1" step="0.01" data-level="PBT_OUT"><output id="rxPbtOutOut">50</output></div>
+            <div class="slider-row"><label>NB NIVEAU</label><input type="range" id="rxNb" min="0" max="10" step="1" data-level="NB"><output id="rxNbOut">5</output></div>
+            <div class="slider-row"><label>NR NIVEAU</label><input type="range" id="rxNr" min="0" max="1" step="0.01" data-level="NR"><output id="rxNrOut">35</output></div>
+            <div class="slider-row"><label>NOTCH</label><input type="range" id="rxNotch" min="-5000" max="5000" step="10" data-level="NOTCHF_RAW"><output id="rxNotchOut">0</output></div>
+            <div class="slider-row"><label>RIT</label><input type="range" id="rxRit" min="-9999" max="9999" step="10"><output id="rxRitOut">0</output></div>
+            <div class="slider-row"><label>XIT</label><input type="range" id="rxXit" min="-9999" max="9999" step="10"><output id="rxXitOut">0</output></div>
+            <div class="slider-row"><label>LARGEUR</label><input type="range" id="rxWidth" min="50" max="6000" step="50"><output id="rxWidthOut">2400</output></div>
+          </div>
+          <div class="chips-row">
+            <button class="chip" data-func="NB">NB</button>
+            <button class="chip" data-func="NR">NR</button>
+            <button class="chip" data-func="ANF">NOTCH AUTO</button>
+            <button class="chip" data-func="MN">NOTCH MANUEL</button>
+            <button class="chip" data-func="APF">APF</button>
+            <button class="chip" data-func="RIT">RIT</button>
+            <button class="chip" data-func="XIT">XIT</button>
+            <button class="chip ghost" id="rxRitZero">RIT = 0</button>
+            <button class="chip ghost" id="rxXitZero">XIT = 0</button>
+          </div>
+          <div class="inline-note">Les largeurs FIL1/2/3 sont configurables dans le menu du poste. Ici, <b>LARGEUR</b> agit sur le filtre actif via <code>M mode largeur</code>.</div>
+        </section>
+
+        <section class="tab-panel" data-panel="tx">
+          <div class="panel-title"><h3>Émission</h3><p>Puissance, micro, compression, VOX et manipulateur CW.</p></div>
+          <div class="form-stack">
+            <div class="slider-row"><label>PUISSANCE</label><input type="range" id="txPower" min="0.05" max="1" step="0.01" data-level="RFPOWER"><output id="txPowerOut">50 W</output></div>
+            <div class="slider-row"><label>GAIN MICRO</label><input type="range" id="txMic" min="0" max="1" step="0.01" data-level="MICGAIN"><output id="txMicOut">35 %</output></div>
+            <div class="slider-row"><label>COMPRESSEUR</label><input type="range" id="txComp" min="0" max="1" step="0.01" data-level="COMP"><output id="txCompOut">30 %</output></div>
+            <div class="slider-row"><label>MONITEUR</label><input type="range" id="txMon" min="0" max="1" step="0.01" data-level="MONITOR_GAIN"><output id="txMonOut">20 %</output></div>
+            <div class="slider-row"><label>VOX GAIN</label><input type="range" id="txVox" min="0" max="1" step="0.01" data-level="VOXGAIN"><output id="txVoxOut">20 %</output></div>
+            <div class="slider-row"><label>ANTI-VOX</label><input type="range" id="txAntiVox" min="0" max="1" step="0.01" data-level="ANTIVOX"><output id="txAntiVoxOut">10 %</output></div>
+            <div class="slider-row"><label>VOX DELAY</label><input type="range" id="txVoxDelay" min="0" max="20" step="1" data-level="VOXDELAY"><output id="txVoxDelayOut">5</output></div>
+            <div class="slider-row"><label>VITESSE CW</label><input type="range" id="txKeyer" min="6" max="48" step="1" data-level="KEYSPD"><output id="txKeyerOut">25 WPM</output></div>
+            <div class="slider-row"><label>PITCH CW</label><input type="range" id="txPitch" min="300" max="900" step="10" data-level="CWPITCH"><output id="txPitchOut">600 Hz</output></div>
+          </div>
+          <div class="chips-row">
+            <button class="chip" data-func="COMP">COMP</button>
+            <button class="chip" data-func="MON">MONITEUR</button>
+            <button class="chip" data-func="VOX">VOX</button>
+            <button class="chip" data-func="BKIN">BREAK-IN</button>
+            <button class="chip" data-func="APF">APF</button>
+            <button class="chip" data-func="TUNER">TUNER</button>
+            <button class="chip ghost" data-action="tuneStart">LANCER TUNE</button>
+          </div>
+          <div class="meter-cards">
+            <div><span>PUISSANCE</span><b id="txCardPo">0</b><small>/ 100 W</small></div>
+            <div><span>SWR</span><b id="txCardSwr">1.0</b><small>seuil 1.5</small></div>
+            <div><span>ALC</span><b id="txCardAlc">0 %</b><small>zone optimale</small></div>
+            <div><span>COMP</span><b id="txCardComp">0 %</b><small>compression</small></div>
+          </div>
+          <div class="inline-note tx-note">⚠ En mode Hamlib, la touche <kbd>Espace</kbd> et le bouton PTT <b>émettent réellement</b>. Une sécurité serveur coupe l'émission après 3 minutes.</div>
+        </section>
+
+        <section class="tab-panel" data-panel="scope">
+          <div class="panel-title"><h3>Analyseur de spectre</h3><p>Rendu local, alimenté par les données CAT et le S-mètre.</p></div>
+          <div class="form-grid">
+            <label class="field">Span
+              <select id="scSpan">
+                <option value="5000">± 2.5 kHz</option><option value="10000">± 5 kHz</option>
+                <option value="25000">± 12.5 kHz</option><option value="50000" selected>± 25 kHz</option>
+                <option value="100000">± 50 kHz</option><option value="250000">± 125 kHz</option>
+                <option value="500000">± 250 kHz</option><option value="1000000">± 500 kHz</option>
+              </select>
+            </label>
+            <label class="field">Vitesse
+              <select id="scSpeed"><option value="slow">Lente</option><option value="mid">Moyenne</option><option value="fast">Rapide</option></select>
+            </label>
+            <label class="field">Moyenne
+              <select id="scAvg"><option value="0">OFF</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select>
+            </label>
+            <label class="field">Palette
+              <select id="scPalette"><option value="classic">Classique</option><option value="neon">Néon</option><option value="mono">Monochrome</option></select>
+            </label>
+            <label class="field">Référence
+              <input type="range" id="scRef" min="-30" max="20" step="1" value="-10">
+              <small><span id="scRefVal">-10</span> dB</small>
+            </label>
+            <label class="field check-field"><input type="checkbox" id="scPeak" checked><span>Peak hold</span></label>
+          </div>
+          <div class="chips-row">
+            <button class="chip" id="scHold">FIGER (HOLD)</button>
+            <button class="chip ghost" id="scCenter">CENTRER</button>
+          </div>
+          <div class="inline-note">
+            Le spectre et le waterfall proviennent du <b>scope RF réel du poste</b>, transmis par CI-V
+            (commande 27 00) et relayé par Hamlib. Si aucune trame n'arrive, le panneau affiche
+            <b>SCOPE RF INDISPONIBLE</b> : il n'invente aucune porteuse.
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="audio">
+          <div class="panel-title audio-title">
+            <div><h3>Audio USB</h3><p>Écoute et analyse du signal audio du CODEC USB du poste.</p></div>
+            <div class="audio-title-actions">
+              <span class="audio-state-pill" id="audioState">INACTIF</span>
+              <button class="btn small" id="audioGoTx">MICRO TX ↓</button>
+            </div>
+          </div>
+          <label class="field check-field audio-auto"><input type="checkbox" id="audioAutoStart" checked><span>Démarrer l'audio et le micro automatiquement</span></label>
+          <div class="audio-grid">
+            <div class="audio-controls">
+              <div class="audio-io-card">
+                <div class="io-head"><span class="io-tag in">IN</span><h4>Entrée · réception / CODEC USB</h4></div>
+                <label class="field">Périphérique d'entrée
+                  <select id="audioInputDevice" data-i18n-skip><option value="">— périphérique par défaut —</option></select>
+                </label>
+                <div class="slider-row"><label>GAIN ENTRÉE</label><input type="range" id="audioInputGain" min="0" max="2" step="0.01" value="1"><output id="audioInputGainOut">100 %</output></div>
+                <div class="audio-level"><span>NIVEAU IN</span><div class="level-track"><i id="audioInputLevelBar"></i></div><b id="audioInputLevelVal">0 %</b></div>
+              </div>
+              <div class="audio-io-card">
+                <div class="io-head"><span class="io-tag out">OUT</span><h4>Sortie · casque / haut-parleur</h4></div>
+                <label class="field">Périphérique de sortie
+                  <select id="audioOutputDevice" data-i18n-skip><option value="">— sortie système par défaut —</option></select>
+                </label>
+                <div class="slider-row"><label>VOLUME SORTIE</label><input type="range" id="audioOutputVolume" min="0" max="1" step="0.01" value="0.7"><output id="audioOutputVolumeOut">70 %</output></div>
+                <div class="audio-level"><span>NIVEAU OUT</span><div class="level-track"><i id="audioOutputLevelBar"></i></div><b id="audioOutputLevelVal">0 %</b></div>
+                <div class="io-actions">
+                  <label class="field check-field"><input type="checkbox" id="audioMonitor" checked><span>Écoute active</span></label>
+                  <button class="btn small" id="audioTest">TEST 1 kHz</button>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn" id="audioRefresh">RAFRAÎCHIR</button>
+                <button class="btn primary" id="audioEnable">ACTIVER</button>
+                <button class="btn" id="audioDisable">COUPER</button>
+              </div>
+              <div class="inline-note">
+                <b>Entrée</b> : le CODEC USB du poste, souvent nommé « Microphone USB Audio ».
+                <b>Sortie</b> : votre casque ou haut-parleur PC pour écouter le signal.
+                Le bouton <b>TEST 1 kHz</b> vérifie immédiatement la sortie sélectionnée.
+                Évitez de choisir le CODEC USB en sortie d'écoute si vous voulez entendre le
+                signal au casque (risque de Larsen). Le micro TX se règle plus bas.
+              </div>
+            </div>
+          </div>
+
+          <div class="audio-tx-card" id="audioTxCard">
+            <div class="audio-tx-head">
+              <div class="io-head"><span class="io-tag tx">TX</span><h4>Microphone → poste (audio TX USB)</h4></div>
+              <span class="tx-audio-state" id="txAudioState">INACTIF</span>
+            </div>
+            <div class="audio-tx-grid">
+              <label class="field">Microphone (PC)
+                <select id="audioMicDevice" data-i18n-skip><option value="">— micro par défaut —</option></select>
+              </label>
+              <label class="field">Sortie vers le CODEC USB
+                <select id="audioTxDevice" data-i18n-skip><option value="">— sortie TX par défaut —</option></select>
+              </label>
+              <div class="slider-row"><label>GAIN MIC</label><input type="range" id="audioTxGain" min="0" max="2" step="0.01" value="1"><output id="audioTxGainOut">100 %</output></div>
+              <div class="slider-row"><label>VOLUME TX</label><input type="range" id="audioTxVolume" min="0" max="1" step="0.01" value="0.8"><output id="audioTxVolumeOut">80 %</output></div>
+              <div class="audio-level"><span>NIVEAU MIC</span><div class="level-track"><i id="audioTxInputLevelBar"></i></div><b id="audioTxInputLevelVal">0 %</b></div>
+              <div class="audio-level"><span>NIVEAU TX</span><div class="level-track"><i id="audioTxOutputLevelBar"></i></div><b id="audioTxOutputLevelVal">0 %</b></div>
+            </div>
+            <div class="audio-tx-actions">
+              <button class="btn primary" id="audioTxEnable">ACTIVER LE MICRO TX</button>
+              <button class="btn" id="audioTxDisable">COUPER</button>
+              <button class="btn tx-ptt" id="audioTxPtt" title="Maintenir pour émettre">PTT · MAINTENIR</button>
+              <span class="tx-hint">L'audio n'est envoyé au poste qu'en émission (PTT maintenu).</span>
+            </div>
+            <div class="inline-note">
+              Sur le poste : <b>SET → Connectors → MOD Input = USB</b>, ajuster <b>USB MOD Level</b>
+              (≈ 50 %), et laisser <b>USB SEND = OFF</b> (le PTT est envoyé par CAT).
+              Choisissez votre micro PC ici et le <b>CODEC USB</b> en sortie TX, jamais le casque.
+              Désactivez le moniteur du poste pour éviter le Larsen.
+            </div>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="memo">
+          <div class="panel-title"><h3>Mémoires</h3><p>Seize canaux rapides, persistés côté serveur.</p></div>
+          <div class="mem-editor" id="memEditor"></div>
+          <div class="form-actions">
+            <button class="btn primary" id="memSave">ENREGISTRER</button>
+            <button class="btn" id="memAddCurrent">MÉMORISER LA POSITION COURANTE</button>
+            <span class="save-state" id="memSaved"></span>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="expert">
+          <div class="panel-title"><h3>Expert CAT</h3><p>Tous les niveaux et fonctions exposés par Hamlib pour ce modèle.</p></div>
+          <div class="caps-summary" id="capsSummary"></div>
+          <div class="expert-body" id="expertBody"></div>
+        </section>
+
+        <section class="tab-panel" data-panel="cat">
+          <div class="panel-title"><h3>Console CAT</h3><p>Trames échangées avec rigctld, et envoi de commandes brutes.</p></div>
+          <div class="cat-summary">
+            <div><span>TRAMES ÉCHANGÉES</span><b id="catTabCount">0</b></div>
+            <div><span>DERNIÈRE COMMANDE</span><b id="catTabLast" class="mono small">—</b></div>
+            <div><span>PROTOCOLE</span><b>rigctld · texte ligne par ligne</b></div>
+          </div>
+          <div class="inline-note">
+            La console s'ouvre dans un panneau dédié en bas de l'écran. Elle affiche le trafic CAT en temps réel
+            (initialisation, lectures, commandes utilisateur) et accepte les commandes brutes Hamlib.
+          </div>
+          <div class="form-actions">
+            <button class="btn primary" data-open-console>OUVRIR LA CONSOLE CAT</button>
+            <button class="btn" id="catRefreshStatus">RAFRAÎCHIR L'ÉTAT</button>
+          </div>
+          <div class="cat-help" style="margin-top:18px">
+            Commandes usuelles : <code>f</code> fréquence · <code>m</code> mode · <code>l AF</code> niveau ·
+            <code>u NB 1</code> fonction · <code>T 1</code> PTT · <code>\get_info</code> informations.
+              </div>
+        </section>
+
+        <section class="tab-panel" data-panel="security" id="securityPanel">
+          <div class="panel-title"><h3 id="secTitle">Sécurité et accès distant</h3><p id="secLead"></p></div>
+          <div class="sec-switch-row">
+            <div class="sec-switch-copy"><b id="secSwlLabel">Profil SWL</b><p id="secSwlHelp"></p></div>
+            <div class="sec-switch-side">
+              <label class="sec-switch" title="Activer ou désactiver le profil SWL">
+                <input type="checkbox" id="secSwlToggle" role="switch" aria-label="Profil SWL">
+                <span class="sec-switch-track"><span class="sec-switch-thumb"></span></span>
+              </label>
+              <span class="sec-switch-state" id="secSwlState">—</span>
+            </div>
+          </div>
+          <div class="sec-status-row"><span id="secPwdLabel">Mot de passe distant</span><b id="secPwdState">—</b></div>
+          <div class="sec-card">
+            <label class="field" id="secCurrentRow">Mot de passe actuel<input id="secCurrent" type="password" autocomplete="current-password" spellcheck="false"></label>
+            <label class="field">Nouveau mot de passe<input id="secNew" type="password" autocomplete="new-password" spellcheck="false"></label>
+            <label class="field">Confirmer le mot de passe<input id="secConfirm" type="password" autocomplete="new-password" spellcheck="false"></label>
+            <p class="sec-policy" id="secPolicy"></p>
+            <div class="form-actions">
+              <button class="btn primary" id="secSave" type="button">Enregistrer</button>
+              <button class="btn" id="secReset" type="button">Réinitialiser le mot de passe</button>
+            </div>
+            <div class="sec-message" id="secMessage" hidden></div>
+          </div>
+          <div class="sec-log-head"><h4 id="secLogTitle">Journal des connexions (30 jours)</h4><button class="btn small" id="secLogRefresh" type="button">Actualiser</button></div>
+          <div class="sec-log-wrap"><table class="reporter-table sec-log-table"><thead id="secLogHead"></thead><tbody id="secLogBody"></tbody></table></div>
+        </section>
+
+        <section class="tab-panel" data-panel="about">
+          <div class="panel-title"><h3>À propos</h3><p>Modèle Hamlib : <span id="aboutRigModel">—</span> CAT Control Desk · version <span id="aboutVersion">1.0.0</span><span class="about-license" title="Licence du logiciel">AGPL-3.0-only</span></p></div>
+          <div class="about-grid">
+            <div class="about-card">
+              <h4>Raccourcis</h4>
+              <dl class="shortcuts">
+                <dt><kbd>Espace</kbd></dt><dd>PTT maintenu (relâchement = réception)</dd>
+                <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Accord au pas courant</dd>
+                <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Changer de pas</dd>
+                <dt><kbd>F</kbd></dt><dd>Saisie directe de fréquence</dd>
+                <dt><kbd>M</kbd></dt><dd>Changer de mode</dd>
+                <dt><kbd>B</kbd></dt><dd>Bande suivante</dd>
+                <dt><kbd>+</kbd> / <kbd>−</kbd></dt><dd>AF + / −</dd>
+                <dt><kbd>Échap</kbd></dt><dd>Fermer / couper le PTT</dd>
+              </dl>
+            </div>
+            <div class="about-card">
+              <h4>Architecture</h4>
+              <p>Interface web locale (Node.js, sans dépendance) + Hamlib <code>rigctld</code>. Le navigateur reçoit
+              l'état par SSE à 10 Hz et envoie les commandes CAT en HTTP. Le scope RF est reçu du poste
+              via Hamlib et publié en JSON multicast, puis fusionné dans l'état.</p>
+              <p>Le PTT est sécurisé : coupure à 3 minutes, relâchement si l'interface disparaît, et touche
+              Espace ignorée dans les champs de saisie.</p>
+            </div>
+            <div class="about-card">
+              <h4>Matériel</h4>
+              <p>Modèle Hamlib : <span id="aboutRigHardware">—</span> : menu <b>SET → Connectors → CI-V</b>, adresse <code id="aboutRigCiv">94h</code>, vitesse
+              <code>115200</code> (ou 19200), <b>CI-V USB Port</b> sur <code>Unlink from [REMOTE]</code>.
+              Le port apparaît comme <code>/dev/ttyUSB0</code> ou <code>/dev/ttyACM0</code>.</p>
+            </div>
+            <div class="about-card credits-card">
+              <h4>Crédits</h4>
+              <p><b>Design par Patrick F1FQN et codé par Deepseek 4.1 Flash.</b></p>
+              <p class="credits-contact">Rapport de bugs, informations à <a href="mailto:radio.f1fqn@gmail.com">radio.f1fqn@gmail.com</a></p>
+              <p>Polices <b>DSEG7</b> (SIL OFL) et <b>Barlow Condensed</b> / <b>Inter</b> (SIL OFL).
+              Interface indépendante, sans affiliation avec les fabricants. Les noms de modèles cités appartiennent à leurs propriétaires respectifs.</p>
+              <ul class="credits-list">
+                <li><a href="https://github.com/Hamlib/Hamlib" target="_blank" rel="noopener noreferrer">Hamlib</a><small>LGPL · CAT rigctld</small></li>
+                <li><a href="https://github.com/adecarolis/wfweb" target="_blank" rel="noopener noreferrer">WFWEB</a><small>GPL-3.0 · wrappers JS8/CW/RTTY/RADE</small></li>
+                <li><a href="https://github.com/js8call/js8call" target="_blank" rel="noopener noreferrer">JS8Call</a><small>GPL-3.0 · codec JS8</small></li>
+                <li><a href="https://github.com/e04/deepcw-engine" target="_blank" rel="noopener noreferrer">DeepCW</a><small>MIT · décodage CW</small></li>
+                <li><a href="https://github.com/e04/DeepRTTY" target="_blank" rel="noopener noreferrer">DeepRTTY</a><small>MIT · décodage RTTY</small></li>
+                <li><a href="https://github.com/microsoft/onnxruntime" target="_blank" rel="noopener noreferrer">ONNX Runtime Web</a><small>MIT · inférence DeepCW/DeepRTTY</small></li>
+                <li><a href="https://github.com/unexcellent/sstv" target="_blank" rel="noopener noreferrer">SSTV (crate Rust)</a><small>MIT · codec image SSTV</small></li>
+                <li><a href="https://github.com/peterbmarks/radae_nopy" target="_blank" rel="noopener noreferrer">radae_nopy</a><small>BSD-2 · modem RADE V1</small></li>
+                <li><a href="https://github.com/freedv/rade_c" target="_blank" rel="noopener noreferrer">rade_c</a><small>BSD-2 · modem RADE V2</small></li>
+                <li><a href="https://github.com/xiph/opus" target="_blank" rel="noopener noreferrer">Opus / FARGAN</a><small>BSD · vocoder RADE</small></li>
+                <li><a href="https://github.com/xiph/speex" target="_blank" rel="noopener noreferrer">Speex resampler</a><small>BSD · rééchantillonnage RADE</small></li>
+                <li><a href="https://github.com/drowe67/codec2" target="_blank" rel="noopener noreferrer">codec2</a><small>LGPL-2.1 · codec FreeDV</small></li>
+                <li><a href="https://github.com/xiph/LPCNet" target="_blank" rel="noopener noreferrer">LPCNet</a><small>BSD-3 · vocoder neuronal</small></li>
+              </ul>
+              <p class="credits-note">VARA HF est propriétaire et n'est pas intégré ; il doit rester un programme séparé installé par l'utilisateur.</p>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================ SAISIE FRÉQUENCE ============================ -->
+<div class="modal" id="freqModal" hidden>
+  <div class="freq-card" role="dialog" aria-modal="true" aria-labelledby="freqTitle">
+    <header class="freq-head">
+      <div><span class="modal-kicker">F-INP</span><h2 id="freqTitle">Saisie directe</h2></div>
+      <button class="modal-close" id="freqClose" aria-label="Fermer">✕</button>
+    </header>
+    <div class="freq-preview" id="freqPreview">14.074.00 <small>Hz</small></div>
+    <input class="freq-input" id="freqInput" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="14074000">
+    <div class="freq-bands" id="freqBands"></div>
+    <div class="keypad" id="keypad">
+      <button data-digit="1">1</button><button data-digit="2">2</button><button data-digit="3">3</button>
+      <button data-digit="4">4</button><button data-digit="5">5</button><button data-digit="6">6</button>
+      <button data-digit="7">7</button><button data-digit="8">8</button><button data-digit="9">9</button>
+      <button data-digit=".">·</button><button data-digit="0">0</button><button data-key="back">⌫</button>
+      <button data-key="clear" class="wide">EFFACER</button><button data-key="enter" class="enter">ENTRER</button>
+    </div>
+    <div class="freq-help">Saisir en Hz (ex. 14074000) ou en MHz avec un point (ex. 14.074) — résolution 10 Hz.</div>
+  </div>
+</div>
+
+<div class="cw-overlay" id="cwOverlay" hidden>
+  <section class="cw-window" role="dialog" aria-modal="true" aria-labelledby="cwTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker">MODE MORSE</span>
+        <div class="cw-title-row"><h2 id="cwTitle">MODE CW</h2><button class="cw-help" data-mode-help="cw" type="button" title="Aide MODE CW">AIDE</button></div>
+      </div>
+      <div class="cw-smeter" role="status" aria-label="S-mètre">
+        <div class="meter-head">
+          <span class="meter-title">S-MÈTRE</span>
+          <span class="meter-readout s-meter cw-smeter-readout">50</span>
+          <span class="meter-dbm cw-smeter-dbm">— dBm</span>
+        </div>
+        <div class="seg-meter cw-smeter-segments" aria-hidden="true"></div>
+        <div class="meter-scale"><span>51</span><span>53</span><span>55</span><span>57</span><span>59</span><span>+20</span><span>+40</span><span>+60</span></div>
+      </div>
+      <div class="cw-freq-block">
+        <span id="cwVfoLabel">VFO A</span>
+        <b id="cwFreq">14.074.00</b>
+        <small>MHz</small>
+      </div>
+      <div class="cw-filter" id="cwFilter" aria-label="Filtre CW">
+        <span>FILTRE</span>
+        <button data-cw-filter="1">FIL1</button>
+        <button data-cw-filter="2">FIL2</button>
+        <button data-cw-filter="3">FIL3</button>
+      </div>
+      <button class="cw-close" id="cwClose" aria-label="Fermer la fenêtre CW">✕</button>
+    </header>
+
+    <section class="cw-spectrum-card">
+      <div class="cw-card-head">
+        <h3>SPECTRE RF</h3>
+        <span id="cwScopeState">SCOPE RF</span>
+      </div>
+      <canvas id="cwSpectrum" aria-label="Spectre RF CW"></canvas>
+      <div class="cw-tune" id="cwTune">
+        <div class="cw-tune-head">
+          <span>ACCORD DU VFO</span>
+          <b id="cwTuneOffset">— Hz</b>
+          <span id="cwTuneHint">SIGNAL FAIBLE</span>
+          <button class="cw-auto" id="cwAuto" type="button" title="Centrage automatique du VFO">AUTO</button>
+        </div>
+        <div class="cw-tune-track" aria-hidden="true">
+          <i class="cw-tune-center"></i>
+          <i class="cw-tune-cursor" id="cwTuneCursor"></i>
+        </div>
+        <div class="cw-tune-direction">
+          <span class="cw-arrow" id="cwArrowUp" aria-hidden="true">▲</span>
+          <span id="cwTuneDirText">SIGNAL FAIBLE</span>
+          <span class="cw-arrow" id="cwArrowDown" aria-hidden="true">▼</span>
+        </div>
+        <div class="cw-tune-scale"><span>−300</span><span>−150</span><span>0</span><span>+150</span><span>+300</span></div>
+        <div class="cw-tune-values"><span id="cwTuneTarget">CIBLE 600 Hz</span><span id="cwTuneDetected">TON —</span></div>
+      </div>
+    </section>
+
+    <div class="cw-columns">
+      <section class="cw-decode-card">
+        <div class="cw-card-head">
+          <h3>DÉCODAGE</h3>
+          <span class="cw-head-actions">
+            <button id="cwCopy" class="cw-mini">COPIER</button>
+            <button id="cwClear" class="cw-mini">EFFACER</button>
+          </span>
+        </div>
+        <pre class="cw-decoded" id="cwDecoded" aria-live="polite"></pre>
+        <div class="cw-decode-status">
+          <span id="cwTone" class="cw-state">EN ATTENTE</span>
+          <span id="cwWpm">~20 WPM</span>
+          <span id="cwPitch">600 Hz</span>
+          <span id="cwDetectedHz">TON —</span>
+          <span id="cwAudioState">AUDIO RX INACTIF</span>
+          <span id="cwDecoderState" class="cw-state">DEEPCW</span>
+        </div>
+      </section>
+
+      <section class="cw-tx-card">
+        <div class="cw-card-head">
+          <h3>ÉMISSION CW</h3>
+          <span id="cwTxState">PRÊT</span>
+        </div>
+        <textarea id="cwMessage" class="cw-message" maxlength="300" spellcheck="false" placeholder="CQ CQ DE ..."></textarea>
+        <div class="cw-tx-controls">
+          <label for="cwWpmSelect">VITESSE</label>
+          <select id="cwWpmSelect">
+            <option value="10">10 WPM</option>
+            <option value="15">15 WPM</option>
+            <option value="20" selected>20 WPM</option>
+            <option value="25">25 WPM</option>
+            <option value="30">30 WPM</option>
+            <option value="35">35 WPM</option>
+            <option value="40">40 WPM</option>
+          </select>
+          <span id="cwEstimate">≈ 0 s</span>
+          <span id="cwCount">0/300</span>
+        </div>
+        <div class="cw-tx-actions">
+          <button class="cw-send" id="cwSend">ENVOYER</button>
+          <button class="cw-stop" id="cwStop" disabled>STOP</button>
+        </div>
+        <div class="cw-tx-hint" id="cwTxStatus">Le keyer interne du poste effectue l’émission.</div>
+      </section>
+    </div>
+    <footer class="cw-foot">
+      <span>Décodage local dans le navigateur</span>
+      <span>Keyer radio CI-V · 6–48 WPM</span>
+    </footer>
+  </section>
+</div>
+
+<div class="cw-overlay" id="rttyOverlay" hidden>
+  <section class="cw-window rtty-window" role="dialog" aria-modal="true" aria-labelledby="rttyTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker">MODE RTTY · AFSK</span>
+        <div class="cw-title-row"><h2 id="rttyTitle">MODE RTTY</h2><button class="cw-help" data-mode-help="rtty" type="button" title="Aide MODE RTTY">AIDE</button></div>
+      </div>
+      <div class="cw-smeter" role="status" aria-label="S-mètre">
+        <div class="meter-head">
+          <span class="meter-title">S-MÈTRE</span>
+          <span class="meter-readout s-meter cw-smeter-readout">50</span>
+          <span class="meter-dbm cw-smeter-dbm">— dBm</span>
+        </div>
+        <div class="seg-meter cw-smeter-segments" aria-hidden="true"></div>
+        <div class="meter-scale"><span>51</span><span>53</span><span>55</span><span>57</span><span>59</span><span>+20</span><span>+40</span><span>+60</span></div>
+      </div>
+      <div class="cw-freq-block">
+        <span id="rttyVfoLabel">VFO A</span>
+        <b id="rttyFreq">14.080.00</b>
+        <small>MHz</small>
+      </div>
+      <div class="cw-filter" id="rttyFilter" aria-label="Filtre RTTY">
+        <span>FILTRE</span>
+        <button data-rtty-filter="1" title="Filtre 500 Hz recommandé pour le RTTY AFSK 170 Hz">FIL1</button>
+        <button data-rtty-filter="2">FIL2</button>
+        <button data-rtty-filter="3">FIL3</button>
+      </div>
+      <button class="cw-close" id="rttyClose" aria-label="Fermer la fenêtre RTTY">✕</button>
+    </header>
+
+    <section class="cw-spectrum-card">
+      <div class="cw-card-head">
+        <h3>SPECTRE RF</h3>
+        <span id="rttyScopeState">SCOPE RF</span>
+      </div>
+      <canvas id="rttySpectrum" aria-label="Spectre RF RTTY"></canvas>
+      <div class="cw-tune" id="rttyTune">
+        <div class="cw-tune-head">
+          <span>ACCORD DU VFO</span>
+          <b id="rttyTuneOffset">— Hz</b>
+          <span id="rttyTuneHint">SIGNAL FAIBLE</span>
+          <button class="cw-auto" id="rttyAuto" type="button" title="Centrage automatique du VFO">AUTO</button>
+        </div>
+        <div class="cw-tune-track" aria-hidden="true">
+          <i class="cw-tune-center"></i>
+          <i class="cw-tune-cursor" id="rttyTuneCursor"></i>
+        </div>
+        <div class="cw-tune-direction">
+          <span class="cw-arrow" id="rttyArrowUp" aria-hidden="true">▲</span>
+          <span id="rttyTuneDirText">SIGNAL FAIBLE</span>
+          <span class="cw-arrow" id="rttyArrowDown" aria-hidden="true">▼</span>
+        </div>
+        <div class="cw-tune-scale"><span>−300</span><span>−150</span><span>0</span><span>+150</span><span>+300</span></div>
+        <div class="cw-tune-values"><span id="rttyTuneTarget">CIBLE 2 210 Hz</span><span id="rttyTuneDetected">TON —</span></div>
+      </div>
+    </section>
+
+    <div class="cw-columns">
+      <section class="cw-decode-card">
+        <div class="cw-card-head">
+          <h3>DÉCODAGE RTTY</h3>
+          <span class="cw-head-actions">
+            <button id="rttyCopy" class="cw-mini">COPIER</button>
+            <button id="rttyClear" class="cw-mini">EFFACER</button>
+          </span>
+        </div>
+        <pre class="cw-decoded" id="rttyDecoded" aria-live="polite"></pre>
+        <div class="cw-decode-status">
+          <span id="rttyLine" class="cw-state">MARK</span>
+          <span id="rttyOffset">0 Hz</span>
+          <span id="rttyBaud">45.45 Bd</span>
+          <span id="rttyAudioState">AUDIO RX INACTIF</span>
+          <span id="rttySidebandState">USB</span>
+        </div>
+      </section>
+
+      <section class="cw-tx-card">
+        <div class="cw-card-head">
+          <h3>ÉMISSION RTTY</h3>
+          <span id="rttyTxState">PRÊT</span>
+        </div>
+        <textarea id="rttyMessage" class="cw-message" maxlength="300" spellcheck="false" placeholder="CQ CQ DE ..."></textarea>
+        <div class="cw-tx-controls">
+          <label for="rttySideband">SENS</label>
+          <select id="rttySideband">
+            <option value="USB" selected>USB</option>
+            <option value="LSB">LSB</option>
+          </select>
+          <label class="rtty-check"><input type="checkbox" id="rttyReverse"> INVERSER</label>
+          <label for="rttyCenter">CENTRE</label>
+          <select id="rttyCenter" title="Fréquence audio centrale mark/space">
+            <option value="800" selected>800 Hz · X6200</option>
+            <option value="1085">1085 Hz · 1000/1170</option>
+            <option value="1585">1585 Hz · 1500/1670</option>
+            <option value="2085">2085 Hz · 2000/2170</option>
+            <option value="2210">2210 Hz · 2125/2295</option>
+          </select>
+          <button id="rttyAutoCenter" class="cw-mini" type="button" title="Détecter le centre RTTY à partir du signal reçu">AUTO</button>
+          <span>45.45 Bd · 170 Hz</span>
+          <span id="rttyCount">0/300</span>
+        </div>
+        <div class="cw-tx-controls">
+          <span id="rttyEstimate">≈ 0 s</span>
+          <span id="rttyCalling">APPEL 14.080.00</span>
+        </div>
+        <div class="cw-tx-actions">
+          <button class="cw-send" id="rttySend">ENVOYER</button>
+          <button class="cw-mini" id="rttyDiddle" type="button" title="Envoyer un diddle RY court (environ 5 s)">DIDDLE 5 s</button>
+          <button class="cw-stop" id="rttyStop" disabled>STOP</button>
+        </div>
+        <div class="cw-tx-hint" id="rttyTxStatus">Le CODEC USB du poste émet l’AFSK.</div>
+      </section>
+    </div>
+    <footer class="cw-foot">
+      <span>Baudot ITA2 · 5 bits · start/stop</span>
+      <span>AFSK 2125/2295 Hz · LSB &lt; 10 MHz · USB ≥ 10 MHz</span>
+    </footer>
+  </section>
+</div>
+
+<div class="cw-overlay" id="sstvOverlay" hidden>
+  <section class="cw-window sstv-window" role="dialog" aria-modal="true" aria-labelledby="sstvTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker">MODE IMAGE · AFSK</span>
+        <div class="cw-title-row"><h2 id="sstvTitle">MODE SSTV</h2><button class="cw-help" data-mode-help="sstv" type="button" title="Aide MODE SSTV">AIDE</button></div>
+      </div>
+      <div class="cw-smeter" role="status" aria-label="S-mètre">
+        <div class="meter-head">
+          <span class="meter-title">S-MÈTRE</span>
+          <span class="meter-readout s-meter cw-smeter-readout">50</span>
+          <span class="meter-dbm cw-smeter-dbm">— dBm</span>
+        </div>
+        <div class="seg-meter cw-smeter-segments" aria-hidden="true"></div>
+        <div class="meter-scale"><span>51</span><span>53</span><span>55</span><span>57</span><span>59</span><span>+20</span><span>+40</span><span>+60</span></div>
+      </div>
+      <div class="cw-freq-block">
+        <span id="sstvVfoLabel">VFO A</span>
+        <b id="sstvFreq">14.230.00</b>
+        <small>MHz</small>
+      </div>
+      <div class="cw-filter" id="sstvFilter" aria-label="Filtre SSTV">
+        <span>FILTRE</span>
+        <button data-sstv-filter="1">FIL1</button>
+        <button data-sstv-filter="2">FIL2</button>
+        <button data-sstv-filter="3">FIL3</button>
+      </div>
+      <button class="cw-close" id="sstvClose" aria-label="Fermer la fenêtre SSTV">✕</button>
+    </header>
+
+    <section class="cw-spectrum-card">
+      <div class="cw-card-head">
+        <h3>SPECTRE RF</h3>
+        <span id="sstvScopeState">SCOPE RF</span>
+      </div>
+      <canvas id="sstvSpectrum" aria-label="Spectre RF SSTV"></canvas>
+    </section>
+
+    <div class="sstv-columns">
+      <section class="sstv-image-card">
+        <div class="cw-card-head">
+          <h3 id="sstvRxTitle">IMAGE REÇUE</h3>
+          <span id="sstvRxState">EN ATTENTE</span>
+        </div>
+        <canvas id="sstvRxCanvas" width="640" height="496"></canvas>
+        <div class="sstv-slant-row">
+          <label for="sstvSlant">SLANT</label>
+          <input id="sstvSlant" type="range" min="-80" max="80" step="1" value="0">
+          <output id="sstvSlantOut">0 px</output>
+        </div>
+        <div class="cw-decode-status">
+          <span id="sstvRxMode">—</span>
+          <span id="sstvProgress">0 %</span>
+          <span id="sstvAudioState">AUDIO RX INACTIF</span>
+          <span id="sstvSidebandState">USB</span>
+        </div>
+        <button id="sstvSave" class="cw-mini sstv-save" type="button">ENREGISTRER L’IMAGE REÇUE</button>
+        <button class="cw-mini sstv-autosave" id="sstvAutoSave" type="button" aria-pressed="false">AUTO-SAUVEGARDE : OFF</button>
+        <div class="sstv-autosave-info" id="sstvAutoSaveInfo">Dossier : —</div>
+      </section>
+
+      <section class="cw-tx-card sstv-tx-card">
+        <div class="cw-card-head">
+          <h3>ÉMISSION SSTV</h3>
+          <span id="sstvTxState">PRÊT</span>
+        </div>
+        <div class="sstv-controls-row">
+          <label for="sstvMode">MODE</label>
+          <select id="sstvMode"></select>
+          <label for="sstvSideband">SENS</label>
+          <select id="sstvSideband"><option value="USB">USB</option><option value="LSB">LSB</option></select>
+        </div>
+        <canvas id="sstvTxCanvas" width="320" height="256"></canvas>
+        <div class="sstv-controls-row">
+          <button id="sstvChoose" class="cw-mini">CHOISIR IMAGE</button>
+          <button id="sstvTest" class="cw-mini">Mire</button>
+          <span id="sstvDuration">≈ 0 s</span>
+        </div>
+        <label class="sstv-id-toggle"><input type="checkbox" id="sstvCwId" checked> ID CW après image</label>
+        <div class="cw-tx-actions">
+          <button class="cw-send" id="sstvSend">ENVOYER</button>
+          <button class="cw-stop" id="sstvStop" disabled>STOP</button>
+        </div>
+        <div class="cw-tx-hint" id="sstvTxStatus">Choisissez une image et un mode.</div>
+        <input type="file" id="sstvFile" accept="image/*" hidden>
+      </section>
+    </div>
+    <footer class="cw-foot">
+      <span>Martin · Robot · PD · VIS automatique</span>
+      <span>LSB &lt; 10 MHz · USB ≥ 10 MHz</span>
+    </footer>
+  </section>
+</div>
+
+<div class="cw-overlay" id="js8Overlay" hidden>
+  <section class="cw-window js8-window" role="dialog" aria-modal="true" aria-labelledby="js8Title">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker">MODE NUMÉRIQUE · 8-FSK</span>
+        <div class="cw-title-row"><h2 id="js8Title">MODE JS8</h2><button class="cw-help" data-mode-help="js8" type="button" title="Aide MODE JS8">AIDE</button></div>
+      </div>
+      <div class="cw-smeter" role="status" aria-label="S-mètre">
+        <div class="meter-head">
+          <span class="meter-title">S-MÈTRE</span>
+          <span class="meter-readout s-meter cw-smeter-readout">50</span>
+          <span class="meter-dbm cw-smeter-dbm">— dBm</span>
+        </div>
+        <div class="seg-meter cw-smeter-segments" aria-hidden="true"></div>
+        <div class="meter-scale"><span>51</span><span>53</span><span>55</span><span>57</span><span>59</span><span>+20</span><span>+40</span><span>+60</span></div>
+      </div>
+      <div class="cw-freq-block">
+        <span id="js8VfoLabel">VFO A</span>
+        <b id="js8Freq">14.078.00</b>
+        <small>MHz</small>
+      </div>
+      <div class="cw-filter" id="js8Filter" aria-label="Filtre JS8">
+        <span>FILTRE</span>
+        <button data-js8-filter="1" title="Filtre le plus large, recommandé pour JS8 (environ 3 kHz)">FIL1</button>
+        <button data-js8-filter="2">FIL2</button>
+        <button data-js8-filter="3">FIL3</button>
+      </div>
+      <button class="cw-close" id="js8Close" aria-label="Fermer la fenêtre JS8">✕</button>
+    </header>
+
+    <section class="cw-spectrum-card">
+      <div class="cw-card-head">
+        <h3>SPECTRE RF</h3>
+        <span id="js8ScopeState">SCOPE RF</span>
+      </div>
+      <canvas id="js8Spectrum" aria-label="Spectre RF JS8"></canvas>
+    </section>
+
+    <div class="js8-columns">
+      <section class="js8-log-card">
+        <div class="cw-card-head">
+          <h3>MESSAGES</h3>
+          <span id="js8RxState">EN ATTENTE</span>
+        </div>
+        <div class="js8-log" id="js8Messages">
+          <div class="js8-empty">Aucun message JS8 reçu.</div>
+        </div>
+        <div class="js8-slotbar">
+          <span id="js8Clock">15 s</span>
+          <div class="js8-progress"><i id="js8Progress"></i></div>
+          <span id="js8SlotMode">NORMAL</span>
+        </div>
+      </section>
+
+      <div class="js8-side">
+        <section class="js8-stations-card">
+          <div class="cw-card-head">
+            <h3>STATIONS</h3>
+            <span id="js8StationCount">0</span>
+          </div>
+          <div class="js8-stations" id="js8Stations"><div class="js8-empty">Aucune station.</div></div>
+        </section>
+
+        <section class="cw-tx-card js8-tx-card">
+          <div class="cw-card-head">
+            <h3>ÉMISSION JS8</h3>
+            <span id="js8TxState">PRÊT</span>
+          </div>
+          <div class="js8-toolbar">
+            <label for="js8Submode">MODE</label>
+            <select id="js8Submode">
+              <option value="0">Normal · 15 s</option>
+              <option value="1">Fast · 10 s</option>
+              <option value="2">JS8 40 · 6 s</option>
+              <option value="4">Slow · 30 s</option>
+              <option value="8">JS8 60 · 4 s</option>
+            </select>
+            <label for="js8Offset">OFFSET</label>
+            <input id="js8Offset" type="number" min="200" max="2800" step="10" value="1500" title="Fréquence audio TX">
+          </div>
+          <div class="js8-toolbar">
+            <span class="js8-call" id="js8MyCall">F1FQN · JN25KT</span>
+            <button id="js8Cq" class="cw-mini">CQ</button>
+            <button id="js8Hb" class="cw-mini">HB</button>
+            <button id="js8Msg" class="cw-mini" title="Envoyer un message dans la boîte du correspondant">MSG</button>
+            <button id="js8InboxBtn" class="cw-mini" title="Messages JS8 reçus">INBOX <span id="js8InboxCount">0</span></button>
+            <button id="js8Snr" class="cw-mini">SNR?</button>
+            <button id="js8Grid" class="cw-mini">GRID?</button>
+            <label class="js8-auto"><input id="js8AutoAck" type="checkbox"> AUTO ACK</label>
+          </div>
+          <div class="js8-toolbar js8-target-row">
+            <span>DEST</span>
+            <b id="js8Target">@ALLCALL</b>
+            <button id="js8TargetClear" class="cw-mini">TOUS</button>
+          </div>
+          <textarea id="js8Text" maxlength="1200" placeholder="Message JS8…"></textarea>
+          <div class="cw-tx-actions">
+            <button class="cw-send" id="js8Send">ENVOYER</button>
+            <button class="cw-stop" id="js8Stop" disabled>STOP</button>
+          </div>
+          <div class="cw-tx-hint" id="js8Status">En attente d’un créneau UTC.</div>
+        </section>
+      </div>
+    </div>
+    <footer class="cw-foot">
+      <span>JS8Call · LDPC 174/87 · 8-FSK</span>
+      <span>Créneaux UTC · USB · 1500 Hz</span>
+    </footer>
+  </section>
+</div>
+
+<div class="cw-overlay" id="js8InboxOverlay" hidden>
+  <section class="cw-window js8-inbox-window" role="dialog" aria-modal="true" aria-labelledby="js8InboxTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker">JS8 · MESSAGES DIRIGÉS</span>
+        <div class="cw-title-row"><h2 id="js8InboxTitle">BOÎTE DE RÉCEPTION</h2></div>
+      </div>
+      <button class="cw-close" id="js8InboxClose" aria-label="Fermer l’Inbox JS8">✕</button>
+    </header>
+    <div class="js8-inbox-list" id="js8InboxList">
+      <div class="js8-empty">Aucun message dans l’Inbox.</div>
+    </div>
+    <footer class="cw-foot">
+      <span id="js8InboxInfo">0 message</span>
+      <span>MSG dirigés · stockage serveur</span>
+    </footer>
+  </section>
+</div>
+
+<div class="cw-overlay" id="mercuryOverlay" hidden>
+  <section class="cw-window mercury-window" role="dialog" aria-modal="true" aria-labelledby="mercuryTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker">MODE HF · ARQ OFDM</span>
+        <div class="cw-title-row">
+          <h2 id="mercuryTitle">MERCURY</h2>
+          <button class="cw-help" data-mode-help="mercury" type="button" title="Aide Mercury">AIDE</button>
+        </div>
+      </div>
+      <div class="cw-freq-block">
+        <span id="mercuryVfoLabel">VFO A</span>
+        <b id="mercuryFreq">14.074.00</b>
+        <small>MHz</small>
+      </div>
+      <div class="mercury-head-state">
+        <i class="led" id="mercuryHeadLed"></i>
+        <span id="mercuryHeadState">MOTEUR ARRÊTÉ</span>
+      </div>
+      <button class="cw-close" id="mercuryClose" aria-label="Fermer la fenêtre Mercury">✕</button>
+    </header>
+
+    <div class="mercury-grid">
+      <section class="cw-decode-card mercury-log-card">
+        <div class="cw-card-head">
+          <h3>JOURNAL ARQ</h3>
+          <span id="mercuryLogState">HORS LIGNE</span>
+        </div>
+        <div class="mercury-log" id="mercuryLog" aria-live="polite"></div>
+        <div class="mercury-log-actions">
+          <button class="cw-mini" id="mercuryClear" type="button">EFFACER</button>
+          <span id="mercuryHint">Démarrez le moteur pour ouvrir le TNC Mercury.</span>
+        </div>
+      </section>
+
+      <section class="cw-tx-card mercury-session-card">
+        <div class="cw-card-head">
+          <h3>SESSION MERCURY</h3>
+          <span id="mercurySessionState">ARRÊTÉ</span>
+        </div>
+
+        <div class="mercury-engine-row">
+          <button class="cw-send" id="mercuryStart" type="button">DÉMARRER MERCURY</button>
+          <button class="cw-mini" id="mercuryStop" type="button">ARRÊTER</button>
+        </div>
+
+        <div class="mercury-status-grid">
+          <div><span>MOTEUR</span><b id="mercuryEngine">—</b></div>
+          <div><span>LIEN ARQ</span><b id="mercuryLink">—</b></div>
+          <div><span>PAIR</span><b id="mercuryPeerView">—</b></div>
+          <div><span>LARGEUR</span><b id="mercuryBwView">—</b></div>
+          <div><span>SNR</span><b id="mercurySnr">—</b></div>
+          <div><span>DÉBIT</span><b id="mercuryBitrate">—</b></div>
+          <div><span>PTT</span><b id="mercuryPtt">—</b></div>
+          <div><span>FILE TX</span><b id="mercuryBuffer">—</b></div>
+        </div>
+
+        <div class="mercury-form">
+          <label for="mercuryPeer">DESTINATAIRE</label>
+          <div class="mercury-inline">
+            <input id="mercuryPeer" type="text" maxlength="15" placeholder="F1ABC" autocomplete="off" spellcheck="false">
+            <button class="cw-mini" id="mercuryConnect" type="button">CONNECTER</button>
+            <button class="cw-mini" id="mercuryDisconnect" type="button">COUPER</button>
+          </div>
+          <label for="mercuryBandwidth">LARGEUR DE LIEN</label>
+          <div class="mercury-inline">
+            <select id="mercuryBandwidth">
+              <option value="2300">2300 Hz</option>
+              <option value="500">500 Hz</option>
+              <option value="2750">2750 Hz</option>
+            </select>
+            <button class="cw-mini" id="mercuryListen" type="button">ÉCOUTE</button>
+            <button class="cw-mini" id="mercuryCq" type="button">CQ</button>
+          </div>
+          <label for="mercuryText">MESSAGE</label>
+          <textarea id="mercuryText" maxlength="8000" placeholder="Message à transmettre en ARQ…" spellcheck="false"></textarea>
+          <div class="cw-tx-actions">
+            <button class="cw-send" id="mercurySend" type="button">ENVOYER</button>
+            <button class="cw-stop" id="mercuryAbort" type="button">COUPER</button>
+          </div>
+          <details class="mercury-debug" open>
+            <summary>JOURNAL DU MOTEUR</summary>
+            <div class="mercury-debug-actions">
+              <button class="cw-mini" id="mercuryCopyLog" type="button">COPIER LE JOURNAL</button>
+              <span id="mercuryCopyState"></span>
+            </div>
+            <pre id="mercuryEngineLog"></pre>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <footer class="cw-foot">
+      <span>Mercury 1.9.28 · Rhizomatica / HERMES · GPL-3.0-or-later</span>
+      <span>USB · ARQ · PTT via rigctld</span>
+    </footer>
+  </section>
+</div>
+
+<div class="cw-overlay" id="radeOverlay" hidden>
+  <section class="cw-window rade-window" role="dialog" aria-modal="true" aria-labelledby="radeTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker" id="radeKicker">VOIX NUMÉRIQUE · RADE V1</span>
+        <div class="cw-title-row">
+          <h2 id="radeTitle">FreeDV RADEv1</h2>
+          <button class="cw-help" id="radeSwitch" type="button" title="Passer en FreeDV RADEv2">PASSER EN RADEv2</button>
+          <button class="cw-help" id="radeHelp" type="button" title="Aide FreeDV RADEv1">AIDE</button>
+        </div>
+      </div>
+      <div class="cw-smeter" role="status" aria-label="S-mètre">
+        <div class="meter-head">
+          <span class="meter-title">S-MÈTRE</span>
+          <span class="meter-readout s-meter cw-smeter-readout">50</span>
+          <span class="meter-dbm cw-smeter-dbm">— dBm</span>
+        </div>
+        <div class="seg-meter cw-smeter-segments" aria-hidden="true"></div>
+        <div class="meter-scale"><span>51</span><span>53</span><span>55</span><span>57</span><span>59</span><span>+20</span><span>+40</span><span>+60</span></div>
+      </div>
+      <div class="cw-freq-block">
+        <span id="radeVfoLabel">VFO A</span>
+        <b id="radeFreq">14.236.00</b>
+        <small>MHz</small>
+      </div>
+      <div class="cw-filter" id="radeFilter" aria-label="Filtre RADE">
+        <span>FILTRE</span>
+        <button data-rade-filter="1" title="Filtre le plus large, recommandé par la documentation FreeDV (environ 3 kHz)">FIL1</button>
+        <button data-rade-filter="2">FIL2</button>
+        <button data-rade-filter="3">FIL3</button>
+      </div>
+      <button class="cw-close" id="radeClose" aria-label="Fermer la fenêtre RADE">✕</button>
+    </header>
+
+    <div class="rade-layout">
+      <section class="rade-status-card">
+        <div class="cw-card-head">
+          <h3>ÉTAT RADE</h3>
+          <span id="radeState">INACTIF</span>
+        </div>
+        <div class="rade-grid">
+          <div><span>SYNC</span><b id="radeSync">—</b></div>
+          <div><span>SNR</span><b id="radeSnr">—</b></div>
+          <div><span>OFFSET</span><b id="radeFreqOffset">—</b></div>
+          <div><span>STATION REÇUE</span><b id="radeCallsign">—</b></div>
+        </div>
+        <div class="cw-tx-hint" id="radeStatus">Activez RADE pour commencer.</div>
+        <div class="rade-message-row">
+          <label for="radeMessage">MESSAGE FREEDV</label>
+          <input id="radeMessage" type="text" maxlength="200" placeholder="Message affiché sur FreeDV Reporter">
+          <button class="cw-mini rade-clear" id="radeMessageClear" type="button" title="Effacer le message FreeDV">CLEAR</button>
+        </div>
+        <div class="rade-gains" aria-label="Gains audio RADE">
+          <div class="rade-gains-title">GAINS AUDIO</div>
+          <div class="pot-row" style="--pot-accent:#ffb03a">
+            <div class="pot-head"><span>GAIN MIC</span><b id="radeMicValue">35 %</b></div>
+            <div class="pot-body">
+              <div class="pot-slider"><input type="range" id="radeMic" min="0" max="100" step="1" value="35" aria-label="Gain microphone RADE"></div>
+              <div class="pot-bar" title="Niveau microphone émis"><i id="radeBarMic"></i></div>
+            </div>
+            <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+          </div>
+          <div class="pot-row" style="--pot-accent:#b48cff">
+            <div class="pot-head"><span>GAIN AUDIO SORTIE</span><b id="radeOutValue">70 %</b></div>
+            <div class="pot-body">
+              <div class="pot-slider"><input type="range" id="radeOut" min="0" max="100" step="1" value="70" aria-label="Gain audio de sortie RADE"></div>
+              <div class="pot-bar" title="Niveau audio envoyé au PC"><i id="radeBarOut"></i></div>
+            </div>
+            <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+          </div>
+        </div>
+        <div class="rade-spectra" aria-label="Spectres FreeDV RADEv1 : waterfall, spectre et microphone">
+          <section class="rade-spectrum" data-rade-spectrum="waterfall"
+                   title="Waterfall de la bande reçue (audio SSB démodulé, 0–4 kHz) : historique temps-fréquence du signal RADE.">
+            <header class="rade-spectrum-head">
+              <span>WATERFALL · RX</span>
+              <b id="radeWaterfallLevel">—</b>
+            </header>
+            <canvas id="radeWaterfall" aria-label="Waterfall de la bande reçue, 0 à 4 kHz"></canvas>
+            <footer class="rade-spectrum-foot">
+              <span id="radeWaterfallVerdict" class="rade-spec-pill idle">RX INACTIF</span>
+              <span id="radeWaterfallDetail">0–4 kHz · historique</span>
+            </footer>
+          </section>
+          <section class="rade-spectrum" data-rade-spectrum="rx"
+                   title="Spectre instantané de la bande reçue (audio SSB démodulé, 0–4 kHz). RADE V1 : 30 porteuses de 750 à 2200 Hz, SNR minimal -3 dB (AWGN), offset ±50 Hz.">
+            <header class="rade-spectrum-head">
+              <span>SPECTRE · RX</span>
+              <b id="radeRxSpecLevel">—</b>
+            </header>
+            <canvas id="radeRxSpectrum" aria-label="Spectre de la bande reçue, 0 à 4 kHz"></canvas>
+            <footer class="rade-spectrum-foot">
+              <span id="radeRxSpecVerdict" class="rade-spec-pill idle">RX INACTIF</span>
+              <span id="radeRxSpecDetail">0–4 kHz · RADE 750–2200</span>
+            </footer>
+          </section>
+          <section class="rade-spectrum" data-rade-spectrum="mic"
+                   title="Enveloppe de modulation du microphone (TX) et niveau RMS/crête, comme le panneau From Mic de FreeDV GUI. Cible : -26 LUFS, crête sous -6 dBFS.">
+            <header class="rade-spectrum-head">
+              <span>FROM MIC · TX</span>
+              <b id="radeMicSpecLevel">—</b>
+            </header>
+            <canvas id="radeMicSpectrum" aria-label="Enveloppe de modulation du microphone TX"></canvas>
+            <footer class="rade-spectrum-foot">
+              <span id="radeMicSpecVerdict" class="rade-spec-pill idle">MICRO INACTIF</span>
+              <span id="radeMicSpecDetail">enveloppe · niveau</span>
+            </footer>
+          </section>
+        </div>
+        <div class="rade-actions">
+          <button class="btn primary" id="radeEnable">ACTIVER RADE</button>
+          <button class="btn" id="radeMonitor" disabled>ÉCOUTE ANALOGIQUE</button>
+          <button class="btn" id="radeReporter">REPORTER</button>
+          <div class="rade-cq-wrap">
+            <button class="btn" id="radeCq"><span id="radeCqLabel">CQ</span><span class="rade-cq-state" id="radeCqState">Vide</span></button>
+            <button class="rade-cq-pick" id="radeCqPick" type="button" title="Choisir un autre fichier CQ" hidden>↻</button>
+          </div>
+          <button class="btn rade-rx-only" id="radeRxOnly" type="button" aria-pressed="false" title="Réception seule : bloque toute émission">ACTIVER RX ONLY</button>
+          <button class="btn tx-ptt" id="radePtt" disabled>PTT · MAINTENIR</button>
+        </div>
+      </section>
+      <section class="rade-info-card rade-freq-card">
+        <div class="cw-card-head"><h3 id="radeFreqTitle">FRÉQUENCES RADEv1</h3><span id="radeRxState">APPEL / QSY</span></div>
+        <div class="rade-freq-toolbar">
+          <label for="radeBand">BANDE</label>
+          <select id="radeBand"></select>
+          <span id="radeDefault">DÉFAUT : APPEL</span>
+        </div>
+        <div class="rade-freq-toolbar rade-custom-row">
+          <label for="radeCustomFreq">FRÉQUENCE</label>
+          <input id="radeCustomFreq" type="text" inputmode="decimal" placeholder="14.236" title="MHz, kHz ou Hz">
+          <button id="radeGo" class="cw-mini">ALLER</button>
+        </div>
+        <div class="rade-freq-list" id="radeFreqList"></div>
+        <div class="cw-tx-hint">APPEL = fréquence par défaut. QSY = fréquence de repli à ±3, ±6 ou ±9 kHz.</div>
+      </section>
+    </div>
+    <footer class="cw-foot">
+      <span id="radeFooterVersion">RADE V1 · LPCNet/FARGAN · WebAssembly</span>
+      <span>FreeDV · USB</span>
+    </footer>
+  </section>
+</div>
+
+<div class="cw-overlay" id="cqOverlay" hidden>
+  <section class="cw-window cq-window" role="dialog" aria-modal="true" aria-labelledby="cqTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker">APPEL RADIO · MP3 / WAV · 45 S MAXIMUM</span>
+        <h2 id="cqTitle">CQ FreeDV</h2>
+      </div>
+      <button class="cw-close" id="cqClose" aria-label="Fermer CQ">✕</button>
+    </header>
+    <div class="cq-toolbar">
+      <button class="btn small primary" id="cqLocalFile">FICHIER LOCAL…</button>
+      <span id="cqFolderHint">public/cq</span>
+      <button class="cw-mini" id="cqRefresh">RAFRAÎCHIR</button>
+    </div>
+    <div class="cq-loaded" id="cqLoaded" hidden>
+      <div class="cq-loaded-info">
+        <span>FICHIER CHARGÉ</span>
+        <b id="cqLoadedName">—</b>
+      </div>
+      <button class="btn small primary" id="cqLoadedPlay">DIFFUSER</button>
+      <button class="cw-mini" id="cqLoadedClear">EFFACER</button>
+    </div>
+    <div class="cq-files" id="cqFiles">
+      <div class="cq-empty">Chargement des fichiers CQ…</div>
+    </div>
+    <footer class="cw-foot">
+      <span>Déposez vos MP3 ou WAV dans public/cq</span>
+      <span>Durée maximale : 45 secondes</span>
+    </footer>
+    <input type="file" id="radeCqFile" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,.mp3,.wav" hidden>
+  </section>
+</div>
+
+<div class="cw-overlay" id="radeHelpOverlay" hidden>
+  <section class="cw-window rade-help-window" role="dialog" aria-modal="true" aria-labelledby="radeHelpTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker" id="radeHelpKicker">GUIDE OPÉRATEUR · FREEDV RADE V1</span>
+        <h2 id="radeHelpTitle">Aide FreeDV RADEv1</h2>
+      </div>
+      <button class="cw-close" id="radeHelpClose" aria-label="Fermer l’aide">✕</button>
+    </header>
+    <div class="rade-help-body" id="radeHelpBody">
+      <section>
+        <h3>Qu’est-ce que FreeDV ?</h3>
+        <p><b>FreeDV</b> est un mode de <b>voix numérique HF</b> ouvert. Le signal est numérisé, compressé puis transmis dans un canal étroit, ce qui permet de retrouver une voix claire avec un rapport signal/bruit faible. FreeDV est développé par la communauté, sans codec propriétaire.</p>
+        <p><b>RADE V1</b> (Radio Autoencoder) est la génération suivante : un autoencodeur neuronal transmet la voix avec environ <b>1,5 à 2 kHz</b> de largeur RF. Le modem RADE utilise 30 porteuses OFDM entre <b>750 et 2200 Hz</b>. Le signal se place dans le canal <b>DATA USB-D / LSB-D</b> du transceiver ; l’application bascule automatiquement le poste dans ce mode et le bouton DATA passe au vert.</p>
+        <p><b>RADE V2</b> est la nouvelle génération du même principe. Elle réduit la largeur à environ <b>800 Hz</b>, supprime les porteuses pilotes et confie la synchronisation et l’égalisation au réseau de neurones. Le résultat est une occupation spectrale nettement plus faible, un PAPR meilleur et environ <b>3 dB de sensibilité supplémentaire</b> en faible SNR. Le signal V2 est déployé avec FreeDV 3.0 ; il doit être utilisé avec des stations équipées de RADE V2 et peut évoluer selon les versions de FreeDV.</p>
+        <p><b>Différences principales :</b></p>
+        <ul>
+          <li><b>RADE V1</b> : 30 porteuses, pilotes, environ 2,1 kHz occupés, seuil d’acquisition d’environ −3 dB en AWGN.</li>
+          <li><b>RADE V2</b> : 14 porteuses, aucune pilote, environ 820 Hz occupés, seuil d’environ −5 dB en AWGN, synchronisation neuronale et détection de fin d’émission par la parcimonie du canal.</li>
+          <li>Les deux modes utilisent le même canal DATA USB-D / LSB-D et les mêmes commandes CAT.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>Mise en route rapide</h3>
+        <ol>
+          <li>Choisir une <b>bande</b> et une <b>fréquence d’appel</b> (par défaut 40 m : 7,177 MHz en LSB).</li>
+          <li>Appuyer sur <b>ACTIVER RADE</b> : le bouton devient rouge <b>RADE ACTIF</b>.</li>
+          <li>Régler le <b>GAIN MIC</b> pour obtenir une enveloppe régulière, sans crête excessive.</li>
+          <li>Maintenir <b>PTT</b> (ou la barre d’espace) pour parler ; relâcher pour recevoir.</li>
+          <li>Au premier contact, vérifier la fréquence libre avec <b>ÉCOUTE ANALOGIQUE</b>.</li>
+        </ol>
+      </section>
+      <section>
+        <h3>Les réglages de la fenêtre</h3>
+        <dl>
+          <dt>Bande / fréquence</dt><dd>Les fréquences <b>APPEL</b> sont les canaux communautaires. Les entrées <b>QSY</b> à ±3, ±6 et ±9 kHz servent à libérer le canal principal. La fréquence libre permet d’entrer une valeur en MHz, kHz ou Hz.</dd>
+          <dt>Filtre FIL1 / FIL2 / FIL3</dt><dd><b>FIL1</b> est le filtre le plus large et est sélectionné par défaut, conformément à la documentation FreeDV (environ 3 kHz). FIL2 et FIL3 sont plus étroits.</dd>
+          <dt>GAIN MIC</dt><dd>Règle le niveau d’entrée microphone (MICGAIN CAT). L’enveloppe <b>FROM MIC</b> et la barre de niveau suivent ce réglage. Viser une modulation régulière, sans saturation.</dd>
+          <dt>GAIN AUDIO SORTIE</dt><dd>Règle le volume de la voix décodée envoyée au casque ou au haut-parleur du PC.</dd>
+          <dt>WATERFALL RX</dt><dd>Historique temps-fréquence du signal reçu, de 0 à 4 kHz. Une trace nette autour de 750–2200 Hz indique un signal RADE.</dd>
+          <dt>SPECTRE RX</dt><dd>Spectre instantané de la bande reçue. La zone RADE 750–2200 Hz est mise en évidence.</dd>
+          <dt>FROM MIC TX</dt><dd>Enveloppe de modulation du microphone et niveaux <b>RMS/crête</b> avant codage.</dd>
+          <dt>ÉCOUTE ANALOGIQUE</dt><dd>Coupe la voix décodée et écoute le signal RX brut du transceiver. Très utile pour vérifier qu’une fréquence est libre avant d’appeler.</dd>
+          <dt>CQ</dt><dd>Choisit un fichier <b>MP3 ou WAV</b> de 45 secondes maximum, mémorisé dans le navigateur. Avec un fichier chargé, un clic sur CQ active RADE et diffuse le message jusqu’au bout. La flèche ↻ permet de choisir un autre fichier.</dd>
+          <dt>PTT</dt><dd>Maintenir pour émettre. La barre d’espace fonctionne aussi lorsque le focus n’est pas dans un champ de saisie.</dd>
+          <dt>RX ONLY</dt><dd>Réception seule. Toute tentative d’émission (PTT, barre d’espace ou CQ) est bloquée et un message demande de désactiver RX ONLY. L’état est publié dans FreeDV Reporter.</dd>
+          <dt>Station reçue</dt><dd>En RADE V1, l’indicatif distant est transmis dans la trame de fin d’émission (EOO). Il apparaît donc à la fin de l’over, pas pendant la voix. En RADE V2, le modem actuel ne transporte pas ce canal texte.</dd>
+          <dt>REPORTER</dt><dd>Ouvre le tableau FreeDV Reporter en temps réel : stations, fréquences, SNR, continents. Un clic sur un indicatif revient à RADEv1 sur sa fréquence.</dd>
+        </dl>
+      </section>
+      <section>
+        <h3>Exploitation et bons réflexes</h3>
+        <ul>
+          <li>Écouter d’abord, appeler ensuite : utiliser <b>ÉCOUTE ANALOGIQUE</b> pour ne pas gêner un QSO en cours.</li>
+          <li>Annoncer l’indicatif et la fréquence ; les messages CQ doivent rester courts.</li>
+          <li>Surveiller <b>SYNC</b>, le <b>SNR</b> et l’<b>OFFSET</b>. Un offset proche de 0 Hz et un SNR supérieur à −3 dB sont de bons repères.</li>
+          <li>Le bouton <b>RADE ACTIF</b> coupe le modem et l’émission ; un second clic le réactive.</li>
+          <li>Respecter le plan de bandes, la puissance autorisée et l’indicatif de la station.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>FreeDV Reporter</h3>
+        <p>Avec RADE actif, la station s’enregistre automatiquement avec l’indicatif, le QRA, la fréquence et le message saisi. Le tableau peut être filtré par continent ; les stations en TX ou en QSO sont affichées en priorité.</p>
+      </section>
+    </div>
+    <footer class="cw-foot"><span id="radeHelpFooter">FreeDV · RADE V1 · documentation opérateur</span><span>Fermer : ✕ ou Échap</span></footer>
+  </section>
+</div>
+
+<div class="cw-overlay" id="modeHelpOverlay" hidden>
+  <section class="cw-window rade-help-window mode-help-window" role="dialog" aria-modal="true" aria-labelledby="modeHelpTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker" id="modeHelpKicker">GUIDE OPÉRATEUR</span>
+        <h2 id="modeHelpTitle">Aide</h2>
+      </div>
+      <button class="cw-close" id="modeHelpClose" aria-label="Fermer l’aide">✕</button>
+    </header>
+    <div class="rade-help-body" id="modeHelpBody"></div>
+    <footer class="cw-foot"><span>GUIDE OPÉRATEUR</span><span>Fermer : ✕ ou Échap</span></footer>
+  </section>
+</div>
+
+<div class="cw-overlay" id="reporterOverlay" hidden>
+  <section class="cw-window reporter-window" role="dialog" aria-modal="true" aria-labelledby="reporterTitle">
+    <header class="cw-head">
+      <div class="cw-head-title">
+        <span class="cw-kicker">CARTE DES STATIONS · QSO.FREEDV.ORG</span>
+        <h2 id="reporterTitle">FreeDV Reporter</h2>
+      </div>
+      <div class="reporter-head-count"><span id="reporterConnected">HORS LIGNE</span><b id="reporterCount">0</b><small>stations</small></div>
+      <button class="cw-close" id="reporterClose" aria-label="Fermer FreeDV Reporter">✕</button>
+    </header>
+    <div class="reporter-toolbar">
+      <label for="reporterContinent">CONTINENT</label>
+      <select id="reporterContinent">
+        <option value="">TOUS</option>
+        <option value="Europe">Europe</option>
+        <option value="Amérique du Nord">Amérique du Nord</option>
+        <option value="Amérique du Sud">Amérique du Sud</option>
+        <option value="Afrique">Afrique</option>
+        <option value="Asie">Asie</option>
+        <option value="Océanie">Océanie</option>
+        <option value="Antarctique">Antarctique</option>
+        <option value="Inconnu">Inconnu</option>
+      </select>
+      <span class="reporter-priority">TX / QSO en premier</span>
+      <span id="reporterStatus">Connexion…</span>
+      <button id="reporterRefresh" class="cw-mini">RAFRAÎCHIR</button>
+    </div>
+    <div class="reporter-table-wrap">
+      <table class="reporter-table">
+        <thead><tr><th>INDICATIF</th><th>QRA</th><th>MHz</th><th>MODE</th><th>ÉTAT</th><th>SNR</th><th>RX</th><th>MESSAGE</th><th>VERSION</th><th>MAJ</th></tr></thead>
+        <tbody id="reporterRows"><tr><td colspan="10" class="reporter-empty">Chargement du tableau FreeDV Reporter…</td></tr></tbody>
+      </table>
+    </div>
+    <footer class="cw-foot">
+      <span>Source : qso.freedv.org · vue lecture seule</span>
+      <span>SNR = dernier rapport reçu ; compatibilité RADE V1 avec marge</span>
+    </footer>
+  </section>
+</div>
+
+<div class="setup-overlay" id="setupOverlay" hidden>
+  <section class="setup-card" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="setup-kicker">PRÉCONFIGURATION · PROFIL DE L’OPÉRATEUR</div>
+    <h2 id="setupTitle">Profil de l’opérateur</h2>
+    <p class="setup-intro">Renseignez les informations obligatoires avant d’utiliser l’interface. Elles pourront être modifiées plus tard dans <b>Connexion</b>.</p>
+    <form id="setupForm" class="setup-form" autocomplete="off">
+      <label class="field">Interface language / Langue de l’interface
+        <select id="setupLanguage">
+          <option value="fr" data-i18n-skip>Français</option>
+          <option value="en" data-i18n-skip>English</option>
+          <option value="es" data-i18n-skip>Español</option>
+          <option value="it" data-i18n-skip>Italiano</option>
+          <option value="pt" data-i18n-skip>Português</option>
+        </select>
+      </label>
+      <label class="field">Modèle Hamlib
+        <select id="setupModel" required></select>
+      </label>
+      <label class="field">Indicatif
+        <input id="setupCall" maxlength="20" required autocapitalize="characters">
+      </label>
+      <label class="field">Prénom de l’opérateur
+        <input id="setupOperator" maxlength="40" required>
+      </label>
+      <label class="field">Langue
+        <select id="setupNationality" required>
+          <option value="Français">Français</option>
+        </select>
+      </label>
+      <div class="field">
+        <label for="setupTimezone">Fuseau horaire</label>
+        <div class="tz-combo" data-tz-combo>
+          <input id="setupTimezone" required placeholder="Europe/Paris" spellcheck="false" autocomplete="off">
+          <button type="button" class="tz-toggle" aria-label="Afficher la liste des fuseaux horaires">▾</button>
+        </div>
+      </div>
+      <label class="field">QRA Locator
+        <input id="setupQra" maxlength="10" required spellcheck="false" autocapitalize="characters">
+      </label>
+      <div class="setup-error" id="setupError" hidden></div>
+      <button type="submit" class="btn primary setup-submit" id="setupSubmit">ENREGISTRER ET CONTINUER</button>
+    </form>
+    <p class="setup-note">Le port série par défaut est <code>/dev/ttyUSB0</code>. Vous pourrez le modifier ensuite dans les réglages.</p>
+  </section>
+</div>
+
+<div class="headless-audio-warning" id="headlessAudioWarning" hidden role="alert">
+  <strong>AUDIO INDISPONIBLE DEPUIS CETTE ADRESSE</strong>
+  <span id="headlessAudioWarningText">Ouvrez <code>http://127.0.0.1:7300/</code> sur le PC relié au poste : les navigateurs interdisent le micro et le choix des périphériques audio sur une adresse IP non HTTPS.</span>
+</div>
+
+<div class="audio-consent" id="audioConsentBanner" hidden>
+  <div class="audio-consent-card" role="alertdialog" aria-modal="true" aria-labelledby="audioConsentTitle" aria-describedby="audioConsentText">
+    <div class="audio-consent-icon" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path d="M21 12a6 6 0 0 1 0 8M24 8a11 11 0 0 1 0 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="audio-consent-kicker">AUTORISATION DU NAVIGATEUR</div>
+    <h2 id="audioConsentTitle">ACTIVER L’AUDIO</h2>
+    <p class="audio-consent-text" id="audioConsentText">Audio et micro : autorisation nécessaire.</p>
+    <div class="audio-consent-actions">
+      <button class="btn primary audio-consent-main" id="audioConsentBtn">ACTIVER L’AUDIO</button>
+      <button class="btn audio-consent-later" id="audioConsentClose">PLUS TARD</button>
+    </div>
+    <p class="audio-consent-note">Cette demande est imposée par le navigateur après chaque redémarrage du serveur. Elle ne peut pas être contournée par l’application.</p>
+  </div>
+</div>
+<audio id="audioSink" playsinline autoplay aria-hidden="true"></audio>
+<audio id="audioTxSink" playsinline autoplay aria-hidden="true"></audio>
+<audio id="rttyTxSink" playsinline autoplay aria-hidden="true"></audio>
+<audio id="sstvTxSink" playsinline autoplay aria-hidden="true"></audio>
+<script src="audio-devices.js"></script>
+<script src="cw-decoder.js"></script>
+<script src="rtty-codec.js?v=20261210-mark"></script>
+<script src="sstv-codec.js"></script>
+<script src="sstv-wasm.js"></script>
+<script src="rade-spectrum.js"></script>
+<script src="i18n.en.js"></script>
+<script src="i18n.es.js"></script>
+<script src="i18n.it.js"></script>
+<script src="i18n.pt.js"></script>
+<script src="auth-i18n.js"></script>
+<script src="app.js?v=1.0.34"></script>
+</body>
+</html>

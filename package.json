@@ -1,0 +1,29 @@
+{
+  "name": "shackcore-headless",
+  "version": "1.0.34",
+  "private": true,
+  "description": "Serveur de pilotage CAT et audio pour émetteurs compatibles Hamlib",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test/",
+    "check": "node --check server.js && for f in lib/*.js; do node --check \"$f\" || exit 1; done && node --check public/audio-devices.js && node --check public/auth-i18n.js && node --check public/app.js && node --check public/rade-spectrum.js",
+    "upstream": "node tools/check-upstreams.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "hamlib",
+    "rigctld",
+    "cat",
+    "amateur-radio",
+    "hamlib",
+    "cat",
+    "transceiver",
+    "radio"
+  ],
+  "license": "AGPL-3.0-only"
+}

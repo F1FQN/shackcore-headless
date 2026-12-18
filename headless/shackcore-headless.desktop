@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ShackCore Headless
+Comment=Serveur ShackCore pour navigateur, sans fenêtre
+Exec=AppRun
+Icon=shackcore-headless
+Terminal=true
+Categories=Network;HamRadio;
+StartupNotify=false

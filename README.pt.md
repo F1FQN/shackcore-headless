@@ -1,0 +1,203 @@
+# ShackCore
+
+**Software de controlo remoto para transcetores compatíveis com o protocolo CAT / CI-V da ICOM.**
+
+Concebido por **Patrick (F1FQN)** com a assistência da IA **DeepSeek Flash**.
+
+**Versão documentada: 1.0.34** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 (AppImage único)** · **Clientes: navegadores web**
+
+## Apresentação
+
+O ShackCore é um software cliente-servidor de controlo de transcetor. O servidor corre em Linux e a interface é utilizada num navegador web, no computador, tablet ou smartphone.
+
+O software permite o controlo local, o controlo remoto na rede local e o controlo remoto através da Internet. O acesso remoto está protegido por palavra-passe e o perfil SWL permite, opcionalmente, partilhar a receção em modo de escuta apenas.
+
+## Funcionalidades
+
+- controlo local, controlo remoto na rede local e controlo remoto através da Internet;
+- acesso protegido por palavra-passe;
+- modo SWL remoto opcional: receção apenas, transmissão desativada;
+- gestão de áudio (microfone, altifalante ou auriculares) para os modos LSB, USB, AM e FM;
+- descodificação dos modos CW, RTTY, SSTV, JS8, RADE V1, RADE V2 e MERCURY, além da consulta do FreeDV Reporter (serão adicionados mais modos);
+- interface clara, intuitiva e centrada no essencial, com predefinições para alguns modos;
+- gravação de áudio em formato MP3;
+- reprodutor e lançador de mensagens de áudio WAV e MP3;
+- controlo completo do transcetor;
+- interface e documentação em cinco línguas: FR, EN, ES, IT e PT;
+- servidor Linux distribuído como um único ficheiro AppImage;
+- clientes de navegador em Linux, Windows, macOS, Android, iOS e outros sistemas compatíveis;
+- software 100% gratuito e open source, com licença AGPL-3.0-only.
+
+## Limitações
+
+- controlo CAT / CI-V por Ethernet: opção experimental à espera de comentários dos testadores;
+- não concebido para tráfego de contest nem gestão de concursos;
+- sem livro de registo de contactos (logbook);
+- sem previsões de propagação, meteorologia, efemérides ou horóscopo (humor);
+- sem cartografia;
+- sem controlo de comutação de antenas;
+- não faz café;
+- sem pagamentos com cartão bancário nem pedidos de donativos PayPal.
+
+## Requisitos
+
+### Lado servidor
+
+- Linux x86_64;
+- terminal interativo para a primeira configuração;
+- navegador web recente;
+- o Hamlib 5 está incluído no AppImage: não é necessária uma instalação separada do Hamlib;
+- PulseAudio ou PipeWire com `parec` e `pacat` para a ponte de áudio do servidor;
+- utilizador pertencente ao grupo `dialout` para aceder à porta série USB.
+
+```bash
+sudo usermod -aG dialout "$USER"
+```
+
+Termine e reinicie a sessão depois de adicionar o grupo `dialout`.
+
+Para o acesso remoto através da Internet, o servidor tem de estar acessível na porta HTTPS **7388**: redirecionamento de portas no router ou acesso através de VPN.
+
+### Lado transcetor
+
+Ligue um cabo USB de boa qualidade, de preferência blindado, entre o computador e o transcetor. Podem ser adicionadas ferrites de clip em cada extremidade.
+
+Configure previamente o transcetor. Exemplo para o ICOM IC-7300; o endereço CI-V pode variar conforme o modelo:
+
+```text
+MENU → SET → CONNECTORS → CI-V
+
+CI-V Baud Rate       : Auto
+CI-V Address         : 94h
+CI-V Transceive      : OFF
+CI-V USB Port        : Unlink from [REMOTE]
+CI-V USB Baud Rate   : 115200
+CI-V USB Echo Back   : OFF
+```
+
+## Primeiro arranque
+
+### 1. Preparar o transcetor
+
+Ligue o transcetor. Deixe-o em espera ou desligado conforme o procedimento habitual: o ShackCore tentará acordá-lo durante a validação USB/CAT.
+
+### 2. Tornar o AppImage executável e iniciá-lo
+
+Num terminal:
+
+```bash
+cd /caminho/para/ShackCore_Headless_1.0.34
+chmod +x ShackCore_Headless_1.0.34.AppImage
+./ShackCore_Headless_1.0.34.AppImage
+```
+
+O AppImage também pode ser iniciado a partir do ambiente gráfico. Um duplo clique abre automaticamente uma janela de terminal.
+
+O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.34`, útil quando o FUSE não está disponível.
+
+### 3. Seguir o assistente interativo
+
+O assistente de primeiro arranque é apresentado no terminal. Está em inglês; a interface web utilizará depois a língua escolhida.
+
+O assistente pede:
+
+1. a língua da interface;
+2. o modelo de transcetor compatível;
+3. o indicativo;
+4. o nome ou apelido;
+5. o país;
+6. a confirmação do fuso horário;
+7. o localizador QRA (Maidenhead);
+8. a validação da porta série USB;
+9. uma palavra-passe remota opcional.
+
+![Assistente de primeiro arranque: língua, modelo, estação, QRA e porta USB](docs/manual/img/setup-1.png)
+
+> **Palavra-passe opcional.** Deixe o campo vazio e prima Enter para limitar o acesso remoto ao perfil SWL. A palavra-passe poderá ser definida ou alterada mais tarde em **MENU → SEGURANÇA**, apenas a partir da rede local. Se for indicada, deve conter pelo menos 8 caracteres, com maiúscula, minúscula, dígito e carácter especial.
+
+A configuração é guardada em:
+
+```text
+~/.config/shackcore-headless/config.json
+```
+
+Para repor completamente a instalação, elimine a pasta `~/.config/shackcore-headless` e volte a iniciar o assistente.
+
+### 4. Confirmar e validar
+
+Confirme com **Yes, continue** ou recomece com **No, start over**.
+
+![Palavra-passe remota, resumo, validação USB/CAT e arranque em segundo plano](docs/manual/img/setup-2.png)
+
+O ShackCore valida em seguida a ligação USB/CAT. Se falhar, o assistente propõe tentar novamente, mudar a porta USB, recomeçar toda a configuração ou sair.
+
+Depois de uma validação bem-sucedida, o servidor é iniciado em segundo plano e apresenta o URL de ligação, por exemplo:
+
+```text
+https://192.168.xxx.xxx:7388
+```
+
+O servidor também escuta em `http://<IP>:7300/`, que redireciona para HTTPS.
+
+### 5. Abrir o navegador
+
+Abra um navegador web recente e introduza o endereço HTTPS apresentado.
+
+O aviso de segurança é normal: o certificado TLS é autoassinado. Aceite a exceção para continuar.
+
+Autorize o acesso ao áudio e ao microfone se o navegador o pedir e abra o menu **AUDIO** para escolher os dispositivos. Recomenda-se um auricular com microfone.
+
+A ligação também funciona por Wi-Fi a partir de um smartphone ou tablet com o mesmo endereço.
+
+## Primeiros passos
+
+- abra **MENU** para percorrer as definições disponíveis, ajustar os parâmetros e gerir as memórias;
+- use os controlos da interface para VFO A/B, frequência, modo, filtro, PTT e áudio;
+- os modos e as respetivas predefinições estão disponíveis na interface principal.
+
+## Utilização
+
+A utilização foi pensada para continuar simples e direta, com automatismos que reduzem as operações repetitivas.
+
+- os perfis automáticos por modo ajustam AGC, compressor, largura, potência e vigilância SSTV;
+- o menu **MENU** reúne as definições da estação, áudio, memórias e segurança;
+- os modos descodificados têm os seus próprios painéis e definições;
+- a transmissão pode ser controlada por PTT, voz ou mensagens de áudio WAV/MP3.
+
+## Acesso local, remoto e SWL
+
+| Acesso | Autenticação | Perfil |
+|---|---|---|
+| Rede local | automática para um navegador na LAN fiável | operador |
+| Internet | palavra-passe remota, obrigatoriamente por HTTPS | operador |
+| Internet, se ativo | anónimo, receção apenas | SWL |
+
+A palavra-passe definida durante a instalação, ou mais tarde, controla o acesso remoto.
+
+- **Rede local:** não é pedida palavra-passe a um navegador na LAN fiável.
+- **Internet:** a palavra-passe é necessária para aceder a todas as funções.
+- **Sem palavra-passe configurada:** o acesso remoto fica limitado ao perfil SWL quando está ativo. Se o perfil SWL estiver desativado, não é possível qualquer acesso remoto.
+- **Modo SWL:** acesso anónimo de receção apenas, com transmissão e comandos restritos desativados, limitado a 15 minutos e a um separador, seguido de um bloqueio de 5 minutos.
+- **Prioridade do operador:** se retomar o controlo, localmente ou à distância, a sessão SWL é avisada por uma mensagem cordial com contagem decrescente de 10 segundos e depois é desligada. Localmente, a retoma é imediata. Enquanto o navegador permanecer ligado como proprietário, não é aceite qualquer ligação anónima.
+- **Sessões:** só podem estar ativas uma sessão de proprietário e uma sessão SWL; cada sessão utiliza um único separador. O proprietário local e o proprietário remoto não podem estar ligados simultaneamente.
+- **Gestão da palavra-passe:** inicialização, alteração e reposição apenas em **MENU → SEGURANÇA**, a partir da rede local.
+- **Desativação:** o modo SWL pode ser desativado a qualquer momento em **MENU → SEGURANÇA**; o acesso remoto fica então reservado ao proprietário com palavra-passe.
+
+## Transferências, documentação, suporte e contacto
+
+| Recurso | Ligação |
+|---|---|
+| **WEB** | — |
+| Grupo Telegram | [https://t.me/shackcore](https://t.me/shackcore) |
+| **GITHUB** | — |
+| Contacto | [radio.f1fqn@gmail.com](mailto:radio.f1fqn@gmail.com) |
+
+A documentação completa é fornecida com cada versão em francês, inglês, espanhol, italiano e português.
+
+## Licença e créditos
+
+- **Conceção:** Patrick (F1FQN);
+- **Assistência IA:** DeepSeek Flash;
+- **Licença:** AGPL-3.0-only;
+- **Projeto independente:** o ShackCore não está filiado, aprovado nem patrocinado por qualquer fabricante. Os nomes de modelos e as marcas referidas pertencem aos respetivos proprietários e são utilizados apenas para descrever a compatibilidade;
+- os componentes de terceiros e as respetivas licenças estão detalhados em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,0 +1,3 @@
+Mercury 1.9.28 (commit c336566a)
+Source  : https://github.com/Rhizomatica/mercury/tree/v1.9.28
+Licence : GPL-3.0-or-later

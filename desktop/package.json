@@ -1,0 +1,64 @@
+{
+  "name": "shackcore-desktop",
+  "version": "1.0.18",
+  "description": "ShackCore desktop shell",
+  "author": "Patrick F1FQN",
+  "license": "AGPL-3.0-only",
+  "main": "main.js",
+  "private": true,
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "org.f1fqn.shackcore",
+    "productName": "ShackCore",
+    "artifactName": "ShackCore_${version}.${ext}",
+    "directories": {
+      "output": "../dist/electron",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "icon.png",
+      "icon-64.png"
+    ],
+    "extraResources": [
+      {
+        "from": "runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*",
+          "!config.json",
+          "!**/*.log",
+          "!**/node_modules/**"
+        ]
+      }
+    ],
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Network",
+      "icon": "build/icon.png",
+      "artifactName": "ShackCore_Desktop_${version}.AppImage"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "ShackCore_${version}-setup.${ext}"
+    }
+  },
+  "scripts": {
+    "build:linux": "electron-builder --linux AppImage --x64",
+    "build:win": "electron-builder --win nsis --x64"
+  }
+}

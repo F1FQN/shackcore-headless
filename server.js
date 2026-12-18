@@ -1,0 +1,2067 @@
+#!/usr/bin/env node
+'use strict';
+
+const http = require('http');
+const crypto = require('crypto');
+const https = require('https');
+const os = require('os');
+const fs = require('fs');
+const path = require('path');
+const { URL } = require('url');
+const { execFile, execFileSync, spawn } = require('child_process');
+
+const {
+  ROOT, CONFIG_FILE, loadConfig, saveConfig, publicConfig, deepMerge,
+  DEFAULT_MEMORIES, MEMORY_SLOTS, normalizeAudioLabels,
+} = require('./lib/config');
+const { RigManager } = require('./lib/rig-manager');
+const { BAND_PLAN, TUNE_STEPS } = require('./lib/radio');
+const { unmuteOutput } = require('./lib/system-audio');
+const { FreeDvReporter } = require('./lib/freedv-reporter');
+const { AudioBridge } = require('./lib/audio-bridge');
+const { MercuryBridge } = require('./lib/mercury-bridge');
+const { DiffusionPlayer } = require('./lib/diffusion');
+const { ModeProfileManager } = require('./lib/mode-profiles');
+const { SstvWorkerRx } = require('./lib/sstv-worker-rx');
+const { Js8ServerRx } = require('./lib/js8-server-rx');
+const { Js8Inbox } = require('./lib/js8-inbox');
+const { RttyServerRx } = require('./lib/rtty-server-rx');
+const { CwServerRx } = require('./lib/cw-server-rx');
+const {
+  validatePassword, hashPassword, verifyPassword, passwordConfigured,
+  primaryLanInfo, isLanRequest, clientIp,
+} = require('./lib/auth');
+
+const PORT = Number(process.env.PORT || 7300);
+const HOST = process.env.HOST || '0.0.0.0';
+const HTTPS_PORT = Number(process.env.SHACKCORE_HTTPS_PORT || 0);
+const TLS_CERT = process.env.SHACKCORE_TLS_CERT || '';
+const TLS_KEY = process.env.SHACKCORE_TLS_KEY || '';
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const VERSION = process.env.SHACKCORE_VERSION || require('./package.json').version;
+const IS_WINDOWS = process.platform === 'win32';
+const SUPPORTED_MODEL_IDS = new Set([3056, 3061, 3062, 3063, 3067, 3070, 3073, 3075, 3078, 3081, 3085, 3094]);
+const APP_NAME = 'ShackCore';
+const PTT_MAX_MS = 3 * 60 * 1000;
+const PTT_ORPHAN_MS = 12 * 1000;
+const SSTV_DIR = process.env.SHACKCORE_SSTV_DIR || (IS_WINDOWS
+  ? path.join(os.homedir(), 'Pictures', 'ShackCore-SSTV')
+  : path.join(os.homedir(), 'Images', 'ShackCore-SSTV'));
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.wasm': 'application/wasm',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.onnx': 'application/octet-stream',
+  '.webmanifest': 'application/manifest+json',
+  '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function stationProfileComplete(station = {}) {
+  const callsign = String(station.callsign || '').trim();
+  const operator = String(station.operator || '').trim();
+  const nationality = String(station.nationality || '').trim();
+  const timezone = String(station.timezone || '').trim();
+  const qra = String(station.qra || '').trim().toUpperCase();
+  if (!callsign || !operator || !nationality || !timezone) return false;
+  if (!/^[A-R]{2}[0-9]{2}([A-X]{2})?$/i.test(qra)) return false;
+  try { new Intl.DateTimeFormat('en', { timeZone: timezone }); } catch (_) { return false; }
+  return true;
+}
+
+let config = loadConfig();
+// Migration unique : les anciennes mémoires avaient toutes TUNER=NON.
+if (!config.memoryTunerMigrated) {
+  config.memories = (config.memories || []).map((m) => ({ ...m, tuner: true }));
+  config.memoryTunerMigrated = true;
+  try { saveConfig(config); } catch (err) { console.warn('[config] migration tuner non enregistrée :', err.message); }
+}
+// 1.0.31 : Hamlib 5 est désormais embarqué dans l'AppImage. Réactiver le
+// spectre qui avait pu être désactivé automatiquement par un Hamlib système
+// trop ancien (4.5.x) lors de la première utilisation.
+if (!config.hamlib5SpectrumFix) {
+  if (config.rig && config.rig.mode !== 'external' && config.rig.spectrum === false) {
+    config.rig.spectrum = true;
+  }
+  config.hamlib5SpectrumFix = true;
+  try { saveConfig(config); } catch (err) { console.warn('[config] migration spectre non enregistrée :', err.message); }
+}
+// Le profil n'est valide que si tous les champs obligatoires sont renseignés.
+const profileComplete = stationProfileComplete(config.station);
+if (config.setupComplete !== profileComplete) {
+  config.setupComplete = profileComplete;
+  try { saveConfig(config); } catch (err) { console.warn('[config] setupComplete non enregistré :', err.message); }
+}
+
+const manager = new RigManager(config);
+const modeProfiles = new ModeProfileManager(manager);
+let reporterClient = null;
+let reporterRefs = 0;
+let reporterStationActive = false;
+const diffusion = new DiffusionPlayer({
+  manager,
+  log: (line) => console.log(line),
+});
+const mercury = new MercuryBridge({
+  root: ROOT,
+  getConfig: () => config,
+  getRigctldPort: () => {
+    if (config.rig?.mode === 'external') return Number(config.rig.tcpPort) || 4533;
+    return Number(manager.rig?.tcpPort) || Number(config.rig?.tcpPort) || 4533;
+  },
+  log: (line) => console.log(line),
+});
+
+const sseClients = new Set();
+let pttStartedAt = 0;
+let noClientPttTimer = null;
+let cwNoClientSince = 0;
+let envCache = null;
+let stateJsonCache = null;
+let stateJsonAt = 0;
+
+// ------------------------------------------------------------- accès / rôles
+const AUTH_STATE_FILE = process.env.SHACKCORE_AUTH_STATE
+  || path.join(path.dirname(CONFIG_FILE), 'auth-state.json');
+const AUTH_LOG_FILE = process.env.SHACKCORE_AUTH_LOG
+  || path.join(path.dirname(CONFIG_FILE), 'connections.log');
+const AUTH_COOKIE = 'shackcore_auth';
+const AUTH_LOG_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+const OWNER_GRACE_MS = 5000;
+const OWNER_CONNECT_GRACE_MS = 15000;
+const GUEST_GRACE_MS = 3000;
+const GUEST_CONNECT_GRACE_MS = 15000;
+const GUEST_MAX_MS = 15 * 60 * 1000;
+const GUEST_COOLDOWN_MS = 5 * 60 * 1000;
+const GUEST_EVICT_MS = 10000;
+const LOGIN_WINDOW_MS = 10 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 5;
+
+function emptyAuthState() {
+  return {
+    ownerState: null,
+    startupState: null,
+    guestActive: false,
+    guestCooldownUntil: 0,
+    guestBans: {},
+  };
+}
+
+let pendingRestoreSnapshot = null;
+
+function loadAuthState() {
+  const out = emptyAuthState();
+  try {
+    if (!fs.existsSync(AUTH_STATE_FILE)) return out;
+    const raw = JSON.parse(fs.readFileSync(AUTH_STATE_FILE, 'utf8'));
+    if (!raw || typeof raw !== 'object') return out;
+    out.ownerState = raw.ownerState && typeof raw.ownerState === 'object' ? raw.ownerState : null;
+    out.startupState = raw.startupState && typeof raw.startupState === 'object' ? raw.startupState : null;
+    out.guestActive = raw.guestActive === true;
+    out.guestCooldownUntil = Number(raw.guestCooldownUntil) || 0;
+    if (raw.guestBans && typeof raw.guestBans === 'object') {
+      const now = Date.now();
+      for (const [ip, until] of Object.entries(raw.guestBans)) {
+        if (Number(until) > now) out.guestBans[ip] = Number(until);
+      }
+    }
+  } catch (err) {
+    console.warn('[auth] état illisible :', err.message);
+  }
+  return out;
+}
+
+function saveAuthState() {
+  try {
+    const tmp = AUTH_STATE_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(authState, null, 2) + '\n', { mode: 0o600 });
+    fs.renameSync(tmp, AUTH_STATE_FILE);
+    try { fs.chmodSync(AUTH_STATE_FILE, 0o600); } catch (_) {}
+  } catch (err) {
+    console.warn('[auth] état non enregistré :', err.message);
+  }
+}
+
+let authState = loadAuthState();
+if (authState.guestActive) {
+  // Une session SWL ne survit pas au redémarrage du serveur. On restaure
+  // l'état du propriétaire et on démarre le blocage de 5 minutes.
+  authState.guestActive = false;
+  authState.guestCooldownUntil = Math.max(authState.guestCooldownUntil || 0, Date.now() + GUEST_COOLDOWN_MS);
+  pendingRestoreSnapshot = authState.ownerState || authState.startupState || null;
+  saveAuthState();
+  appendConnectionLog('swl_restart', { profile: 'SWL', detail: 'server_restart' });
+}
+
+function appendConnectionLog(event, opts = {}) {
+  const req = opts.req || null;
+  const ip = opts.ip || (req ? clientIp(req) : 'local');
+  const zone = opts.zone || (req ? (isLanRequest(req) ? 'lan' : 'remote') : 'local');
+  const profile = opts.profile || 'anonymous';
+  const record = {
+    ts: new Date().toISOString(),
+    ip: ip || 'unknown',
+    zone,
+    profile,
+    event,
+    detail: opts.detail ? String(opts.detail).slice(0, 500) : '',
+  };
+  try {
+    fs.appendFileSync(AUTH_LOG_FILE, JSON.stringify(record) + '\n', { mode: 0o600 });
+  } catch (err) {
+    console.warn('[auth] journal non écrit :', err.message);
+  }
+}
+
+function pruneConnectionLog() {
+  try {
+    if (!fs.existsSync(AUTH_LOG_FILE)) return;
+    const cutoff = Date.now() - AUTH_LOG_RETENTION_MS;
+    const lines = fs.readFileSync(AUTH_LOG_FILE, 'utf8').split('\n').filter(Boolean);
+    const kept = [];
+    for (const line of lines) {
+      try {
+        const rec = JSON.parse(line);
+        const t = Date.parse(rec.ts);
+        if (Number.isFinite(t) && t >= cutoff) kept.push(line);
+      } catch (_) {}
+    }
+    if (kept.length !== lines.length) {
+      const tmp = AUTH_LOG_FILE + '.tmp';
+      fs.writeFileSync(tmp, kept.join('\n') + (kept.length ? '\n' : ''), { mode: 0o600 });
+      fs.renameSync(tmp, AUTH_LOG_FILE);
+      try { fs.chmodSync(AUTH_LOG_FILE, 0o600); } catch (_) {}
+    }
+  } catch (err) {
+    console.warn('[auth] rotation du journal impossible :', err.message);
+  }
+}
+
+function readConnectionLog(limit = 500) {
+  pruneConnectionLog();
+  try {
+    if (!fs.existsSync(AUTH_LOG_FILE)) return [];
+    const lines = fs.readFileSync(AUTH_LOG_FILE, 'utf8').split('\n').filter(Boolean);
+    return lines.slice(-Math.max(1, Math.min(2000, limit))).map((line) => {
+      try { return JSON.parse(line); } catch (_) { return null; }
+    }).filter(Boolean);
+  } catch (_) {
+    return [];
+  }
+}
+
+pruneConnectionLog();
+const authLogPruneTimer = setInterval(pruneConnectionLog, 6 * 60 * 60 * 1000);
+if (typeof authLogPruneTimer.unref === 'function') authLogPruneTimer.unref();
+
+function radioSnapshot() {
+  try {
+    const S = manager.getState();
+    const r = S?.radio;
+    if (!r) return null;
+    return {
+      freqA: Number(r.freqA),
+      freqB: Number(r.freqB),
+      mode: String(r.mode || 'USB'),
+      filter: Number(r.filter) || 1,
+      width: Number(r.width) || 2400,
+      vfo: r.vfo === 'B' ? 'B' : 'A',
+      txVfo: r.txVfo === 'A' ? 'A' : 'B',
+      rit: Number(r.rit) || 0,
+      ritOn: r.ritOn === true,
+      xit: Number(r.xit) || 0,
+      xitOn: r.xitOn === true,
+      split: r.split === true,
+      af: Number(r.af),
+      rf: Number(r.rf),
+      sql: Number(r.sql),
+      power: Number(r.power),
+      micGain: Number(r.micGain),
+      tuneStep: Number(r.tuneStep) || 100,
+      meterMode: String(r.meterMode || 'S').slice(0, 8),
+      savedAt: Date.now(),
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function captureOwnerSnapshot(reason = 'owner_disconnect') {
+  const snap = radioSnapshot();
+  if (!snap) return null;
+  authState.ownerState = snap;
+  saveAuthState();
+  appendConnectionLog('owner_state_saved', { profile: 'operator', detail: reason });
+  return snap;
+}
+
+async function applyRadioSnapshot(snap) {
+  if (!snap) return false;
+  let connected = false;
+  try { connected = manager.getState()?.server?.connected === true; } catch (_) {}
+  if (!connected) return false;
+  const cmd = async (action, payload) => {
+    try {
+      const res = await manager.command(action, payload);
+      return res?.ok !== false;
+    } catch (_) {
+      return false;
+    }
+  };
+  const freqA = Number(snap.freqA);
+  const freqB = Number(snap.freqB);
+  if (Number.isFinite(freqA)) {
+    await cmd('setVfo', { value: 'A' });
+    await cmd('setFreq', { value: freqA, autoSideband: false });
+  }
+  if (Number.isFinite(freqB)) {
+    await cmd('setVfo', { value: 'B' });
+    await cmd('setFreq', { value: freqB, autoSideband: false });
+  }
+  await cmd('setVfo', { value: snap.vfo === 'B' ? 'B' : 'A' });
+  if (snap.mode) await cmd('setMode', { value: snap.mode, width: snap.width });
+  if (Number.isFinite(Number(snap.filter))) await cmd('setFilter', { value: Number(snap.filter) });
+  if (Number.isFinite(Number(snap.width))) await cmd('setWidth', { value: Number(snap.width) });
+  if (Number.isFinite(Number(snap.rit))) await cmd('setRit', { value: Number(snap.rit) });
+  await cmd('setFunc', { name: 'RIT', value: snap.ritOn === true });
+  if (Number.isFinite(Number(snap.xit))) await cmd('setXit', { value: Number(snap.xit) });
+  await cmd('setFunc', { name: 'XIT', value: snap.xitOn === true });
+  await cmd('setSplit', { value: snap.split === true });
+  const levels = [
+    ['AF', snap.af], ['RF', snap.rf], ['SQL', snap.sql],
+    ['RFPOWER', snap.power], ['MICGAIN', snap.micGain],
+  ];
+  for (const [name, value] of levels) {
+    if (Number.isFinite(Number(value))) await cmd('setLevel', { name, value: Number(value) });
+  }
+  if (Number.isFinite(Number(snap.tuneStep))) await cmd('setTuneStep', { value: Number(snap.tuneStep) });
+  if (snap.meterMode) await cmd('meterMode', { value: snap.meterMode });
+  return true;
+}
+
+async function retryPendingRestore() {
+  if (!pendingRestoreSnapshot) return;
+  if (!manager.getState()?.server?.connected) return;
+  const snap = pendingRestoreSnapshot;
+  pendingRestoreSnapshot = null;
+  const ok = await applyRadioSnapshot(snap);
+  if (!ok) pendingRestoreSnapshot = snap;
+}
+
+const authRestoreTimer = setInterval(retryPendingRestore, 2000);
+if (typeof authRestoreTimer.unref === 'function') authRestoreTimer.unref();
+
+function ensureStartupSnapshot() {
+  if (authState.startupState || authState.ownerState || authState.guestActive) return;
+  if (!manager.getState()?.server?.connected) return;
+  const snap = radioSnapshot();
+  if (!snap) return;
+  authState.startupState = snap;
+  saveAuthState();
+}
+
+const startupSnapshotTimer = setInterval(ensureStartupSnapshot, 3000);
+if (typeof startupSnapshotTimer.unref === 'function') startupSnapshotTimer.unref();
+
+let ownerSession = null;
+let guestSession = null;
+let ownerPresenceTimer = null;
+let guestPresenceTimer = null;
+let guestExpiryTimer = null;
+let guestEvictionTimer = null;
+const loginFailures = new Map();
+
+function parseCookies(header) {
+  const out = {};
+  for (const part of String(header || '').split(';')) {
+    const eq = part.indexOf('=');
+    if (eq < 0) continue;
+    const key = part.slice(0, eq).trim();
+    const value = part.slice(eq + 1).trim();
+    if (key) {
+      try { out[key] = decodeURIComponent(value); } catch (_) { out[key] = value; }
+    }
+  }
+  return out;
+}
+
+function setAuthCookie(res, req, token) {
+  const parts = [
+    `${AUTH_COOKIE}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Strict',
+  ];
+  if (req?.socket?.encrypted) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function clearAuthCookie(res, req) {
+  const parts = [`${AUTH_COOKIE}=`, 'Path=/', 'HttpOnly', 'SameSite=Strict', 'Max-Age=0'];
+  if (req?.socket?.encrypted) parts.push('Secure');
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function requestTabId(req, url) {
+  const header = String(req?.headers?.['x-shackcore-tab'] || '').trim();
+  const query = String(url?.searchParams?.get('tab') || '').trim();
+  return (header || query).slice(0, 128);
+}
+
+function makeSession(role, origin, tabId, ip) {
+  return {
+    id: crypto.randomUUID(),
+    token: crypto.randomBytes(32).toString('hex'),
+    role,
+    origin,
+    tabId,
+    ip: ip || '',
+    createdAt: Date.now(),
+    lastSeen: Date.now(),
+    pending: false,
+    expiresAt: 0,
+    evicting: false,
+    sse: new Set(),
+  };
+}
+
+function sessionFromRequest(req, url, options = {}) {
+  const token = parseCookies(req?.headers?.cookie)[AUTH_COOKIE] || '';
+  if (!token) return null;
+  const tabId = requestTabId(req, url);
+  if (!tabId) return null;
+  const zone = isLanRequest(req) ? 'lan' : 'remote';
+  let session = null;
+  if (ownerSession && ownerSession.token === token) session = ownerSession;
+  else if (guestSession && guestSession.token === token) session = guestSession;
+  if (!session) return null;
+  if (session.tabId !== tabId) return null;
+  if (session.origin !== zone) return null;
+  if (session.pending && options.allowPending !== true) return null;
+  if (session.role === 'guest' && Date.now() >= session.expiresAt) return null;
+  session.lastSeen = Date.now();
+  return session;
+}
+
+function authStatusFor(req, url, currentOverride = null) {
+  const current = currentOverride || sessionFromRequest(req, url, { allowPending: true });
+  const now = Date.now();
+  const ip = clientIp(req);
+  const banUntil = Number(authState.guestBans[ip]) || 0;
+  if (banUntil && banUntil <= now) { delete authState.guestBans[ip]; saveAuthState(); }
+  const owner = ownerSession;
+  const guest = guestSession;
+  const cooldown = Math.max(0, Math.ceil((authState.guestCooldownUntil - now) / 1000));
+  const banned = Math.max(0, Math.ceil(((Number(authState.guestBans[ip]) || 0) - now) / 1000));
+  return {
+    role: current?.role || 'anonymous',
+    origin: current?.origin || null,
+    pending: !!current?.pending,
+    pendingSeconds: current?.pending ? Math.max(0, Math.ceil(((current.pendingSince || Date.now()) + GUEST_EVICT_MS - Date.now()) / 1000)) : 0,
+    authenticated: !!current && !current?.pending,
+    ownerPresent: !!owner,
+    ownerPending: !!owner?.pending,
+    ownerOrigin: owner?.origin || null,
+    ownerCallsign: owner ? String(config.station?.callsign || '') : '',
+    guestActive: !!guest,
+    guestRemainingSeconds: guest ? Math.max(0, Math.ceil((guest.expiresAt - now) / 1000)) : 0,
+    cooldownSeconds: cooldown,
+    guestBannedSeconds: banned,
+    swlEnabled: config.swlEnabled !== false,
+    guestAvailable: config.swlEnabled !== false && !owner && !guest && cooldown <= 0 && banned <= 0,
+    passwordConfigured: passwordConfigured(config),
+    canManageAuth: !!current && current.role === 'owner' && current.origin === 'lan'
+      && !current.pending && isLanRequest(req),
+    language: ['fr','en','es','it','pt'].includes(config.language) ? config.language : 'fr',
+    lan: isLanRequest(req),
+  };
+}
+
+function clearTimer(ref) {
+  if (ref) clearTimeout(ref);
+  return null;
+}
+
+function armOwnerPresence(session, delay = OWNER_GRACE_MS) {
+  ownerPresenceTimer = clearTimer(ownerPresenceTimer);
+  if (!session || ownerSession !== session || session.pending) return;
+  ownerPresenceTimer = setTimeout(() => {
+    ownerPresenceTimer = null;
+    if (ownerSession !== session) return;
+    if (session.sse.size > 0 || session.pending) return;
+    endOwnerSession('disconnect', { session, snapshot: true, log: true });
+  }, delay);
+}
+
+function armGuestPresence(session, delay = GUEST_GRACE_MS) {
+  guestPresenceTimer = clearTimer(guestPresenceTimer);
+  if (!session || guestSession !== session || session.evicting) return;
+  guestPresenceTimer = setTimeout(() => {
+    guestPresenceTimer = null;
+    if (guestSession !== session) return;
+    if (session.sse.size > 0 || session.evicting) return;
+    endGuestSession('disconnect', { session, reason: 'disconnect' });
+  }, delay);
+}
+
+function stopTransmissionForPreemption() {
+  try { manager.setPtt(false).catch(() => {}); } catch (_) {}
+  try { manager.command('cwStop', { reason: 'preempt' }).catch(() => {}); } catch (_) {}
+}
+
+function endOwnerSession(reason, options = {}) {
+  const session = options.session || ownerSession;
+  if (!session || ownerSession !== session) return;
+  clearTimer(ownerPresenceTimer); ownerPresenceTimer = null;
+  for (const res of session.sse) {
+    try { res.end(); } catch (_) {}
+  }
+  session.sse.clear();
+  const capture = options.snapshot !== false && !session.pending;
+  if (capture) captureOwnerSnapshot(reason);
+  if (audioBridge?.dropBySession) audioBridge.dropBySession(session.id);
+  ownerSession = null;
+  if (options.log !== false) {
+    appendConnectionLog(options.event || 'owner_disconnect', {
+      req: options.req || null,
+      ip: session.ip,
+      zone: session.origin,
+      profile: 'operator',
+      detail: reason,
+    });
+  }
+}
+
+function activateOwnerSession() {
+  if (!ownerSession) return;
+  ownerSession.pending = false;
+  ownerSession.pendingSince = 0;
+  armOwnerPresence(ownerSession, OWNER_CONNECT_GRACE_MS);
+}
+
+function endGuestSession(reason, options = {}) {
+  const session = options.session || guestSession;
+  if (!session || guestSession !== session) return;
+  guestSession = null;
+  clearTimer(guestPresenceTimer); guestPresenceTimer = null;
+  clearTimer(guestExpiryTimer); guestExpiryTimer = null;
+  const wasEvicting = session.evicting;
+  clearTimer(guestEvictionTimer); guestEvictionTimer = null;
+  const closing = [];
+  for (const res of session.sse) {
+    try {
+      sseSend(res, 'guest-ended', { reason: wasEvicting ? 'evicted' : reason, seconds: 0 });
+    } catch (_) {}
+    sseClients.delete(res);
+    closing.push(res);
+  }
+  session.sse.clear();
+  // Laisse au navigateur le temps d'afficher le message cordial avant la
+  // fermeture effective du flux SSE.
+  if (closing.length) setTimeout(() => {
+    for (const res of closing) { try { res.end(); } catch (_) {} }
+  }, 350);
+  if (audioBridge?.dropBySession) audioBridge.dropBySession(session.id);
+  const now = Date.now();
+  authState.guestActive = false;
+  authState.guestCooldownUntil = Math.max(authState.guestCooldownUntil || 0, now + GUEST_COOLDOWN_MS);
+  if (session.ip) authState.guestBans[session.ip] = now + GUEST_COOLDOWN_MS;
+  saveAuthState();
+  appendConnectionLog(options.event || 'swl_disconnect', {
+    req: options.req || null,
+    ip: session.ip,
+    profile: 'SWL',
+    detail: reason,
+  });
+  appendConnectionLog('swl_cooldown_start', {
+    req: options.req || null,
+    ip: session.ip,
+    profile: 'SWL',
+    detail: '300s',
+  });
+  const snapshot = authState.ownerState || authState.startupState || null;
+  pendingRestoreSnapshot = snapshot;
+  restoreAndActivate();
+}
+
+async function restoreAndActivate() {
+  const snap = pendingRestoreSnapshot;
+  if (snap) {
+    const ok = await applyRadioSnapshot(snap);
+    if (ok) pendingRestoreSnapshot = null;
+  }
+  if (ownerSession?.pending) activateOwnerSession();
+}
+
+function startGuestSession(req, tabId) {
+  ensureStartupSnapshot();
+  const now = Date.now();
+  const session = makeSession('guest', 'remote', tabId, clientIp(req));
+  session.expiresAt = now + GUEST_MAX_MS;
+  guestSession = session;
+  authState.guestActive = true;
+  authState.guestCooldownUntil = 0;
+  saveAuthState();
+  clearTimer(guestExpiryTimer);
+  guestExpiryTimer = setTimeout(() => {
+    guestExpiryTimer = null;
+    if (guestSession === session) endGuestSession('expired', { session, event: 'swl_expired' });
+  }, GUEST_MAX_MS);
+  armGuestPresence(session, GUEST_CONNECT_GRACE_MS);
+  // Le premier potentiomètre (AF du transceiver) est forcé à zéro pour SWL.
+  try { manager.command('setLevel', { name: 'AF', value: 0 }).catch(() => {}); } catch (_) {}
+  appendConnectionLog('swl_open', { req, ip: session.ip, profile: 'SWL' });
+  return session;
+}
+
+function beginGuestEviction() {
+  if (!guestSession || guestEvictionTimer) return;
+  const session = guestSession;
+  session.evicting = true;
+  clearTimer(guestPresenceTimer); guestPresenceTimer = null;
+  const callsign = String(config.station?.callsign || '');
+  for (const res of session.sse) {
+    try { sseSend(res, 'guest-eviction', { seconds: GUEST_EVICT_MS / 1000, callsign }); } catch (_) {}
+  }
+  appendConnectionLog('swl_eviction_start', { ip: session.ip, profile: 'SWL', detail: 'owner_preempt' });
+  guestEvictionTimer = setTimeout(() => {
+    guestEvictionTimer = null;
+    if (guestSession === session) {
+      endGuestSession('evicted', { session, event: 'swl_evicted' });
+    }
+  }, GUEST_EVICT_MS);
+}
+
+function startOwnerSession(origin, tabId, ip, options = {}) {
+  const session = makeSession('owner', origin, tabId, ip);
+  session.pending = options.pending === true;
+  if (session.pending) session.pendingSince = Date.now();
+  ownerSession = session;
+  if (!session.pending) armOwnerPresence(session, OWNER_CONNECT_GRACE_MS);
+  return session;
+}
+
+function passwordPolicyError(code) {
+  return code || '';
+}
+
+function loginRateRemaining(ip) {
+  const now = Date.now();
+  const list = (loginFailures.get(ip) || []).filter((t) => now - t < LOGIN_WINDOW_MS);
+  if (list.length) loginFailures.set(ip, list); else loginFailures.delete(ip);
+  if (list.length < LOGIN_MAX_FAILURES) return 0;
+  const oldest = Math.min(...list);
+  return Math.max(1, Math.ceil((LOGIN_WINDOW_MS - (now - oldest)) / 1000));
+}
+
+function recordLoginFailure(ip) {
+  const now = Date.now();
+  const list = (loginFailures.get(ip) || []).filter((t) => now - t < LOGIN_WINDOW_MS);
+  list.push(now);
+  loginFailures.set(ip, list.slice(-LOGIN_MAX_FAILURES));
+}
+
+function guestIpBanSeconds(req) {
+  const ip = clientIp(req);
+  const until = Number(authState.guestBans[ip]) || 0;
+  return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+}
+
+
+// ---------------------------------------------------------------- utilitaires
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+function json(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+function readRawBody(req, limit = 200 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limit) { reject(new Error('Enregistrement trop volumineux')); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+
+function readBody(req, limit = 512 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > limit) { reject(new Error('Corps de requête trop volumineux')); req.destroy(); return; }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (!chunks.length) { resolve({}); return; }
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      catch (err) { reject(new Error('JSON invalide')); }
+    });
+    req.on('error', reject);
+  });
+}
+
+function parseModels() {
+  return new Promise((resolve) => {
+    execFile('rigctl', ['-l'], { timeout: 8000, maxBuffer: 4 * 1024 * 1024 }, (err, stdout) => {
+      if (err || !stdout) { resolve([]); return; }
+      const models = [];
+      for (const line of stdout.split(/\r?\n/)) {
+        const parts = line.trim().split(/\s{2,}/);
+        if (parts.length < 4 || !/^\d+$/.test(parts[0])) continue;
+        models.push({
+          id: Number(parts[0]), mfg: parts[1], model: parts[2],
+          version: parts[3], status: parts[4] || '', macro: parts[5] || '',
+        });
+      }
+      resolve(models);
+    });
+  });
+}
+
+function getSerialPorts() {
+  const out = [];
+  const seen = new Set();
+  if (IS_WINDOWS) {
+    try {
+      const stdout = execFileSync('powershell.exe', ['-NoProfile', '-Command',
+        "Get-CimInstance Win32_SerialPort | ForEach-Object { $_.DeviceID + '|' + $_.Name }"], {
+        encoding: 'utf8', timeout: 5000, windowsHide: true,
+      });
+      for (const line of stdout.split(/\r?\n/)) {
+        const [id, name] = line.trim().split('|');
+        if (id && /^COM\d+$/i.test(id)) out.push({ path: id.toUpperCase(), label: name || id, kind: 'serial' });
+      }
+    } catch (_) {}
+    if (!out.length) out.push({ path: 'COM3', label: 'COM3 (exemple)', kind: 'suggested' });
+    return out;
+  }
+  const add = (p, label, kind) => {
+    if (!p || seen.has(p)) return;
+    seen.add(p);
+    out.push({ path: p, label, kind });
+  };
+  try {
+    const dev = fs.readdirSync('/dev');
+    for (const name of dev.sort()) {
+      if (/^tty(USB|ACM)\d+$/.test(name)) add('/dev/' + name, name + ' (USB)', 'usb');
+    }
+    if (fs.existsSync('/dev/serial/by-id')) {
+      for (const name of fs.readdirSync('/dev/serial/by-id').sort()) {
+        const p = '/dev/serial/by-id/' + name;
+        try {
+          const real = fs.realpathSync(p);
+          add(p, name.replace(/^usb-/, ''), 'by-id');
+          add(real, real.replace('/dev/', '') + ' (USB)', 'usb');
+        } catch (_) {}
+      }
+    }
+    for (const name of dev) {
+      if (/^ttyS\d+$/.test(name) && !seen.has('/dev/' + name)) {
+        add('/dev/' + name, name + ' (série)', 'serial');
+      }
+      if (/^cu\./.test(name)) add('/dev/' + name, name, 'serial');
+    }
+  } catch (_) {}
+  if (!out.length) out.push({ path: '/dev/ttyUSB0', label: '/dev/ttyUSB0 (exemple)', kind: 'suggested' });
+  return out;
+}
+
+function getHamlibVersion() {
+  return new Promise((resolve) => {
+    execFile('rigctl', ['--version'], { timeout: 4000 }, (err, stdout) => {
+      if (err || !stdout) { resolve(null); return; }
+      resolve(stdout.split(/\r?\n/)[0].trim());
+    });
+  });
+}
+
+async function getEnv(force = false) {
+  if (envCache && !force) return envCache;
+  const [models, hamlib] = await Promise.all([parseModels(), getHamlibVersion()]);
+  envCache = {
+    version: VERSION,
+    hamlib,
+    models,
+    ports: getSerialPorts(),
+    bands: BAND_PLAN,
+    tuneSteps: TUNE_STEPS,
+    configFile: CONFIG_FILE,
+    pid: process.pid,
+    config: publicConfig(config),
+  };
+  return envCache;
+}
+
+// ------------------------------------------------------------------ config
+function sanitizeConfig(raw = {}) {
+  const out = {};
+  if (raw.language !== undefined) out.language = ['fr','en','es','it','pt'].includes(raw.language) ? raw.language : 'fr';
+  if (raw.station && typeof raw.station === 'object') {
+    out.station = {
+      callsign: String(raw.station.callsign || '').slice(0, 20),
+      operator: String(raw.station.operator || '').slice(0, 40),
+      nationality: String(raw.station.nationality || '').slice(0, 60),
+      country: String(raw.station.country || '').slice(0, 60),
+      timezone: String(raw.station.timezone || '').slice(0, 64),
+      qra: String(raw.station.qra || '').toUpperCase().slice(0, 10),
+    };
+  }
+  if (raw.rig && typeof raw.rig === 'object') {
+    const r = raw.rig;
+    const mode = ['hamlib', 'external'].includes(r.mode) ? r.mode : 'hamlib';
+    const bauds = [4800, 9600, 19200, 38400, 57600, 115200, 230400];
+    out.rig = {
+      mode,
+      model: SUPPORTED_MODEL_IDS.has(Math.trunc(Number(r.model))) ? Math.trunc(Number(r.model)) : 3073,
+      port: String(r.port || (IS_WINDOWS ? 'COM3' : '/dev/ttyUSB0')).slice(0, 200),
+      baud: bauds.includes(Number(r.baud)) ? Number(r.baud) : 115200,
+      civAddr: clamp(Math.trunc(Number(r.civAddr) || 148), 0, 255),
+      pollMs: clamp(Math.trunc(Number(r.pollMs) || 500), 200, 5000),
+      host: String(r.host || '127.0.0.1').slice(0, 100),
+      tcpPort: clamp(Math.trunc(Number(r.tcpPort) || 4533), 1, 65535),
+      autoReconnect: Boolean(r.autoReconnect),
+      spectrum: r.spectrum !== false,
+      multicastAddr: String(r.multicastAddr || '239.255.73.73').slice(0, 64),
+      multicastPort: clamp(Math.trunc(Number(r.multicastPort) || 4534), 1, 65535),
+    };
+  }
+  if (raw.scope && typeof raw.scope === 'object') {
+    const s = raw.scope;
+    out.scope = {
+      span: clamp(Math.trunc(Number(s.span) || 50000), 2000, 1_000_000),
+      speed: ['slow', 'mid', 'fast'].includes(s.speed) ? s.speed : 'fast',
+      avg: clamp(Math.trunc(Number(s.avg) || 0), 0, 8),
+      ref: clamp(Math.trunc(Number(s.ref) || -10), -30, 20),
+      palette: ['classic', 'neon', 'mono'].includes(s.palette) ? s.palette : 'classic',
+      hold: Boolean(s.hold),
+      peak: Boolean(s.peak),
+    };
+  }
+  if (raw.filters && typeof raw.filters === 'object') {
+    out.filters = {};
+    for (const [mode, widths] of Object.entries(raw.filters)) {
+      if (!/^[A-Z-]{2,8}$/.test(mode) || !Array.isArray(widths)) continue;
+      out.filters[mode] = widths.slice(0, 3).map((w) => clamp(Math.trunc(Number(w) || 2400), 50, 12000));
+    }
+  }
+  if (raw.ui && typeof raw.ui === 'object') {
+    out.ui = {
+      pttOnSpace: Boolean(raw.ui.pttOnSpace),
+      scanStep: clamp(Math.trunc(Number(raw.ui.scanStep) || 1000), 10, 25000),
+    };
+  }
+  if (Array.isArray(raw.memories)) {
+    out.memories = Array.from({ length: MEMORY_SLOTS }, (_, i) => {
+      const m = raw.memories[i] || DEFAULT_MEMORIES[i] || {};
+      const rawFreq = m?.freq;
+      const hasFreq = rawFreq !== null && rawFreq !== undefined && rawFreq !== '' && Number(rawFreq) > 0;
+      return {
+        name: String(m?.name || `M${i + 1}`).slice(0, 24),
+        freq: hasFreq ? clamp(Math.trunc(Number(rawFreq)), 30_000, 74_800_000) : null,
+        mode: String(m?.mode || 'USB').toUpperCase().slice(0, 8),
+        filter: clamp(Math.trunc(Number(m?.filter) || 1), 1, 3),
+        width: clamp(Math.trunc(Number(m?.width) || 2400), 50, 12000),
+        tone: ['voice', 'cw', 'data', 'fm'].includes(m?.tone) ? m.tone : 'voice',
+        tuner: m?.tuner === false ? false : true,
+      };
+    });
+  }
+  return out;
+}
+
+async function applyConfig(raw) {
+  const beforeRig = JSON.stringify(config.rig);
+  const sanitized = sanitizeConfig(raw);
+  const next = deepMerge(config, sanitized);
+  // On ne persiste pas un port TCP éphémère choisi par rigctld.
+  const restartNeeded = JSON.stringify(next.rig) !== beforeRig;
+  config = next;
+  config.setupComplete = stationProfileComplete(config.station);
+  saveConfig(config);
+  manager.config = config;
+  if (manager.rig) {
+    manager.rig.config = config;
+    if (config.memories) manager.rig.memories = config.memories;
+  }
+  if (restartNeeded) {
+    manager.restart().catch(() => {});
+  } else {
+    await manager.command('setScope', config.scope);
+  }
+  envCache = null;
+  return { ok: true, restart: restartNeeded, config: publicConfig(config) };
+}
+
+// --------------------------------------------------------------------- SSE
+function sseSend(res, event, data) {
+  try {
+    res.write(`event: ${event}\n`);
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
+  } catch (_) {}
+}
+
+function broadcast(event, data) {
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const res of sseClients) {
+    try { res.write(payload); } catch (_) {}
+  }
+}
+
+function normalizeClientAddress(value) {
+  return String(value || '').replace(/^::ffff:/i, '').replace(/%.*$/, '');
+}
+
+function serverLanAddresses() {
+  const out = new Set(['127.0.0.1', '::1']);
+  for (const entries of Object.values(os.networkInterfaces())) {
+    for (const entry of entries || []) {
+      if (entry && entry.address) out.add(normalizeClientAddress(entry.address));
+    }
+  }
+  return out;
+}
+
+function isLocalClient(req) {
+  const address = normalizeClientAddress(req?.socket?.remoteAddress || '');
+  return !!address && serverLanAddresses().has(address);
+}
+
+function handleSse(req, res, url) {
+  const session = sessionFromRequest(req, url);
+  if (!session || session.pending) {
+    return json(res, 401, { ok: false, error: 'authentication_required' });
+  }
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+  res.write('retry: 1200\n\n');
+  sseClients.add(res);
+  session.sse.add(res);
+  session.lastSeen = Date.now();
+  if (session.role === 'owner') { ownerPresenceTimer = clearTimer(ownerPresenceTimer); }
+  else { guestPresenceTimer = clearTimer(guestPresenceTimer); }
+  if (noClientPttTimer) { clearTimeout(noClientPttTimer); noClientPttTimer = null; }
+  const status = manager.getStatus();
+  getEnv().then((env) => {
+    sseSend(res, 'hello', {
+      env,
+      clientLocal: isLocalClient(req),
+      role: session.role,
+      auth: authStatusFor(req, url, session),
+      status,
+      catLog: status.rig?.catLog || [],
+      version: VERSION,
+    });
+    sseSend(res, 'state', manager.getState());
+  });
+  const hb = setInterval(() => {
+    try { res.write(': ping\n\n'); } catch (_) {}
+  }, 15000);
+  req.on('close', () => {
+    clearInterval(hb);
+    sseClients.delete(res);
+    session.sse.delete(res);
+    if (session.role === 'owner') {
+      if (ownerSession === session && !session.pending) armOwnerPresence(session, OWNER_GRACE_MS);
+    } else if (guestSession === session) {
+      if (!session.evicting) armGuestPresence(session, GUEST_GRACE_MS);
+    }
+    if (sseClients.size === 0 && manager.pttActive) {
+      if (noClientPttTimer) clearTimeout(noClientPttTimer);
+      noClientPttTimer = setTimeout(() => {
+        noClientPttTimer = null;
+        if (sseClients.size === 0 && manager.pttActive) {
+          console.warn('[sécurité] plus aucun client : PTT relâché');
+          manager.setPtt(false).catch(() => {});
+        }
+      }, PTT_ORPHAN_MS);
+    }
+  });
+}
+
+manager.on('cat', (entry) => broadcast('cat', entry));
+manager.on('boot', (entry) => broadcast('boot', entry));
+manager.on('status', (entry) => {
+  if (entry && entry.error) console.error('[CAT]', entry.error);
+  else if (entry && entry.message && /connect|Données CAT|repli|reconnexion|poste/i.test(entry.message)) {
+    console.log('[CAT]', entry.message);
+  }
+  broadcast('status', entry);
+});
+manager.on('memories', (memories) => broadcast('memories', memories));
+manager.on('cw', (status) => broadcast('cw', status));
+manager.on('ptt', (on) => {
+  pttStartedAt = on ? Date.now() : 0;
+  broadcast('ptt', { on, t: Date.now() });
+});
+
+// --------------------------------------------------------------- météo QRA
+const weatherCache = new Map();
+
+function qraToLatLon(qra) {
+  const s = String(qra || '').trim().toUpperCase();
+  if (!/^[A-R]{2}[0-9]{2}([A-X]{2})?([0-9]{2})?$/.test(s)) return null;
+  let lon = (s.charCodeAt(0) - 65) * 20 - 180;
+  let lat = (s.charCodeAt(1) - 65) * 10 - 90;
+  lon += Number(s[2]) * 2;
+  lat += Number(s[3]);
+  let cellLon = 2, cellLat = 1;
+  if (s.length >= 6) {
+    cellLon = 5 / 60;
+    cellLat = 2.5 / 60;
+    lon += (s.charCodeAt(4) - 65) * cellLon;
+    lat += (s.charCodeAt(5) - 65) * cellLat;
+  }
+  if (s.length >= 8) {
+    cellLon = 5 / 600;
+    cellLat = 2.5 / 600;
+    lon += Number(s[6]) * cellLon;
+    lat += Number(s[7]) * cellLat;
+  }
+  return {
+    lat: Math.round((lat + cellLat / 2) * 10000) / 10000,
+    lon: Math.round((lon + cellLon / 2) * 10000) / 10000,
+    precision: s.length,
+  };
+}
+
+async function getWeather(qra) {
+  const pos = qraToLatLon(qra);
+  if (!pos) return { ok: false, error: 'QRA locator invalide ou absent' };
+  const key = String(qra).toUpperCase();
+  const now = Date.now();
+  const hit = weatherCache.get(key);
+  if (hit && now - hit.at < (hit.ok ? 10 * 60 * 1000 : 2 * 60 * 1000)) return hit.data;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${pos.lat}&longitude=${pos.lon}` +
+    '&current=temperature_2m,apparent_temperature,weather_code&timezone=auto';
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { 'User-Agent': 'IC7300-CAT-Control-Desk/' + VERSION },
+    });
+    if (!res.ok) throw new Error(`Open-Meteo HTTP ${res.status}`);
+    const data = await res.json();
+    const cur = data.current || {};
+    const temp = Number(cur.temperature_2m);
+    if (!Number.isFinite(temp)) throw new Error('Température absente de la réponse');
+    const out = {
+      ok: true, qra: key, lat: pos.lat, lon: pos.lon, precision: pos.precision,
+      temperature: Math.round(temp * 10) / 10,
+      apparent: Number.isFinite(Number(cur.apparent_temperature))
+        ? Math.round(Number(cur.apparent_temperature) * 10) / 10 : null,
+      weatherCode: Number.isFinite(Number(cur.weather_code)) ? Number(cur.weather_code) : null,
+      unit: '°C', source: 'Open-Meteo', updatedAt: new Date().toISOString(),
+    };
+    weatherCache.set(key, { at: now, ok: true, data: out });
+    return out;
+  } catch (err) {
+    const out = { ok: false, error: 'Météo indisponible : ' + err.message, qra: key, lat: pos.lat, lon: pos.lon };
+    weatherCache.set(key, { at: now, ok: false, data: out });
+    return out;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// --------------------------------------------------------------- API auth
+function authBodyTab(req, url, body) {
+  return (requestTabId(req, url) || String(body?.tabId || '')).slice(0, 128);
+}
+
+function authHeaderStatus(req, url, session) {
+  return { ok: true, ...authStatusFor(req, url, session) };
+}
+
+function notifySession(session, event, data) {
+  if (!session) return;
+  for (const res of session.sse) {
+    try { sseSend(res, event, data); } catch (_) {}
+  }
+}
+
+function guestCooldownActive(req) {
+  const now = Date.now();
+  return (authState.guestCooldownUntil || 0) > now || guestIpBanSeconds(req) > 0;
+}
+
+async function readAuthBody(req) {
+  try { return await readBody(req).catch(() => ({})); }
+  catch (_) { return {}; }
+}
+
+async function handleAuthApi(req, res, url) {
+  const p = url.pathname;
+
+  if (p === '/api/auth/status' && req.method === 'GET') {
+    return json(res, 200, authHeaderStatus(req, url));
+  }
+
+  if (p === '/api/auth/session' && req.method === 'POST') {
+    const body = await readAuthBody(req);
+    const tabId = authBodyTab(req, url, body);
+    if (!tabId) return json(res, 400, { ok: false, error: 'tab_required' });
+    const existing = sessionFromRequest(req, url, { allowPending: true });
+    if (existing) return json(res, 200, authHeaderStatus(req, url, existing));
+    const zone = isLanRequest(req) ? 'lan' : 'remote';
+    if (zone === 'remote') {
+      return json(res, 200, authHeaderStatus(req, url));
+    }
+
+    // Le propriétaire local reprend immédiatement la main sur une session
+    // distante. Si une session SWL est active, le propriétaire local est mis
+    // en attente pendant le compte à rebours de 10 secondes.
+    if (ownerSession) {
+      if (ownerSession.origin === 'lan') {
+        return json(res, 409, { ok: false, error: 'owner_present', ...authStatusFor(req, url) });
+      }
+      if (ownerSession.pending) {
+        endOwnerSession('local_takeover_pending', {
+          session: ownerSession, snapshot: false, log: false, req,
+        });
+      } else {
+        stopTransmissionForPreemption();
+        notifySession(ownerSession, 'owner-preempted', { reason: 'local_takeover' });
+        endOwnerSession('local_takeover', {
+          session: ownerSession, snapshot: false, log: true, req,
+          event: 'owner_local_takeover',
+        });
+      }
+    }
+
+    if (guestSession) {
+      const session = startOwnerSession('lan', tabId, clientIp(req), { pending: true });
+      setAuthCookie(res, req, session.token);
+      beginGuestEviction();
+      appendConnectionLog('owner_lan_pending', { req, ip: session.ip, profile: 'operator', detail: 'guest_active' });
+      return json(res, 200, authHeaderStatus(req, url, session));
+    }
+
+    const session = startOwnerSession('lan', tabId, clientIp(req));
+    setAuthCookie(res, req, session.token);
+    appendConnectionLog('owner_lan_open', { req, ip: session.ip, profile: 'operator' });
+    return json(res, 200, authHeaderStatus(req, url, session));
+  }
+
+  if (p === '/api/auth/login' && req.method === 'POST') {
+    const body = await readAuthBody(req);
+    const tabId = authBodyTab(req, url, body);
+    if (!tabId) return json(res, 400, { ok: false, error: 'tab_required' });
+    if (isLanRequest(req)) return json(res, 400, { ok: false, error: 'lan_owner_only' });
+    if (!passwordConfigured(config)) return json(res, 403, { ok: false, error: 'password_not_configured' });
+    if (!req.socket.encrypted) return json(res, 403, { ok: false, error: 'https_required' });
+    if (ownerSession) {
+      appendConnectionLog('owner_remote_login_denied', { req, profile: 'anonymous', detail: 'owner_present' });
+      return json(res, 409, { ok: false, error: 'owner_present', ...authStatusFor(req, url) });
+    }
+    const ip = clientIp(req);
+    const rate = loginRateRemaining(ip);
+    if (rate > 0) return json(res, 429, { ok: false, error: 'rate_limited', retryAfter: rate, ...authStatusFor(req, url) });
+    if (!verifyPassword(String(body.password || ''), config.auth)) {
+      recordLoginFailure(ip);
+      appendConnectionLog('owner_remote_login_failed', { req, profile: 'anonymous' });
+      return json(res, 401, { ok: false, error: 'invalid_password', ...authStatusFor(req, url) });
+    }
+    const session = startOwnerSession('remote', tabId, ip, { pending: !!guestSession });
+    loginFailures.delete(ip);
+    setAuthCookie(res, req, session.token);
+    if (guestSession) {
+      beginGuestEviction();
+      appendConnectionLog('owner_remote_login_pending', { req, ip, profile: 'operator', detail: 'guest_active' });
+      return json(res, 202, authHeaderStatus(req, url, session));
+    }
+    appendConnectionLog('owner_remote_login_ok', { req, ip, profile: 'operator' });
+    return json(res, 200, authHeaderStatus(req, url, session));
+  }
+
+  if (p === '/api/auth/guest' && req.method === 'POST') {
+    const body = await readAuthBody(req);
+    const tabId = authBodyTab(req, url, body);
+    if (!tabId) return json(res, 400, { ok: false, error: 'tab_required' });
+    if (isLanRequest(req)) return json(res, 400, { ok: false, error: 'lan_owner_only' });
+    if (config.swlEnabled === false) {
+      appendConnectionLog('swl_denied_disabled', { req, profile: 'anonymous' });
+      return json(res, 403, { ok: false, error: 'swl_disabled', ...authStatusFor(req, url) });
+    }
+    if (ownerSession) {
+      appendConnectionLog('swl_denied_owner', { req, profile: 'anonymous', detail: 'owner_present' });
+      return json(res, 409, { ok: false, error: 'owner_present', ...authStatusFor(req, url) });
+    }
+    if (guestSession) {
+      return json(res, 409, { ok: false, error: 'guest_active', ...authStatusFor(req, url) });
+    }
+    if (guestCooldownActive(req)) {
+      appendConnectionLog('swl_denied_cooldown', { req, profile: 'anonymous' });
+      return json(res, 429, { ok: false, error: 'guest_cooldown', ...authStatusFor(req, url) });
+    }
+    const session = startGuestSession(req, tabId);
+    setAuthCookie(res, req, session.token);
+    return json(res, 200, authHeaderStatus(req, url, session));
+  }
+
+  if (p === '/api/auth/logout' && req.method === 'POST') {
+    const session = sessionFromRequest(req, url, { allowPending: true });
+    if (!session) {
+      clearAuthCookie(res, req);
+      return json(res, 200, authHeaderStatus(req, url));
+    }
+    if (session.role === 'owner' && !session.pending) {
+      endOwnerSession('logout', { session, snapshot: true, log: true, req, event: 'owner_logout' });
+    } else if (session.role === 'guest') {
+      endGuestSession('logout', { session, req, event: 'swl_logout' });
+    } else {
+      return json(res, 409, { ok: false, error: 'owner_pending', ...authStatusFor(req, url) });
+    }
+    clearAuthCookie(res, req);
+    return json(res, 200, authHeaderStatus(req, url));
+  }
+
+  if (p === '/api/auth/password' && req.method === 'POST') {
+    const session = sessionFromRequest(req, url);
+    if (!session || session.role !== 'owner' || session.origin !== 'lan' || !isLanRequest(req)) {
+      return json(res, 403, { ok: false, error: 'lan_owner_only' });
+    }
+    const body = await readAuthBody(req);
+    const action = String(body.action || '');
+    if (action === 'reset') {
+      config.auth = null;
+      saveConfig(config);
+      appendConnectionLog('password_reset', { req, profile: 'operator' });
+      return json(res, 200, { ok: true, ...authStatusFor(req, url, session) });
+    }
+    if (action === 'init' || action === 'change') {
+      const next = String(body.next || body.password || '');
+      if (action === 'init' && passwordConfigured(config)) {
+        return json(res, 409, { ok: false, error: 'password_already_configured' });
+      }
+      if (action === 'change') {
+        if (!passwordConfigured(config)) return json(res, 409, { ok: false, error: 'password_not_configured' });
+        if (!verifyPassword(String(body.current || ''), config.auth)) {
+          return json(res, 401, { ok: false, error: 'current_password_invalid' });
+        }
+      }
+      const policy = validatePassword(next);
+      if (policy) return json(res, 400, { ok: false, error: policy });
+      config.auth = hashPassword(next);
+      saveConfig(config);
+      appendConnectionLog(action === 'init' ? 'password_init' : 'password_change', { req, profile: 'operator' });
+      return json(res, 200, { ok: true, ...authStatusFor(req, url, session) });
+    }
+    return json(res, 400, { ok: false, error: 'unknown_action' });
+  }
+
+  if (p === '/api/auth/swl' && req.method === 'POST') {
+    const session = sessionFromRequest(req, url);
+    if (!session || session.role !== 'owner' || session.origin !== 'lan' || session.pending || !isLanRequest(req)) {
+      return json(res, 403, { ok: false, error: 'lan_owner_only' });
+    }
+    const body = await readAuthBody(req);
+    if (typeof body.enabled !== 'boolean') {
+      return json(res, 400, { ok: false, error: 'invalid_swl_state' });
+    }
+    const next = body.enabled;
+    if ((config.swlEnabled !== false) !== next) {
+      config.swlEnabled = next;
+      saveConfig(config);
+      if (!next && guestSession) {
+        // Une session SWL ne peut normalement pas coexister avec un
+        // propriétaire, mais l'API doit rester cohérente si elle existe.
+        endGuestSession('disabled', { req, event: 'swl_disabled_eviction' });
+      }
+      appendConnectionLog(next ? 'swl_enabled' : 'swl_disabled', { req, profile: 'operator' });
+    }
+    return json(res, 200, { ok: true, ...authStatusFor(req, url, session) });
+  }
+
+  if (p === '/api/auth/log' && req.method === 'GET') {
+    const session = sessionFromRequest(req, url);
+    if (!session || session.role !== 'owner' || session.origin !== 'lan' || !isLanRequest(req)) {
+      return json(res, 403, { ok: false, error: 'lan_owner_only' });
+    }
+    const limit = Math.max(1, Math.min(2000, Number(url.searchParams.get('limit')) || 500));
+    return json(res, 200, { ok: true, entries: readConnectionLog(limit) });
+  }
+
+  return json(res, 404, { ok: false, error: 'auth_api_unknown' });
+}
+
+function guestApiAllowed(req, url) {
+  const p = url.pathname;
+  if (req.method === 'GET') {
+    return [
+      '/api/state', '/api/env', '/api/status', '/api/capabilities',
+      '/api/mode-profile', '/api/cw/rx/status', '/api/rtty/rx/status',
+      '/api/js8/rx/status', '/api/sstv/rx/status', '/api/audio/status',
+      '/api/config', '/api/rade/message', '/api/cq/files', '/api/weather',
+      '/api/reporter/stations', '/api/sstv/dir', '/api/diffusion/status',
+      '/api/mercury/status',
+    ].includes(p);
+  }
+  if (req.method === 'POST') {
+    if (p === '/api/command') {
+      return true; // le corps est contrôlé dans handleApi
+    }
+    if ([
+      '/api/cw/rx/start', '/api/cw/rx/stop', '/api/cw/rx/pitch',
+      '/api/rtty/rx/start', '/api/rtty/rx/stop', '/api/rtty/rx/reverse',
+      '/api/rtty/rx/center', '/api/rtty/rx/auto-center',
+      '/api/js8/rx/start', '/api/js8/rx/stop', '/api/js8/inbox/read',
+      '/api/sstv/rx/start', '/api/sstv/rx/stop', '/api/sstv/save',
+      '/api/reporter/start', '/api/reporter/stop',
+      '/api/reporter/unregister', '/api/reporter/freq', '/api/reporter/rxonly',
+      '/api/reporter/tx', '/api/reporter/rx', '/api/reporter/message',
+    ].includes(p)) return true;
+  }
+  return false;
+}
+
+const GUEST_COMMAND_ACTIONS = new Set([
+  'setFreq', 'tune', 'setMode', 'setFilter', 'setWidth', 'setVfo',
+  'band', 'cycleBand', 'setLevel', 'setTuneStep', 'meterMode', 'vfoSwap', 'recallMemory',
+]);
+
+// ------------------------------------------------------------------- routes
+async function handleApi(req, res, url) {
+  const p = url.pathname;
+  if (req.method === 'GET' && p === '/api/state') {
+    return json(res, 200, manager.getState());
+  }
+  if (req.method === 'GET' && p === '/api/env') {
+    return json(res, 200, await getEnv());
+  }
+  if (req.method === 'GET' && p === '/api/status') {
+    return json(res, 200, { ...manager.getStatus(), config: publicConfig(config), version: VERSION, clientLocal: isLocalClient(req) });
+  }
+  if (req.method === 'GET' && p === '/api/capabilities') {
+    const model = Math.trunc(Number(url.searchParams.get('model') || config.rig.model));
+    return new Promise((resolve) => {
+      execFile('rigctl', ['-m', String(model), '-u'], { timeout: 12000 }, async (err, stdout) => {
+        if (err && !stdout) { json(res, 500, { ok: false, error: err.message }); resolve(); return; }
+        const { parseCaps } = require('./lib/caps');
+        json(res, 200, { ok: true, model, caps: parseCaps(stdout) });
+        resolve();
+      });
+    });
+  }
+  if (req.method === 'POST' && p === '/api/mode-profile') {
+    const body = await readBody(req);
+    const action = String(body.action || '');
+    if (action === 'apply') {
+      const result = await modeProfiles.apply(body.name);
+      return json(res, result.ok ? 200 : (result.busy ? 409 : 400), result);
+    }
+    if (action === 'restore') {
+      const result = await modeProfiles.restore();
+      return json(res, result.ok ? 200 : (result.busy ? 409 : 400), result);
+    }
+    if (action === 'default') {
+      const result = await modeProfiles.applyDefault();
+      return json(res, result.ok ? 200 : (result.busy ? 409 : 400), result);
+    }
+    if (action === 'status') return json(res, 200, { ok: true, ...modeProfiles.status() });
+    return json(res, 400, { ok: false, error: 'Action de profil inconnue.' });
+  }
+  if (req.method === 'GET' && p === '/api/mode-profile') {
+    return json(res, 200, { ok: true, ...modeProfiles.status() });
+  }
+  if (req.method === 'POST' && p === '/api/command') {
+    const body = await readBody(req);
+    const action = String(body.action || '');
+    if (!action) return json(res, 400, { ok: false, error: 'Action manquante' });
+    if (req.shackAccess?.role === 'guest' && !GUEST_COMMAND_ACTIONS.has(action)) {
+      return json(res, 403, { ok: false, error: 'guest_forbidden' });
+    }
+    if (req.shackAccess?.role === 'guest' && action === 'setLevel'
+        && !['RF', 'SQL'].includes(String(body.name || ''))) {
+      return json(res, 403, { ok: false, error: 'guest_forbidden' });
+    }
+    const payload = { ...body };
+    delete payload.action;
+    if (action === 'setPtt') {
+      const on = Boolean(body.value ?? body.on);
+      const result = await manager.setPtt(on);
+      return json(res, result.ok ? 200 : 500, result);
+    }
+    const result = await manager.command(action, payload);
+    return json(res, result.ok ? 200 : 400, result);
+  }
+  if (req.method === 'POST' && p === '/api/ptt') {
+    const body = await readBody(req);
+    const on = Boolean(body.on ?? body.value);
+    const result = await manager.setPtt(on);
+    return json(res, result.ok ? 200 : 500, result);
+  }
+  if (req.method === 'POST' && p === '/api/setup') {
+    const body = await readBody(req);
+    const callsign = String(body.callsign || '').toUpperCase().trim().slice(0, 20);
+    const operator = String(body.operator || '').trim().slice(0, 40);
+    const nationality = String(body.nationality || '').trim().slice(0, 60);
+    const timezone = String(body.timezone || '').trim().slice(0, 64);
+    const qra = String(body.qra || '').toUpperCase().trim().slice(0, 10);
+    const model = Math.trunc(Number(body.model) || 3073);
+    const knownCiv = new Map([[3073, 0x94], [3094, 0xB6], [3078, 0x98], [3081, 0xA2], [3085, 0xA4]]);
+    const civAddr = knownCiv.get(model) || Number(config.rig.civAddr) || 0x94;
+    if (!callsign || !operator || !nationality || !timezone) return json(res, 400, { ok: false, error: 'Indicatif, prénom, langue et fuseau horaire requis.' });
+    if (!/^[A-R]{2}[0-9]{2}([A-X]{2})?$/i.test(qra)) return json(res, 400, { ok: false, error: 'QRA Maidenhead invalide (ex. JN25KT).' });
+    try { new Intl.DateTimeFormat('en', { timeZone: timezone }); } catch (_) { return json(res, 400, { ok: false, error: 'Fuseau horaire invalide.' }); }
+    if (!SUPPORTED_MODEL_IDS.has(model)) return json(res, 400, { ok: false, error: 'Modèle non compatible avec ce logiciel.' });
+    const language = ['fr','en','es','it','pt'].includes(body.language) ? body.language : 'fr';
+    const result = await applyConfig({
+      language,
+      station: { callsign, operator, nationality, timezone, qra },
+      rig: { ...config.rig, mode: 'hamlib', model, civAddr },
+    });
+    config.setupComplete = true;
+    saveConfig(config);
+    envCache = null;
+    return json(res, 200, { ...result, setupComplete: true });
+  }
+  if (req.method === 'POST' && p === '/api/language') {
+    const body = await readBody(req);
+    const language = ['fr', 'en', 'es', 'it', 'pt'].includes(body.language) ? body.language : 'fr';
+    config.language = language;
+    saveConfig(config);
+    envCache = null;
+    return json(res, 200, { ok: true, language });
+  }
+  if (req.method === 'POST' && p === '/api/config') {
+    const body = await readBody(req);
+    const result = await applyConfig(body.config || body);
+    envCache = null;
+    return json(res, 200, result);
+  }
+  if (req.method === 'POST' && p === '/api/sstv/rx/start') {
+    const result = await sstvServerRx.start();
+    return json(res, 200, { ok: !result.error, sstv: result });
+  }
+  if (req.method === 'POST' && p === '/api/sstv/rx/stop') {
+    return json(res, 200, { ok: true, sstv: sstvServerRx.stop() });
+  }
+  if (req.method === 'GET' && p === '/api/js8/inbox') {
+    js8Inbox.setCallsign(config.station?.callsign || '');
+    return json(res, 200, { ok: true, ...js8Inbox.list() });
+  }
+  if (req.method === 'POST' && p === '/api/js8/inbox/read') {
+    const body = await readBody(req);
+    return json(res, 200, { ok: true, changed: js8Inbox.markRead(String(body.id || '')), ...js8Inbox.list() });
+  }
+  if (req.method === 'POST' && p === '/api/js8/inbox/delete') {
+    const body = await readBody(req);
+    return json(res, 200, { ok: true, changed: js8Inbox.remove(String(body.id || '')), ...js8Inbox.list() });
+  }
+  if (req.method === 'POST' && p === '/api/js8/inbox/clear') {
+    js8Inbox.clear();
+    return json(res, 200, { ok: true, ...js8Inbox.list() });
+  }
+  if (req.method === 'POST' && p === '/api/cw/rx/start') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    return json(res, 200, { ok: true, cw: cwServerRx.start({ pitchHz: Number(body.pitchHz) || 600 }) });
+  }
+  if (req.method === 'POST' && p === '/api/cw/rx/stop') {
+    return json(res, 200, { ok: true, cw: cwServerRx.stop() });
+  }
+  if (req.method === 'POST' && p === '/api/cw/rx/pitch') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    return json(res, 200, { ok: true, cw: cwServerRx.setPitch(Number(body.pitchHz) || 600) });
+  }
+  if (req.method === 'GET' && p === '/api/cw/rx/status') {
+    return json(res, 200, { ok: true, cw: cwServerRx.status() });
+  }
+  if (req.method === 'POST' && p === '/api/rtty/rx/start') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    return json(res, 200, { ok: true, rtty: rttyServerRx.start({ reverse: !!body.reverse, centerHz: Number(body.centerHz) || 800 }) });
+  }
+  if (req.method === 'POST' && p === '/api/rtty/rx/stop') {
+    return json(res, 200, { ok: true, rtty: rttyServerRx.stop() });
+  }
+  if (req.method === 'POST' && p === '/api/rtty/rx/reverse') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    return json(res, 200, { ok: true, rtty: rttyServerRx.setReverse(!!body.reverse) });
+  }
+  if (req.method === 'POST' && p === '/api/rtty/rx/center') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    return json(res, 200, { ok: true, rtty: rttyServerRx.setCenter(Number(body.centerHz) || 800) });
+  }
+  if (req.method === 'POST' && p === '/api/rtty/rx/auto-center') {
+    return json(res, 200, { ok: true, result: rttyServerRx.autoCenter(), rtty: rttyServerRx.status() });
+  }
+  if (req.method === 'GET' && p === '/api/rtty/rx/status') {
+    return json(res, 200, { ok: true, rtty: rttyServerRx.status() });
+  }
+  if (req.method === 'POST' && p === '/api/js8/rx/start') {
+    js8ServerRx.setCallsign(config.station?.callsign || '');
+    return json(res, 200, { ok: true, js8: js8ServerRx.start() });
+  }
+  if (req.method === 'POST' && p === '/api/js8/rx/stop') {
+    return json(res, 200, { ok: true, js8: js8ServerRx.stop() });
+  }
+  if (req.method === 'GET' && p === '/api/js8/rx/status') {
+    return json(res, 200, { ok: true, js8: js8ServerRx.status() });
+  }
+  if (req.method === 'GET' && p === '/api/sstv/rx/status') {
+    return json(res, 200, { ok: true, sstv: sstvServerRx.status(), audio: audioBridge.audioStatus() });
+  }
+  if (req.method === 'GET' && p === '/api/audio/status') {
+    return json(res, 200, { ok: true, audio: audioBridge.audioStatus() });
+  }
+  if (req.method === 'POST' && p === '/api/audio') {
+    if (!isLocalClient(req)) return json(res, 403, { ok: false, error: 'Audio USB disponible uniquement sur le PC serveur.' });
+    const body = await readBody(req);
+    const raw = body && typeof body.audio === 'object' && body.audio ? body.audio : body;
+    config.audio = normalizeAudioLabels({ ...config.audio, ...(raw || {}) });
+    saveConfig(config);
+    envCache = null;
+    return json(res, 200, { ok: true, audio: config.audio });
+  }
+  if (req.method === 'POST' && p === '/api/audio/output') {
+    if (!isLocalClient(req)) return json(res, 403, { ok: false, error: 'Sortie audio du serveur non pilotable à distance.' });
+    const body = await readBody(req);
+    const result = await unmuteOutput(body?.label);
+    return json(res, result.ok ? 200 : 503, result);
+  }
+  if (req.method === 'POST' && p === '/api/reconnect') {
+    manager.restart().catch(() => {});
+    return json(res, 200, { ok: true, restarting: true });
+  }
+  if (req.method === 'POST' && p === '/api/memories') {
+    const body = await readBody(req);
+    if (!Array.isArray(body.memories)) return json(res, 400, { ok: false, error: 'Liste de mémoires invalide' });
+    const next = sanitizeConfig({ memories: body.memories }).memories;
+    config.memories = next;
+    saveConfig(config);
+    return json(res, 200, manager.setMemories(next));
+  }
+  if (req.method === 'GET' && p === '/api/config') {
+    return json(res, 200, publicConfig(config));
+  }
+  if (req.method === 'GET' && p === '/api/rade/message') {
+    return json(res, 200, { ok: true, message: String(config.radeMessage ?? '').slice(0, 200) });
+  }
+  if (req.method === 'POST' && p === '/api/rade/message') {
+    const body = await readBody(req);
+    config.radeMessage = String(body.message ?? '').slice(0, 200);
+    saveConfig(config);
+    return json(res, 200, { ok: true, message: config.radeMessage });
+  }
+  if (req.method === 'GET' && p === '/api/cq/files') {
+    const dir = path.join(PUBLIC_DIR, 'cq');
+    try {
+      const entries = await fs.promises.readdir(dir, { withFileTypes: true });
+      const files = [];
+      for (const entry of entries) {
+        if (!entry.isFile() || !/\.(mp3|wav)$/i.test(entry.name)) continue;
+        const st = await fs.promises.stat(path.join(dir, entry.name));
+        files.push({ name: entry.name, url: '/cq/' + encodeURIComponent(entry.name), size: st.size });
+      }
+      files.sort((a, b) => a.name.localeCompare(b.name));
+      return json(res, 200, { ok: true, dir: 'public/cq', files });
+    } catch (err) {
+      return json(res, 200, { ok: false, dir: 'public/cq', files: [], error: err.message });
+    }
+  }
+  if (req.method === 'GET' && p === '/api/weather') {
+    const result = await getWeather(config.station?.qra || '');
+    return json(res, result.ok ? 200 : (result.error?.includes('QRA') ? 400 : 502), result);
+  }
+  if (req.method === 'GET' && p === '/api/reporter/stations') {
+    return json(res, 200, reporterClient ? reporterClient.snapshot() : {
+      ok: true, connected: false, running: false, error: '', count: 0, stations: [], updatedAt: Date.now(),
+    });
+  }
+  if (req.method === 'POST' && p === '/api/reporter/start') {
+    reporterRefs++;
+    if (!reporterClient) reporterClient = new FreeDvReporter();
+    // Ne pas repasser un client déjà enregistré en mode « report » en simple
+    // lecteur : sinon la station perd son rôle et sa version à l'ouverture
+    // du tableau FreeDV Reporter.
+    if (!reporterClient.running) reporterClient.start();
+    return json(res, 200, reporterClient.snapshot());
+  }
+  if (req.method === 'POST' && p === '/api/reporter/stop') {
+    reporterRefs = Math.max(0, reporterRefs - 1);
+    if (reporterRefs === 0 && !reporterStationActive && reporterClient) {
+      reporterClient.stop();
+      reporterClient = null;
+    }
+    return json(res, 200, { ok: true, running: !!reporterClient, refs: reporterRefs });
+  }
+  if (req.method === 'POST' && p === '/api/reporter/register') {
+    const body = await readBody(req);
+    // FreeDV Reporter refuse l'indicatif « SWL » pour une station. Le profil
+    // SWL utilise le tableau public en lecture seule, sans s'enregistrer.
+    if (req.shackAccess?.role === 'guest') {
+      return json(res, 403, { ok: false, error: 'guest_reporter_view_only' });
+    }
+    const callsign = String(body.callsign || '').toUpperCase().trim();
+    const grid = String(body.grid || '').toUpperCase().trim();
+    const freq = Math.round(Number(body.freq) || 0);
+    const message = String(body.message || '').slice(0, 200);
+    const mode = body.mode === 'RADEV2' ? 'RADEV2' : 'RADEV1';
+    const rxOnly = body.rxOnly === true;
+    if (!callsign || !grid) return json(res, 400, { ok: false, error: 'Indicatif et QRA requis pour FreeDV Reporter.' });
+    if (!reporterClient) reporterClient = new FreeDvReporter();
+    reporterStationActive = true;
+    reporterClient.setStation({ callsign, grid, freq, version: `${APP_NAME} ${VERSION} by ${callsign}`, message, mode, rxOnly });
+    return json(res, 200, reporterClient.snapshot());
+  }
+  if (req.method === 'POST' && p === '/api/reporter/rxonly') {
+    const body = await readBody(req);
+    if (reporterClient) reporterClient.setRxOnly(body.rxOnly === true);
+    return json(res, 200, { ok: true, rxOnly: body.rxOnly === true });
+  }
+  if (req.method === 'POST' && p === '/api/reporter/unregister') {
+    reporterStationActive = false;
+    if (reporterClient) {
+      reporterClient.unregister();
+      if (reporterRefs === 0) { reporterClient.stop(); reporterClient = null; }
+    }
+    return json(res, 200, { ok: true, running: !!reporterClient });
+  }
+  if (req.method === 'POST' && p === '/api/reporter/freq') {
+    const body = await readBody(req);
+    if (reporterClient) reporterClient.reportFrequency(Number(body.freq) || 0);
+    return json(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/reporter/tx') {
+    const body = await readBody(req);
+    if (reporterClient) reporterClient.reportTx(!!body.transmitting);
+    return json(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/reporter/rx') {
+    const body = await readBody(req);
+    if (reporterClient) reporterClient.reportRx(body.callsign, body.snr);
+    return json(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/reporter/message') {
+    const body = await readBody(req);
+    if (reporterClient) reporterClient.reportMessage(String(body.message || '').slice(0, 200));
+    return json(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/recorder/convert') {
+    let input;
+    try { input = await readRawBody(req, 200 * 1024 * 1024); } catch (err) {
+      return json(res, 413, { ok: false, error: err.message });
+    }
+    if (!input || input.length < 128) return json(res, 400, { ok: false, error: 'Enregistrement vide.' });
+    const ffmpeg = spawn('ffmpeg', [
+      '-hide_banner', '-loglevel', 'error',
+      '-i', 'pipe:0', '-vn',
+      '-ac', '1', '-ar', '22050',
+      '-codec:a', 'libmp3lame', '-b:a', '32k',
+      '-f', 'mp3', 'pipe:1',
+    ], { stdio: ['pipe', 'pipe', 'pipe'] });
+    const out = [];
+    const err = [];
+    const timer = setTimeout(() => { try { ffmpeg.kill('SIGKILL'); } catch (_) {} }, 120000);
+    ffmpeg.stdout.on('data', (chunk) => out.push(chunk));
+    ffmpeg.stderr.on('data', (chunk) => {
+      if (err.length < 20) err.push(String(chunk));
+    });
+    ffmpeg.on('error', (e) => {
+      clearTimeout(timer);
+      if (!res.headersSent) {
+        json(res, e.code === 'ENOENT' ? 503 : 500, {
+          ok: false,
+          error: e.code === 'ENOENT' ? 'ffmpeg est absent : conversion MP3 impossible.' : e.message,
+        });
+      }
+    });
+    ffmpeg.on('close', (code) => {
+      clearTimeout(timer);
+      if (res.headersSent) return;
+      if (code !== 0 || !out.length) {
+        return json(res, 500, {
+          ok: false,
+          error: 'Conversion MP3 impossible : ' + (err.join('').trim().slice(0, 300) || `ffmpeg ${code}`),
+        });
+      }
+      const body = Buffer.concat(out);
+      res.writeHead(200, {
+        'Content-Type': 'audio/mpeg',
+        'Content-Length': body.length,
+        'Content-Disposition': 'attachment; filename="ShackCore-export.mp3"',
+        'Cache-Control': 'no-store',
+      });
+      res.end(body);
+    });
+    ffmpeg.stdin.on('error', () => {});
+    ffmpeg.stdin.end(input);
+    return;
+  }
+  if (req.method === 'GET' && p === '/api/sstv/dir') {
+    return json(res, 200, { ok: true, dir: SSTV_DIR });
+  }
+  if (req.method === 'POST' && p === '/api/sstv/save') {
+    console.log('[SSTV] demande de sauvegarde reçue');
+    let image;
+    try { image = await readRawBody(req, 20 * 1024 * 1024); } catch (err) {
+      return json(res, 413, { ok: false, error: err.message });
+    }
+    const png = Buffer.isBuffer(image) && image.length > 8
+      && image[0] === 0x89 && image.toString('ascii', 1, 4) === 'PNG';
+    if (!png) return json(res, 400, { ok: false, error: 'Image PNG attendue.' });
+    const raw = decodeURIComponent(String(req.headers['x-file-name'] || 'sstv.png'));
+    let name = path.basename(raw).replace(/[^A-Za-z0-9._-]/g, '_');
+    if (!name) name = 'sstv.png';
+    if (!/\.png$/i.test(name)) name += '.png';
+    try {
+      fs.mkdirSync(SSTV_DIR, { recursive: true });
+      const target = path.join(SSTV_DIR, name);
+      fs.writeFileSync(target, image);
+      console.log(`[SSTV] image sauvegardée : ${target}`);
+      return json(res, 200, { ok: true, dir: SSTV_DIR, name, path: target });
+    } catch (err) {
+      return json(res, 500, { ok: false, error: 'Écriture SSTV impossible : ' + err.message });
+    }
+  }
+  if (req.method === 'GET' && p === '/api/diffusion/status') {
+    return json(res, 200, { ok: true, diffusion: diffusion.status() });
+  }
+  if (req.method === 'POST' && p === '/api/diffusion/start') {
+    if (IS_WINDOWS) return json(res, 501, { ok: false, error: 'La diffusion audio serveur n’est pas disponible sur cette plateforme.' });
+    const rawName = decodeURIComponent(String(req.headers['x-file-name'] || 'diffusion.wav'));
+    try {
+      const state = await diffusion.start(req, rawName);
+      return json(res, 200, { ok: true, diffusion: state });
+    } catch (err) {
+      return json(res, 409, { ok: false, error: err.message, diffusion: diffusion.status() });
+    }
+  }
+  if (req.method === 'POST' && p === '/api/diffusion/stop') {
+    try {
+      const state = await diffusion.stop();
+      return json(res, 200, { ok: true, diffusion: state });
+    } catch (err) {
+      return json(res, 500, { ok: false, error: err.message });
+    }
+  }
+  if (req.method === 'GET' && p === '/api/mercury/status') {
+    return json(res, 200, { ok: true, mercury: mercury.status() });
+  }
+  if (req.method === 'POST' && p === '/api/mercury') {
+    if (IS_WINDOWS) return json(res, 501, { ok: false, error: 'Mercury n’est pas disponible sur cette plateforme.' });
+    const body = await readBody(req).catch(() => ({}));
+    const action = String(body.action || '').trim();
+    try {
+      let state;
+      if (action === 'start') {
+        await audioBridge.ensureCodecProfile().catch(() => {});
+        state = await mercury.start();
+      }
+      else if (action === 'stop') state = await mercury.stop();
+      else if (action === 'connect') state = await mercury.connect(body.call);
+      else if (action === 'disconnect') state = await mercury.disconnect();
+      else if (action === 'listen') state = await mercury.listen(!!body.on);
+      else if (action === 'bandwidth') state = await mercury.bandwidth(body.value);
+      else if (action === 'cq') state = await mercury.cq();
+      else if (action === 'send') state = await mercury.send(body.text);
+      else if (action === 'clear') state = mercury.clearMessages();
+      else return json(res, 400, { ok: false, error: 'Action Mercury inconnue.' });
+      return json(res, 200, { ok: true, mercury: state });
+    } catch (err) {
+      return json(res, 500, { ok: false, error: err.message, mercury: mercury.status() });
+    }
+  }
+  if (req.method === 'GET' && p === '/api/health') {
+    return json(res, 200, { ok: true, version: VERSION, uptime: process.uptime(), clients: sseClients.size });
+  }
+  return json(res, 404, { ok: false, error: 'API inconnue' });
+}
+
+function serveStatic(req, res, url) {
+  let rel = decodeURIComponent(url.pathname);
+  if (rel === '/') rel = '/index.html';
+  const filePath = path.resolve(PUBLIC_DIR, '.' + path.normalize(rel));
+  if (!filePath.startsWith(PUBLIC_DIR + path.sep) && filePath !== PUBLIC_DIR) {
+    res.writeHead(403); res.end('Forbidden'); return;
+  }
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Fichier introuvable');
+      return;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    const headers = {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': ext === '.woff2' ? 'public, max-age=86400' : 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    res.writeHead(200, headers);
+    if (req.method === 'HEAD') { res.end(); return; }
+    fs.createReadStream(filePath).pipe(res);
+  });
+}
+
+let httpsReady = false;
+
+async function requestHandler(req, res) {
+  const protocol = req.socket.encrypted ? 'https' : 'http';
+  const url = new URL(req.url, `${protocol}://${req.headers.host || 'localhost'}`);
+  // Les navigateurs n'autorisent micro et sortie audio que sur une origine
+  // sécurisée. Sur une adresse réseau, on redirige la page HTML vers HTTPS.
+  if (!req.socket.encrypted && HTTPS_PORT && httpsServer && httpsReady) {
+    const hostHeader = String(req.headers.host || '');
+    const hostName = hostHeader.split(':')[0].toLowerCase();
+    const localHost = hostName === '127.0.0.1' || hostName === 'localhost' || hostName === '::1' || hostName === '[::1]';
+    if (!localHost && req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+      if (!hostName) return;
+      res.writeHead(302, { Location: `https://${hostName}:${HTTPS_PORT}${url.pathname}` });
+      res.end();
+      return;
+    }
+  }
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'microphone=(self), camera=()');
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "worker-src 'self'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "media-src 'self' blob:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "frame-ancestors 'self'",
+  ].join('; '));
+
+  try {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      const origin = String(req.headers.origin || '');
+      if (origin) {
+        const expected = `${req.socket.encrypted ? 'https' : 'http'}://${req.headers.host || ''}`;
+        if (origin !== expected) return json(res, 403, { ok: false, error: 'cross_origin' });
+      }
+    }
+    if (url.pathname === '/api/health' && req.method === 'GET') {
+      // Le lanceur Headless contrôle le démarrage et HTTPS via cette route.
+      // Elle reste limitée aux adresses du PC serveur et ne divulgue rien
+      // d’autre que la version, le temps de fonctionnement et le nombre de flux.
+      if (!isLocalClient(req)) return json(res, 401, { ok: false, error: 'authentication_required' });
+      return json(res, 200, { ok: true, version: VERSION, uptime: process.uptime(), clients: sseClients.size });
+    }
+    if (url.pathname.startsWith('/api/auth/')) return await handleAuthApi(req, res, url);
+    if (url.pathname === '/api/stream') return handleSse(req, res, url);
+    if (url.pathname.startsWith('/api/')) {
+      const session = sessionFromRequest(req, url);
+      if (!session) return json(res, 401, { ok: false, error: 'authentication_required' });
+      if (session.role === 'guest' && !guestApiAllowed(req, url)) {
+        return json(res, 403, { ok: false, error: 'guest_forbidden' });
+      }
+      req.shackAccess = { session, role: session.role, origin: session.origin };
+      return await handleApi(req, res, url);
+    }
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405); res.end('Method Not Allowed'); return;
+    }
+    return serveStatic(req, res, url);
+  } catch (err) {
+    console.error('[http]', err);
+    if (!res.headersSent) json(res, 500, { ok: false, error: err.message });
+    else { try { res.end(); } catch (_) {} }
+  }
+}
+
+const server = http.createServer(requestHandler);
+let httpsServer = null;
+if (HTTPS_PORT && TLS_CERT && TLS_KEY) {
+  try {
+    httpsServer = https.createServer({
+      cert: fs.readFileSync(TLS_CERT),
+      key: fs.readFileSync(TLS_KEY),
+    }, requestHandler);
+  } catch (err) {
+    console.error('[https] certificat indisponible :', err.message);
+    httpsServer = null;
+  }
+}
+
+const audioBridge = IS_WINDOWS ? {
+  audioStatus: () => ({ active: false, input: '', output: '', inputError: 'Audio serveur distant non disponible sur cette plateforme.' }),
+  ensureCodecProfile: async () => ({ changed: false }),
+  handleUpgrade: (_req, socket) => { try { socket.destroy(); } catch (_) {} },
+  close: () => {},
+} : new AudioBridge({
+  log: (line) => console.log(line),
+});
+audioBridge.ensureCodecProfile().then((result) => {
+  if (result?.changed) console.log(`[audio] profil codec USB corrigé : ${result.profile}`);
+}).catch((err) => console.warn('[audio] profil codec USB :', err.message));
+const cwServerRx = new CwServerRx({
+  audioBridge,
+  log: (line) => console.log(line),
+});
+const rttyServerRx = new RttyServerRx({
+  audioBridge,
+  log: (line) => console.log(line),
+});
+const js8Inbox = new Js8Inbox(
+  path.join(path.dirname(CONFIG_FILE), 'js8-inbox.json'),
+  config.station?.callsign || '',
+);
+const js8ServerRx = new Js8ServerRx({
+  audioBridge,
+  inbox: js8Inbox,
+  log: (line) => console.log(line),
+});
+
+const sstvServerRx = new SstvWorkerRx({
+  audioBridge,
+  log: (line) => console.log(line),
+});
+
+function handleAudioUpgrade(req, socket) {
+  try {
+    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+    const session = sessionFromRequest(req, url);
+    if (!session || session.pending) { socket.destroy(); return; }
+    audioBridge.handleUpgrade(req, socket, { role: session.role, sessionId: session.id });
+  } catch (_) {
+    try { socket.destroy(); } catch (_) {}
+  }
+}
+server.on('upgrade', handleAudioUpgrade);
+if (httpsServer) httpsServer.on('upgrade', handleAudioUpgrade);
+
+// --------------------------------------------------------------- broadcasts
+setInterval(() => {
+  if (!sseClients.size) return;
+  const now = Date.now();
+  if (!stateJsonCache || now - stateJsonAt > 80) {
+    // Les capacités Hamlib sont statiques : elles sont envoyées une fois dans
+    // l'état initial, puis omises du flux périodique pour alléger le JSON.
+    const { caps, ...lightState } = manager.getState();
+    stateJsonCache = JSON.stringify(lightState);
+    stateJsonAt = now;
+  }
+  const payload = `event: state\ndata: ${stateJsonCache}\n\n`;
+  for (const res of sseClients) {
+    try { res.write(payload); } catch (_) {}
+  }
+}, 100);
+
+// Sécurité PTT : coupure automatique après 3 minutes, et si plus aucun
+// navigateur n'est connecté.
+setInterval(async () => {
+  try {
+    if (!manager.pttActive) { pttStartedAt = 0; return; }
+    if (!pttStartedAt) pttStartedAt = Date.now();
+    // Une diffusion de fichier peut dépasser la limite PTT manuelle : elle
+    // possède son propre STOP et se termine avec le fichier.
+    if (diffusion.running) { pttStartedAt = Date.now(); return; }
+    const pttMaxMs = modeProfiles.txTimeoutMs || PTT_MAX_MS;
+    if (Date.now() - pttStartedAt > pttMaxMs) {
+      console.warn('[sécurité] PTT maintenu trop longtemps : coupure automatique');
+      broadcast('status', { warning: 'PTT coupé automatiquement (limite de 3 minutes)' });
+      await manager.setPtt(false);
+      pttStartedAt = 0;
+    }
+    if (sseClients.size === 0 && Date.now() - pttStartedAt > PTT_ORPHAN_MS) {
+      console.warn('[sécurité] PTT sans client : coupure automatique');
+      await manager.setPtt(false);
+      pttStartedAt = 0;
+    }
+    const cwActive = !!manager.rig?.cwTx?.active;
+    if (cwActive && sseClients.size === 0) {
+      if (!cwNoClientSince) cwNoClientSince = Date.now();
+      else if (Date.now() - cwNoClientSince > PTT_ORPHAN_MS) {
+        console.warn('[sécurité] CW sans client : arrêt automatique');
+        await manager.command('cwStop', { reason: 'no-client' }).catch(() => {});
+        cwNoClientSince = 0;
+      }
+    } else {
+      cwNoClientSince = 0;
+    }
+  } catch (_) {}
+}, 1000);
+
+// ------------------------------------------------------------------- démarrage
+server.listen(PORT, HOST, async () => {
+  const url = `http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST}:${PORT}`;
+  const networkUrl = HOST === '0.0.0.0' ? `0.0.0.0:${PORT} (toutes les interfaces)` : `${HOST}:${PORT}`;
+  console.log('');
+  console.log('  ╔════════════════════════════════════════════════════════╗');
+  console.log('  ║   HAMLIB · CAT CONTROL DESK                      ║');
+  console.log('  ╚════════════════════════════════════════════════════════╝');
+  console.log(`  Interface   : ${url}`);
+  console.log(`  Réseau      : ${networkUrl}`);
+  console.log(`  Mode CAT    : ${config.rig.mode}`);
+  {
+    console.log(`  Port série  : ${config.rig.port} @ ${config.rig.baud} bauds, CI-V ${config.rig.civAddr}`);
+  }
+  console.log(`  Config      : ${CONFIG_FILE}`);
+  console.log('  Arrêt       : Ctrl+C');
+  console.log('');
+  if (httpsServer) {
+    console.log(`  Audio HTTPS : https://<IP-du-PC>:${HTTPS_PORT}`);
+  }
+  manager.start().catch((err) => {
+    console.error('[CAT] démarrage impossible :', err.message);
+    broadcast('status', { connected: false, error: err.message });
+  });
+});
+
+if (httpsServer) {
+  httpsServer.on('error', (err) => {
+    httpsReady = false;
+    console.error(`[https] port ${HTTPS_PORT} indisponible :`, err.message);
+  });
+  httpsServer.listen(HTTPS_PORT, HOST, () => {
+    httpsReady = true;
+    console.log(`  HTTPS audio : https://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST}:${HTTPS_PORT}`);
+  });
+}
+
+async function shutdown(signal) {
+  console.log(`\n[${signal}] arrêt…`);
+  try {
+    if (manager.pttActive) await manager.setPtt(false);
+  audioBridge.close();
+  } catch (_) {}
+  try { await diffusion.stop(); } catch (_) {}
+  try { await mercury.stop(); } catch (_) {}
+  await manager.stop();
+  for (const res of sseClients) { try { res.end(); } catch (_) {} }
+  sseClients.clear();
+  let closed = 0;
+  const done = () => { closed++; if (closed >= (httpsServer ? 2 : 1)) process.exit(0); };
+  server.close(done);
+  if (httpsServer) httpsServer.close(done);
+  setTimeout(() => process.exit(0), 1500);
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGBREAK', () => shutdown('SIGBREAK'));
+process.on('uncaughtException', (err) => {
+  console.error('[uncaught]', err);
+});

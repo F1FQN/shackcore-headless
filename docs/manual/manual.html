@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ShackCore — Manuel d’utilisation 1.0.34</title>
+<meta name="author" content="F1FQN">
+<meta name="description" content="ShackCore 1.0.34 complete manual">
+<link rel="stylesheet" href="manual.css">
+<style>@page { @bottom-left { content: "ShackCore 1.0.34 — Version LINUX — Manuel d’utilisation"; } }</style>
+</head>
+<body>
+<div class="cover">
+  <div class="brand">
+    <img src="img/icon.png" alt="ShackCore">
+    <div><div class="word">ShackCore</div><div class="model">HAMLIB · CAT / AUDIO / MODES NUMÉRIQUES</div></div>
+  </div>
+  <div class="kicker">Manuel d’utilisation</div>
+  <h1>Piloter la station<br>avec ShackCore</h1>
+  <p class="lead">Installation, configuration terminale, liaison CAT/USB, HTTPS et audio sécurisé, interface navigateur, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, fréquences d’appel et dépannage.</p>
+  <div class="warning"><b>Émission réelle.</b> ShackCore commande un émetteur. Vérifiez l’antenne, la fréquence, la puissance et la présence d’un opérateur avant toute émission.</div>
+  <div class="edition"><span><b>Version LINUX</b></span><span>Version <b>1.0.34</b></span><span>Édition <b>décembre 2026</b></span><span><b>F1FQN</b></span></div>
+</div>
+<main class="manual">
+<h1 id="a-propos-de-ce-manuel">À propos de ce manuel</h1>
+<p>Ce manuel décrit <strong>ShackCore 1.0.34</strong>, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux ; la configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.</p>
+<p><strong>Conception : Patrick F1FQN</strong><br />
+<strong>Assistance IA : DeepSeek Flash</strong><br />
+<strong>Bugs et suggestions : radio.f1fqn@gmail.com</strong><br />
+<strong>WEB</strong><br />
+<strong>Groupe Telegram :</strong> <a href="https://t.me/shackcore">https://t.me/shackcore</a><br />
+<strong>GITHUB</strong></p>
+<blockquote>
+<p><strong>Émission réelle.</strong> ShackCore peut commander le PTT, le CAT et l’audio d’un émetteur. Vérifier l’antenne, la fréquence, la puissance, le mode et la présence d’un opérateur avant toute émission.</p>
+<p><strong>Garantie et support.</strong> Le logiciel est fourni sans aucune garantie. Le support communautaire est assuré via le groupe Telegram : <a href="https://t.me/shackcore">https://t.me/shackcore</a>. Informations et téléchargements : <strong>WEB</strong>.</p>
+<p><strong>Indépendance et marques.</strong> ShackCore est un projet indépendant, sans affiliation, approbation ou parrainage d’un fabricant. Les noms de modèles et marques éventuellement cités appartiennent à leurs propriétaires respectifs et servent uniquement à décrire la compatibilité. Ce logiciel n’est en rien affilié à aucun constructeur.</p>
+</blockquote>
+<h1 id="table-des-matieres">Table des matières</h1>
+<ol>
+<li><a href="#presentation">Présentation</a> <span class="toc-page">4</span></li>
+<li><a href="#installation">Installation</a> <span class="toc-page">6</span></li>
+<li><a href="#configuration-terminal">Configuration dans le terminal</a> <span class="toc-page">8</span></li>
+<li><a href="#connexion-poste">Connexion au poste</a> <span class="toc-page">12</span></li>
+<li><a href="#https-reseau-audio">HTTPS, réseau et audio</a> <span class="toc-page">14</span></li>
+<li><a href="#interface-navigateur">Interface navigateur</a> <span class="toc-page">17</span></li>
+<li><a href="#modes">Modes de travail</a> <span class="toc-page">20</span></li>
+<li><a href="#frequences">Fréquences d'appel</a> <span class="toc-page">27</span></li>
+<li><a href="#reglages-aide">Réglages, aide et raccourcis</a> <span class="toc-page">29</span></li>
+<li><a href="#fichiers-maintenance">Fichiers, arrêt et maintenance</a> <span class="toc-page">30</span></li>
+<li><a href="#depannage">Dépannage</a> <span class="toc-page">31</span></li>
+<li><a href="#securite">Profils d’utilisation : opérateur et SWL</a> <span class="toc-page">33</span></li>
+<li><a href="#credits">Crédits et licences</a> <span class="toc-page">37</span></li>
+</ol>
+<h1 id="presentation">1. Présentation</h1>
+<h2 id="11-shackcore">1.1 ShackCore</h2>
+<p>ShackCore est un logiciel client-serveur de contrôle d’émetteur-récepteur. Le serveur fonctionne sous Linux et l’interface est utilisée dans un navigateur web, sur ordinateur, tablette ou smartphone.</p>
+<p>Il permet le contrôle local, le contrôle déporté sur le réseau local et le contrôle distant via Internet. L’accès distant est protégé par mot de passe et le profil SWL permet, en option, de partager la réception seule.</p>
+<p>ShackCore n’ouvre <strong>aucune fenêtre d’application</strong>. Le terminal sert uniquement à :</p>
+<ul>
+<li>créer le profil opérateur au premier lancement ;</li>
+<li>tester et valider la liaison USB/CAT ;</li>
+<li>démarrer le serveur en arrière-plan ;</li>
+<li>l’arrêter.</li>
+</ul>
+<h2 id="12-fonctions-disponibles">1.2 Fonctions disponibles</h2>
+<ul>
+<li>contrôle local, contrôle déporté sur le réseau local et contrôle distant via Internet ;</li>
+<li>accès protégé par mot de passe et profil SWL en réception seule ;</li>
+<li>interface et documentation en cinq langues ;</li>
+<li>
+<p>serveur Linux en AppImage unique et clients navigateur multi-plateformes ;</p>
+</li>
+<li>
+<p>VFO A/B, fréquence à 10 Hz, pas par défaut <strong>100 Hz</strong> ;</p>
+</li>
+<li>LSB, USB, AM, FM, CW, RTTY, DATA et modes DATA associés ;</li>
+<li>filtres FIL1/2/3, PBT, NB, NR, notch, AGC ;</li>
+<li>S-mètre, puissance, TOS, ALC, compression ;</li>
+<li>scope RF réel de l’IC-7300, waterfall et auto-calage ;</li>
+<li>16 mémoires persistantes ;</li>
+<li>PTT par bouton ou barre d’espace, sécurité serveur ;</li>
+<li>audio USB reçu et micro TX vers le CODEC USB ;</li>
+<li>CW, RTTY, SSTV, JS8, Mercury 1.9.28, FreeDV RADE V1/V2 et FreeDV Reporter ;</li>
+<li>enregistreur audio MP3 mono, y compris le décodage RADE ;</li>
+<li>diffusion d’un fichier WAV ou MP3 en émission, avec STOP ;</li>
+<li>sauvegarde automatique des images SSTV reçues ;</li>
+<li>aides intégrées, console CAT et onglet Expert CAT.</li>
+</ul>
+<h2 id="13-postes-pris-en-charge">1.3 Postes pris en charge</h2>
+<table>
+<thead>
+<tr>
+<th>Modèle</th>
+<th style="text-align: right;">ID Hamlib</th>
+<th style="text-align: right;">CI-V par défaut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>IC-7300</td>
+<td style="text-align: right;">3073</td>
+<td style="text-align: right;"><code>94h</code></td>
+</tr>
+<tr>
+<td>IC-7300 MK2</td>
+<td style="text-align: right;">3094</td>
+<td style="text-align: right;"><code>B6h</code></td>
+</tr>
+<tr>
+<td>IC-7610</td>
+<td style="text-align: right;">3078</td>
+<td style="text-align: right;"><code>98h</code></td>
+</tr>
+<tr>
+<td>IC-9700</td>
+<td style="text-align: right;">3081</td>
+<td style="text-align: right;"><code>A2h</code></td>
+</tr>
+<tr>
+<td>IC-705</td>
+<td style="text-align: right;">3085</td>
+<td style="text-align: right;"><code>A4h</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="14-architecture">1.4 Architecture</h2>
+<pre><code class="language-text">Navigateur  ← HTTP/HTTPS →  Serveur Node.js  ← Hamlib/rigctld →  IC-7300
+                                  │
+                                  └── audio USB du PC (navigateur)
+</code></pre>
+<p>Le CAT et le PTT passent par le serveur. L’audio est capturé et restitué par le navigateur, avec <code>getUserMedia</code> et <code>setSinkId</code>.</p>
+<h2 id="15-limites">1.5 Limites</h2>
+<ul>
+<li>contrôle CAT / CI-V via Ethernet : option expérimentale, en attente de retours de testeurs ;</li>
+<li>non conçu pour le trafic de contest ni la gestion de concours ;</li>
+<li>pas de carnet de trafic (logbook) ;</li>
+<li>pas de prévisions de propagation, de météo, d’éphémérides ni d’horoscope (humour) ;</li>
+<li>pas de cartographie ;</li>
+<li>pas de pilotage de commutation d’antennes ;</li>
+<li>ne fait pas le café ;</li>
+<li>aucun paiement par carte bancaire ni appel aux dons PayPal.</li>
+</ul>
+<h1 id="installation">2. Installation</h1>
+<h2 id="21-prerequis">2.1 Prérequis</h2>
+<ul>
+<li>Linux x86_64 ;</li>
+<li>Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.34 ;</li>
+<li><code>ffmpeg</code> pour l’enregistreur MP3 ;</li>
+<li>câble USB de bonne qualité, blindé de préférence, avec ferrites clipsables possibles à chaque extrémité ;</li>
+<li>PulseAudio ou PipeWire avec <code>parec</code> et <code>pacat</code> pour le pont audio ;</li>
+<li>utilisateur membre du groupe <code>dialout</code> ;</li>
+<li>terminal interactif pour la première configuration ;</li>
+<li>navigateur récent.</li>
+</ul>
+<pre><code class="language-bash">sudo apt update
+sudo apt install ffmpeg
+sudo usermod -aG dialout &quot;$USER&quot;
+</code></pre>
+<p>Se déconnecter puis se reconnecter après l’ajout au groupe.</p>
+<p>Vérifications :</p>
+<pre><code class="language-bash">rigctl --version
+ls -l /dev/ttyUSB* /dev/ttyACM* 2&gt;/dev/null
+arecord -l
+</code></pre>
+<h2 id="22-installation">2.2 Installation</h2>
+<pre><code class="language-bash">unzip ShackCore_Headless_1.0.34.zip
+cd ShackCore_Headless_1.0.34
+chmod +x ShackCore_Headless_1.0.34 ShackCore_Headless_1.0.34.AppImage
+./ShackCore_Headless_1.0.34
+</code></pre>
+<p>Le lanceur <code>ShackCore_Headless_1.0.34</code> force le fonctionnement sans FUSE. Il démarre sur toutes les distributions Linux x86_64, même si <code>libfuse2</code> n’est pas installé. L’AppImage reste disponible pour un lancement direct sur les systèmes équipés de FUSE.</p>
+<p>Lancement direct de secours :</p>
+<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.34.AppImage
+</code></pre>
+<p>Le runtime Node.js est inclus : Node n’est pas requis sur le système.</p>
+<p>Un double-clic sur l’AppImage ouvre automatiquement une fenêtre de terminal.
+Le premier lancement y demande le profil de l’opérateur ; si la validation
+USB/CAT échoue, le terminal reste ouvert avec le message d’erreur et attend
+la touche Entrée.</p>
+<h2 id="23-ce-que-fait-le-premier-lancement">2.3 Ce que fait le premier lancement</h2>
+<ol>
+<li>affichage de l’assistant terminal ;</li>
+<li>saisie des champs obligatoires et, en option, du mot de passe distant ;</li>
+<li>récapitulatif et confirmation ;</li>
+<li>libération du port série ;</li>
+<li>test de la liaison USB/CAT ;</li>
+<li>enregistrement de la configuration ;</li>
+<li>installation du runtime en arrière-plan ;</li>
+<li>démarrage du serveur détaché ;</li>
+<li>retour au prompt.</li>
+</ol>
+<p>Aucun navigateur ne s’ouvre automatiquement.</p>
+<h1 id="configuration-terminal">3. Configuration dans le terminal</h1>
+<h2 id="31-champs-demandes">3.1 Champs demandés</h2>
+<p>Tous les textes du script sont en anglais, mais le premier choix <strong>Interface language / Langue de l’interface</strong> est proposé en cinq langues.</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Interface language / Langue de l’interface</strong></td>
+<td>Français, English, Español, Italiano ou Português</td>
+</tr>
+<tr>
+<td><strong>Modèle</strong></td>
+<td>IC-7800, IC-7200, IC-7700, IC-7600, IC-7410, IC-7100, IC-7300, IC-7850/7851, IC-7610, IC-9700, IC-705 et IC-7300 MK2 (CI-V USB + audio USB)</td>
+</tr>
+<tr>
+<td><strong>Callsign</strong></td>
+<td>indicatif de station</td>
+</tr>
+<tr>
+<td><strong>Name or Surname</strong></td>
+<td>prénom ou nom de l’opérateur</td>
+</tr>
+<tr>
+<td><strong>Country</strong></td>
+<td>pays de l’opérateur</td>
+</tr>
+<tr>
+<td><strong>Timezone</strong></td>
+<td>fuseau IANA, liste filtrable</td>
+</tr>
+<tr>
+<td><strong>QRA locator</strong></td>
+<td>locator Maidenhead, par exemple <code>JN25KT</code></td>
+</tr>
+<tr>
+<td><strong>USB port</strong></td>
+<td>port série détecté, par exemple <code>/dev/ttyUSB0</code></td>
+</tr>
+<tr>
+<td><strong>Remote access password (facultatif)</strong></td>
+<td>mot de passe d’accès distant ; laisser vide pour n’autoriser que le profil SWL à distance</td>
+</tr>
+</tbody>
+</table>
+<p>La vitesse série est <strong>fixée à 115200 bauds</strong>. Elle n’est pas demandée : elle est obligatoire pour le waterfall.</p>
+<p>Les listes se parcourent avec <strong>↑ / ↓</strong> puis <strong>Entrée</strong>. Pour le fuseau horaire, taper quelques lettres filtre la liste.</p>
+<p><img alt="Assistant de premier démarrage : langue, modèle, station, QRA et port USB" src="img/setup-1.png" /></p>
+<h2 id="32-recapitulatif-et-reprise">3.2 Récapitulatif et reprise</h2>
+<p>Après la saisie :</p>
+<pre><code class="language-text">Configuration summary
+  Language     : Français
+  Model        : IC-7300 (Hamlib 3073)
+  Callsign     : F1FQN
+  Name/Surname : Patrick
+  Country      : France
+  Timezone     : Europe/Paris
+  QRA locator  : JN25KT
+  USB port     : /dev/ttyUSB0
+  Remote pass  : not configured (SWL only)
+  Baud rate    : 115200 (fixed)
+  CI-V address : 148 (94h)
+</code></pre>
+<p>Puis :</p>
+<pre><code class="language-text">Utiliser ces réglages ?
+  &gt; Yes, continue
+    No, start over
+</code></pre>
+<p>Choisir <strong>No, start over</strong> recommence toute la configuration.</p>
+<p><img alt="Mot de passe distant, résumé, validation USB/CAT et démarrage en arrière-plan" src="img/setup-2.png" /></p>
+<h2 id="33-liberation-du-port-serie">3.3 Libération du port série</h2>
+<p>Avant le test, le lanceur :</p>
+<ol>
+<li>arrête l’ancien serveur ShackCore s’il tourne ;</li>
+<li>recherche les processus qui détiennent <code>/dev/ttyUSBx</code> ;</li>
+<li>arrête les <code>rigctld</code> / <code>rigctl</code> associés ;</li>
+<li>arrête les autres processus utilisateur qui gardent le port ;</li>
+<li>supprime les verrous <code>/var/lock/LCK..ttyUSBx</code> ou <code>/run/lock/LCK..ttyUSBx</code> périmés ;</li>
+<li>lance le test CAT.</li>
+</ol>
+<p>Les processus ancêtres du terminal et ceux appartenant à un autre utilisateur sont protégés. Un processus root qui garde le port doit être arrêté manuellement.</p>
+<h2 id="34-validation-usbcat">3.4 Validation USB/CAT</h2>
+<p>Le test exécute :</p>
+<pre><code class="language-text">rigctl -m &lt;modèle&gt; -r &lt;port&gt; -s 115200 -c &lt;adresse CI-V&gt; f
+</code></pre>
+<p>Une fréquence numérique valide confirme la liaison.</p>
+<p>En cas d’échec :</p>
+<pre><code class="language-text">Échec du test USB/CAT. Que voulez-vous faire ?
+  &gt; Relancer le test USB/CAT
+    Changer le port USB
+    Recommencer avec tous les réglages
+    Quitter sans démarrer
+</code></pre>
+<p>La configuration n’est enregistrée qu’après réussite.</p>
+<h1 id="connexion-poste">4. Connexion au poste</h1>
+<p>Au lancement, si le test USB/CAT échoue, ShackCore écrit directement la trame CI-V <code>18 01</code> sur le port série, sans passer par l’ouverture Hamlib qui échoue quand le poste est complètement en veille. Il attend 4,5 secondes la disponibilité du CI-V, puis refait le test. En cas d’échec, la séquence du bouton POWER est rejouée automatiquement.</p>
+<h2 id="41-reglages-de-lic-7300">4.1 Réglages de l’IC-7300</h2>
+<p>Dans le menu du poste :</p>
+<ol>
+<li><strong>SET → Connectors → CI-V</strong>
+   - <em>CI-V Address</em> : <code>94h</code> pour l’IC-7300
+   - <em>CI-V USB Port</em> : <strong><code>Unlink from [REMOTE]</code></strong>
+   - <em>CI-V USB Baud Rate</em> : <strong><code>115200</code></strong> (réglage du port USB CI-V, distinct de <em>CI-V Baud Rate</em>)
+   - <em>CI-V USB Echo Back</em> : <strong><code>OFF</code></strong>
+   - <em>CI-V Transceive</em> : <strong><code>OFF</code></strong> recommandé ; le laisser à <code>ON</code> ajoute du trafic CI-V.
+   - <em>CI-V Baud Rate</em> : <code>115200</code> pour le port <code>[REMOTE]</code> uniquement ; ce réglage ne remplace pas <em>CI-V USB Baud Rate</em>.</li>
+<li><strong>SET → Connectors → MOD Input</strong> : <code>USB</code></li>
+<li><strong>USB MOD Level</strong> : environ 50 %</li>
+<li><strong>USB SEND</strong> : <code>OFF</code> si le PTT est commandé par CAT</li>
+<li><strong>USB Keying (CW)</strong> et <strong>USB Keying (RTTY)</strong> : <code>OFF</code> si le keyage est commandé par CAT</li>
+<li><strong>ACC/USB AF Output Level</strong> : environ 50 %</li>
+<li><strong>ACC/USB AF SQL</strong> : <code>OFF (OPEN)</code> pour que l’audio USB reste présent</li>
+<li>désactiver le moniteur et le VOX pour éviter le Larsen.</li>
+</ol>
+<p>Après modification de <em>CI-V USB Port</em> ou de <em>CI-V USB Baud Rate</em>, redémarrer ShackCore. Sans <em>Unlink from [REMOTE]</em>, le réglage <em>CI-V USB Baud Rate</em> n’est pas utilisé.</p>
+<blockquote>
+<p><strong>Cadence du scope :</strong> le flux SSE de ShackCore est à 10 Hz, mais la cadence réelle dépend des trames CI-V du poste. Une trame IC-7300 fait environ 475 octets. Une cadence de ~4 images/s correspond à ~19 200 bauds : vérifier <em>CI-V USB Baud Rate</em> = <code>115200</code> et <em>CI-V USB Port</em> = <code>Unlink from [REMOTE]</code> avant de chercher ailleurs.</p>
+</blockquote>
+<h2 id="42-parametres-enregistres">4.2 Paramètres enregistrés</h2>
+<table>
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mode</td>
+<td>Hamlib local</td>
+</tr>
+<tr>
+<td>Modèle</td>
+<td>selon l’assistant</td>
+</tr>
+<tr>
+<td>Port</td>
+<td><code>/dev/ttyUSB0</code> ou détecté</td>
+</tr>
+<tr>
+<td>Vitesse</td>
+<td><strong>115200 fixe</strong></td>
+</tr>
+<tr>
+<td>Adresse CI-V</td>
+<td>selon le modèle</td>
+</tr>
+<tr>
+<td>Reconnexion</td>
+<td>activée</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Réglages de connexion" src="img/connection.png" /></p>
+<h2 id="43-console-cat">4.3 Console CAT</h2>
+<p>La console, dans <strong>MENU → CONSOLE CAT</strong>, affiche les trames <code>→</code> et <code>←</code>, permet de filtrer et d’envoyer des commandes brutes :</p>
+<pre><code class="language-text">f
+m USB 2400
+l AF 0.5
+u NB 1
+T 1
+</code></pre>
+<p>Une commande incorrecte peut modifier le poste : l’utiliser avec précaution.</p>
+<h1 id="https-reseau-audio">5. HTTPS, réseau et audio</h1>
+<h2 id="51-ports">5.1 Ports</h2>
+<table>
+<thead>
+<tr>
+<th>Usage</th>
+<th>Adresse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP local</td>
+<td><code>http://127.0.0.1:7300/</code></td>
+</tr>
+<tr>
+<td>HTTP réseau</td>
+<td><code>http://&lt;IP&gt;:7300/</code> → redirection</td>
+</tr>
+<tr>
+<td>HTTPS réseau</td>
+<td><code>https://&lt;IP&gt;:7388/</code></td>
+</tr>
+</tbody>
+</table>
+<p>Le serveur écoute sur <code>0.0.0.0</code>.</p>
+<h2 id="52-certificat-auto-signe">5.2 Certificat auto-signé</h2>
+<p>Au premier démarrage, le lanceur crée un certificat pour l’adresse réseau :</p>
+<pre><code class="language-text">~/.config/shackcore-headless/tls/shackcore-cert.pem
+~/.config/shackcore-headless/tls/shackcore-key.pem
+~/.config/shackcore-headless/tls/lan-ip
+</code></pre>
+<p>Le certificat contient <code>localhost</code>, <code>127.0.0.1</code> et l’adresse IP du PC.</p>
+<p>Ouvrir <code>http://&lt;IP&gt;:7300/</code> redirige vers <code>https://&lt;IP&gt;:7388/</code>. Le navigateur affiche un avertissement : <strong>Avancé → Continuer</strong>.</p>
+<p>Le certificat est auto-signé : il ne remplace ni une authentification ni un certificat public.</p>
+<h2 id="53-pourquoi-https-est-obligatoire-pour-laudio">5.3 Pourquoi HTTPS est obligatoire pour l’audio</h2>
+<p>Les navigateurs n’autorisent <code>getUserMedia</code> et <code>enumerateDevices</code> que dans un <strong>contexte sécurisé</strong> :</p>
+<ul>
+<li><code>https://...</code> ;</li>
+<li><code>http://localhost</code> ou <code>http://127.0.0.1</code>.</li>
+</ul>
+<p>Une adresse <code>http://192.168.x.x</code> n’est pas sécurisée. Le navigateur :</p>
+<ul>
+<li>ne demande pas l’autorisation du microphone ;</li>
+<li>ne retourne aucun périphérique réel ;</li>
+<li>laisse les listes sur « par défaut ».</li>
+</ul>
+<p>L’accès HTTPS sur le port 7388 corrige ce point.</p>
+<h2 id="54-choix-des-peripheriques-audio">5.4 Choix des périphériques audio</h2>
+<ol>
+<li>ouvrir <code>https://&lt;IP&gt;:7388/</code> sur le PC relié au poste ;</li>
+<li>cliquer <strong>ACTIVER L’AUDIO</strong> ;</li>
+<li>autoriser le microphone ;</li>
+<li>ouvrir <strong>MENU → AUDIO</strong> ;</li>
+<li>sélectionner le CODEC USB <strong>analogique</strong> en entrée RX ;</li>
+<li>sélectionner le CODEC USB <strong>IEC958</strong> en sortie TX ;</li>
+<li>sélectionner le casque du PC en sortie d’écoute ;</li>
+<li>tester avec <strong>TEST 1 kHz</strong>.</li>
+</ol>
+<p>L’entrée RX doit être <strong>PCM2901 Audio Codec Stéréo analogique</strong>. Les entrées
+<code>IEC958</code>, <code>S/PDIF</code>, <code>Digital</code> et <code>Monitor</code> sont automatiquement masquées.
+Au démarrage, ShackCore corrige le profil PCM2901 si l’entrée est passée en
+numérique : <code>output:iec958-stereo+input:analog-stereo</code>.</p>
+<p><img alt="Panneau audio" src="img/audio.png" /></p>
+<p>Le CODEC USB n’est pas proposé en sortie d’écoute : il est réservé à l’émission.</p>
+<h2 id="55-audio-et-navigateur-distant">5.5 Audio et navigateur distant</h2>
+<p>L’audio radio est capturé côté serveur. Depuis un autre PC, le navigateur utilise ses propres périphériques (micro-casque, micro et haut-parleur internes, Android). Le CODEC radio reste branché sur le PC serveur : ShackCore transporte l’audio radio par un pont WebSocket serveur ↔ navigateur, avec <code>parec</code>/<code>pacat</code>. Sélectionnez le casque ou les haut-parleurs locaux dans <strong>AUDIO</strong> ; le PTT et l’audio fonctionnent à distance. Le serveur doit avoir <code>parec</code> et <code>pacat</code> (PipeWire/PulseAudio) et le CODEC USB comme source/sortie audio.</p>
+<p>Les choix de micro et de sortie d’un smartphone ou d’un PC distant sont enregistrés dans le navigateur de ce client, pas sur le serveur. Les libellés du PC serveur ne s’appliquent pas à ces périphériques. En portrait, le micro <strong>Speakerphone</strong> est présélectionné s’il existe ; un choix manuel (casque, micro USB, etc.) reste prioritaire. Pour entendre le son par le haut-parleur du téléphone, garder <strong>Démarrer l’audio et le micro automatiquement</strong> coché ou activer le micro TX ; sinon sélectionner <strong>Speakerphone</strong> dans <strong>Microphone (PC)</strong>. Effacer les données du site supprime ces réglages locaux.</p>
+<h1 id="interface-navigateur">6. Interface navigateur</h1>
+<h2 id="61-ecran-principal">6.1 Écran principal</h2>
+<p>L’écran comporte :</p>
+<ul>
+<li>bandeau supérieur : modèle, indicatif, CAT, heure, météo, menu ;</li>
+<li>colonne gauche : alimentation, filtres, mémoires, niveaux ;</li>
+<li>centre : VFO, fréquence, S-mètre, scope, waterfall, touches ;</li>
+<li>colonne droite : RIT/XIT, volant, modes, bandes, TUNE/PTT ;</li>
+<li>bandeau inférieur : état et raccourcis.</li>
+</ul>
+<h2 id="62-frequence-et-vfo">6.2 Fréquence et VFO</h2>
+<ul>
+<li>VFO A/B, échange et copie ;</li>
+<li>pas de 10 Hz à 25 kHz ;</li>
+<li><strong>pas par défaut : 100 Hz</strong> ;</li>
+<li>clic sur le scope pour QSY ;</li>
+<li>molette du panneau ;</li>
+<li>flèches <code>↑</code>/<code>↓</code> pour accorder, <code>←</code>/<code>→</code> pour le pas.</li>
+</ul>
+<h2 id="63-modes-et-filtres">6.3 Modes et filtres</h2>
+<p>Les boutons de mode : LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, DATA.</p>
+<p>Les filtres FIL1/2/3 sont propres au mode. CW et RTTY utilisent FIL1 par défaut.</p>
+<p>Le bouton AGC affiche le mode courant :</p>
+<pre><code class="language-text">AGC-F  FAST
+AGC-M  MID
+AGC-S  SLOW
+AGC-O  OFF
+</code></pre>
+<h2 id="64-memoires">6.4 Mémoires</h2>
+<p>Les 16 mémoires contiennent nom, fréquence, mode, filtre, largeur et état TUNER.</p>
+<h2 id="65-s-metre-et-metres-tx">6.5 S-mètre et mètres TX</h2>
+<p>Le S-mètre affiche le signal et les dBm. Les barres PO, SWR, ALC et COMP indiquent la puissance, le TOS, l’ALC et la compression.</p>
+<h2 id="66-scope-rf">6.6 Scope RF</h2>
+<p>Le scope utilise les trames CI-V réelles de l’IC-7300. Il propose :</p>
+<ul>
+<li>span de ±2,5 kHz à ±500 kHz ;</li>
+<li>hold et peak hold ;</li>
+<li>palettes ;</li>
+<li>clic pour accorder ;</li>
+<li>double-clic pour recentrer ;</li>
+<li><strong>AUTO</strong> pour caler une porteuse stable.</li>
+</ul>
+<p>Le flux SSE est diffusé à 10 Hz, mais la cadence réelle des nouvelles trames dépend du CI-V et du poste. Une trame IC-7300 fait environ 475 octets : une cadence de ~4 images/s correspond à ~19 200 bauds. Vérifier <em>CI-V USB Baud Rate</em> = <code>115200</code> et <em>CI-V USB Port</em> = <code>Unlink from [REMOTE]</code>, puis comparer SLOW/MID/FAST et l’écran du poste.</p>
+<h2 id="67-ptt">6.7 PTT</h2>
+<ul>
+<li>maintenir le bouton PTT ;</li>
+<li>maintenir la barre d’espace hors champ de saisie ;</li>
+<li>relâcher pour arrêter ;</li>
+<li>coupure de sécurité après 3 minutes ;</li>
+<li>relâchement si l’interface disparaît.</li>
+</ul>
+<h2 id="68-enregistreur-audio">6.8 Enregistreur audio</h2>
+<p>Le bouton <strong>ENREGISTREUR</strong>, en bas à droite, remplace l’ancien bouton MENU.
+Le MENU reste accessible en haut à droite.</p>
+<ul>
+<li><strong>premier clic</strong> : démarre l’enregistrement de l’audio en cours ;</li>
+<li>le point rouge clignote pendant l’enregistrement ;</li>
+<li><strong>second clic</strong> : arrête l’enregistrement et propose un dossier/fichier ;</li>
+<li>le fichier est un <strong>MP3 mono</strong>, 22,05 kHz, 32 kbit/s ;</li>
+<li>l’enregistrement suit le volume d’écoute et capture aussi la voix décodée
+  lorsque <strong>RADE</strong> est actif ;</li>
+<li>si le navigateur ne permet pas de choisir un dossier, le fichier est
+  téléchargé dans le dossier de téléchargements.</li>
+</ul>
+<p>L’enregistrement nécessite que l’audio RX soit actif. La conversion MP3 est
+effectuée par <code>ffmpeg</code> sur le serveur.</p>
+<h2 id="69-diffusion-audio">6.9 Diffusion audio</h2>
+<p>Le bouton <strong>DIFFUSION</strong> ouvre le sélecteur de fichiers du navigateur et accepte
+un fichier <strong>WAV</strong> ou <strong>MP3</strong>. Le fichier est envoyé au serveur, décodé par
+<code>ffmpeg</code>, puis diffusé en émission vers le CODEC USB avec le PTT CAT.</p>
+<ul>
+<li>le bouton <strong>STOP</strong> arrête la diffusion et relâche le PTT ;</li>
+<li>la diffusion est indépendante du mode d’écoute courant ;</li>
+<li>elle fonctionne aussi lorsque la fenêtre RADE est ouverte ;</li>
+<li>le fichier est reproduit en mono 48 kHz vers le CODEC ;</li>
+<li>le PTT existant et les sécurités du serveur restent actifs.</li>
+</ul>
+<p>Le bouton ENREGISTREUR, DIFFUSION et STOP occupent trois zones de largeur
+identique en bas à droite.</p>
+<blockquote>
+<p><strong>Profils automatiques de mode.</strong> À l’ouverture de CW, RTTY, SSTV, JS8, RADE ou Mercury, ShackCore applique l’AGC rapide, coupe le compresseur, ajuste la largeur et limite la puissance TX selon le mode. Les valeurs précédentes sont restaurées à la fermeture, sans écraser un réglage modifié manuellement. L’option se désactive dans <strong>Réception → Profils automatiques par mode</strong>. Le RF gain reste manuel. En SSTV, l’indicatif est incrusté dans l’image et le watchdog PTT est étendu à la durée du mode. La correction de slant est ajustable manuellement dans la fenêtre SSTV et un ID CW peut être ajouté après l’image.</p>
+</blockquote>
+<h1 id="modes">7. Modes de travail</h1>
+<p>En accès distant, CW, RTTY, SSTV, JS8 et RADE utilisent le pont audio du serveur pour l’émission ; le CODEC USB reste sur le PC serveur.</p>
+<h2 id="71-cw">7.1 CW</h2>
+<p><img alt="Mode CW" src="img/cw.png" /></p>
+<ul>
+<li>spectre RF et fréquence ;</li>
+<li>jauge d’accord avec flèches et <strong>AUTO</strong> ;</li>
+<li>décodage DeepCW ;</li>
+<li>vitesse estimée, pitch et état audio ;</li>
+<li>message, vitesse 10–40 WPM, ENVOYER/STOP ;</li>
+<li>keyer interne de l’IC-7300 ;</li>
+<li>FIL1 (500 Hz) par défaut.</li>
+</ul>
+<h2 id="72-rtty">7.2 RTTY</h2>
+<p><img alt="Mode RTTY" src="img/rtty.png" /></p>
+<ul>
+<li>AFSK 45,45 bauds ;</li>
+<li>shift 170 Hz ;</li>
+<li>tons 2125/2295 Hz ;</li>
+<li>Baudot/ITA2 5 bits ;</li>
+<li>décodeur classique et DeepRTTY optionnel ;</li>
+<li>FIL3 (600 Hz) par défaut ;</li>
+<li>sélecteur USB/LSB et inversion ;</li>
+<li>LSB sous 10 MHz, USB au-dessus.</li>
+</ul>
+<h2 id="73-sstv">7.3 SSTV</h2>
+<p><img alt="Mode SSTV" src="img/sstv.png" /></p>
+<ul>
+<li>18 modes : Scottie, Martin, Robot, Wraase, Pasokon, PD ;</li>
+<li>réception VIS et démodulation 1200/1500/2300 Hz ;</li>
+<li>émission d’images ;</li>
+<li>bouton ENREGISTRER en PNG ;</li>
+<li><strong>AUTO-SAUVEGARDE</strong> des images reçues ;</li>
+<li>LSB sous 10 MHz, USB au-dessus.</li>
+</ul>
+<h3 id="sauvegarde-automatique-sstv">Sauvegarde automatique SSTV</h3>
+<p>Le bouton <strong>AUTO-SAUVEGARDE : OFF/ON</strong> active l’écriture automatique de
+chaque image reçue.</p>
+<ul>
+<li>dossier par défaut : <code>~/Images/ShackCore-SSTV</code> ;</li>
+<li>création automatique du dossier ;</li>
+<li>fichier PNG horodaté, nommé avec le mode SSTV ;</li>
+<li>aucune boîte de dialogue : l’image est écrite directement par le serveur ;</li>
+<li>le bouton mémorise son état dans le navigateur ;</li>
+<li>un écran de veille est demandé au navigateur lorsque la sauvegarde est active.</li>
+</ul>
+<p>La réception et la sauvegarde nécessitent que ShackCore, le navigateur et la
+fenêtre SSTV restent ouverts. Le décodage SSTV est effectué dans le navigateur ;
+le serveur ne peut pas sauvegarder une image qu’il n’a pas décodée.</p>
+<h2 id="74-js8">7.4 JS8</h2>
+<p><img alt="Mode JS8" src="img/js8.png" /></p>
+<ul>
+<li>codec JS8Call en WebAssembly ;</li>
+<li>sous-modes Normal, Fast, JS8 40, Slow, JS8 60 ;</li>
+<li>réception sur créneaux UTC ;</li>
+<li>stations, SNR et fréquence audio ;</li>
+<li>messages, CQ, file de trames ;</li>
+<li>émission au créneau suivant ;</li>
+<li><strong>USB-D sur toutes les bandes</strong>.</li>
+</ul>
+<h2 id="75-mercury-1928">7.5 Mercury 1.9.28</h2>
+<p><img alt="Fenêtre Mercury" src="img/mercury.png" /></p>
+<p>Mercury est le modem HF ARQ open source de <strong>Rhizomatica / HERMES</strong>. Il est
+intégré au serveur sous forme de moteur natif piloté par son TNC TCP.</p>
+<ul>
+<li>Mercury <strong>1.9.28</strong> (commit <code>c336566a</code>) ;</li>
+<li>liaison <strong>ARQ fiable</strong> point-à-point ;</li>
+<li>formes d’onde <strong>OFDM et MFSK</strong> ;</li>
+<li>largeurs <strong>500 Hz</strong>, <strong>2300 Hz</strong> et <strong>2750 Hz</strong> ;</li>
+<li>audio PulseAudio du CODEC USB ;</li>
+<li><strong>PTT via rigctld</strong>, partagé avec le CAT de ShackCore ;</li>
+<li>journal ARQ, PTT, buffer, débit et SNR ;</li>
+<li>CQ, écoute, connexion et messages.</li>
+</ul>
+<p>Le moteur est lancé depuis la fenêtre Mercury, puis arrêté lorsqu’elle est
+fermée. Il n’utilise ni Qt ni Xvfb : le binaire Mercury est headless.</p>
+<p>Mercury n’est pas compatible avec JS8Call : c’est un transport ARQ, pas un
+réseau de messagerie faible signal. Les deux stations doivent utiliser une
+version Mercury compatible.</p>
+<h2 id="76-freedv-rade-v1v2">7.6 FreeDV RADE V1/V2</h2>
+<p><img alt="Fenêtre RADE" src="img/rade.png" /></p>
+<ul>
+<li>RADE V1 : 30 porteuses OFDM, environ 2,1 kHz ;</li>
+<li>RADE V2 : 14 porteuses, environ 820 Hz ;</li>
+<li>encodage/décodage LPCNet/FARGAN ;</li>
+<li>PTT avec trame EOO contenant l’indicatif ;</li>
+<li>fréquences d’appel et QSY ±3, ±6, ±9 kHz ;</li>
+<li>écoute analogique ;</li>
+<li>spectres micro TX et bande reçue RX ;</li>
+<li>message FreeDV vide par défaut ;</li>
+<li><strong>RX ONLY</strong> bloque PTT, espace, CQ et messages.</li>
+</ul>
+<p>Le mode radio suit FreeDV : LSB sous 10 MHz, USB au-dessus, <strong>60 m en USB</strong>.</p>
+<h2 id="77-freedv-reporter">7.7 FreeDV Reporter</h2>
+<p><img alt="FreeDV Reporter" src="img/reporter.png" /></p>
+<ul>
+<li>stations, indicatif, QRA, fréquence, mode et état ;</li>
+<li>SNR, station écoutée, message et fraîcheur ;</li>
+<li>filtre par continent ;</li>
+<li>priorité TX puis QSO ;</li>
+<li>clic sur un indicatif pour revenir à RADE et régler la fréquence.</li>
+</ul>
+<p>Quand le modem est actif, la station s’enregistre avec :</p>
+<pre><code class="language-text">ShackCore 1.0.34 by &lt;indicatif&gt;
+</code></pre>
+<h1 id="frequences">8. Fréquences d'appel</h1>
+<h2 id="81-freedv-rade">8.1 FreeDV / RADE</h2>
+<table>
+<thead>
+<tr>
+<th>Bande</th>
+<th>MHz</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>160 m</td>
+<td>1,870</td>
+<td>LSB</td>
+</tr>
+<tr>
+<td>80 m</td>
+<td>3,625 / 3,643 / 3,693 / 3,697 / 3,803</td>
+<td>LSB</td>
+</tr>
+<tr>
+<td>60 m</td>
+<td>5,3685 / 5,4035</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>40 m</td>
+<td>7,177 / 7,197</td>
+<td>LSB</td>
+</tr>
+<tr>
+<td>20 m</td>
+<td>14,236 / 14,240</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>17 m</td>
+<td>18,118</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>15 m</td>
+<td>21,313</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>12 m</td>
+<td>24,933</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>10 m</td>
+<td>28,330 / 28,720</td>
+<td>USB</td>
+</tr>
+</tbody>
+</table>
+<p>Pas de fréquence FreeDV par défaut sur 30 m ou 6 m.</p>
+<h2 id="82-sstv">8.2 SSTV</h2>
+<table>
+<thead>
+<tr>
+<th>Bande</th>
+<th>MHz</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>160 m</td>
+<td>1,890</td>
+<td>LSB</td>
+</tr>
+<tr>
+<td>80 m</td>
+<td>3,730 Europe / 3,845 US</td>
+<td>LSB</td>
+</tr>
+<tr>
+<td>40 m</td>
+<td>7,043 Europe / 7,171 US</td>
+<td>LSB</td>
+</tr>
+<tr>
+<td>20 m</td>
+<td>14,230</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>17 m</td>
+<td>18,160</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>15 m</td>
+<td>21,340</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>12 m</td>
+<td>24,940</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>10 m</td>
+<td>28,680</td>
+<td>USB</td>
+</tr>
+<tr>
+<td>6 m</td>
+<td>50,950</td>
+<td>USB</td>
+</tr>
+</tbody>
+</table>
+<h2 id="83-js8">8.3 JS8</h2>
+<table>
+<thead>
+<tr>
+<th>Bande</th>
+<th>MHz</th>
+<th>Mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>160 m</td>
+<td>1,842</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>80 m</td>
+<td>3,578</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>60 m</td>
+<td>5,357</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>40 m</td>
+<td>7,078</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>30 m</td>
+<td>10,130 Europe / 10,136 US</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>20 m</td>
+<td>14,078</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>17 m</td>
+<td>18,104</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>15 m</td>
+<td>21,078</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>12 m</td>
+<td>24,922</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>10 m</td>
+<td>28,078</td>
+<td>USB-D</td>
+</tr>
+<tr>
+<td>6 m</td>
+<td>50,318</td>
+<td>USB-D</td>
+</tr>
+</tbody>
+</table>
+<h2 id="84-rtty">8.4 RTTY</h2>
+<table>
+<thead>
+<tr>
+<th>Bande</th>
+<th style="text-align: right;">MHz</th>
+<th>Bande</th>
+<th style="text-align: right;">MHz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>160 m</td>
+<td style="text-align: right;">1,807</td>
+<td>80 m</td>
+<td style="text-align: right;">3,590</td>
+</tr>
+<tr>
+<td>60 m</td>
+<td style="text-align: right;">5,3545</td>
+<td>40 m</td>
+<td style="text-align: right;">7,040</td>
+</tr>
+<tr>
+<td>30 m</td>
+<td style="text-align: right;">10,140</td>
+<td>20 m</td>
+<td style="text-align: right;">14,080</td>
+</tr>
+<tr>
+<td>17 m</td>
+<td style="text-align: right;">18,100</td>
+<td>15 m</td>
+<td style="text-align: right;">21,080</td>
+</tr>
+<tr>
+<td>12 m</td>
+<td style="text-align: right;">24,920</td>
+<td>10 m</td>
+<td style="text-align: right;">28,080</td>
+</tr>
+<tr>
+<td>6 m</td>
+<td style="text-align: right;">50,300</td>
+<td></td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+<h1 id="reglages-aide">9. Réglages, aide et raccourcis</h1>
+<h2 id="91-menu">9.1 Menu</h2>
+<ul>
+<li><strong>CONNEXION</strong> : modèle, port, CI-V, indicatif, langue, fuseau, QRA ;</li>
+<li><strong>LANGUE DE L’INTERFACE</strong> : français, anglais, espagnol, italien ou portugais, au premier lancement et dans les réglages ;</li>
+<li><strong>RÉCEPTION</strong> : AF, RF, squelch, AGC, préampli, atténuateur ;</li>
+<li><strong>ÉMISSION</strong> : puissance, micro, compresseur, VOX, TUNE ;</li>
+<li><strong>SCOPE</strong> : span, vitesse, moyenne, palette, hold, peak ;</li>
+<li><strong>AUDIO</strong> : périphériques et niveaux ;</li>
+<li><strong>MÉMOIRES</strong> : 16 canaux ;</li>
+<li><strong>EXPERT CAT</strong> : fonctions Hamlib ;</li>
+<li><strong>CONSOLE CAT</strong> : échanges et commandes brutes ;</li>
+<li><strong>SÉCURITÉ</strong> : mot de passe distant et journal des connexions, propriétaire LAN uniquement ;</li>
+<li><strong>À PROPOS</strong> : version et crédits.</li>
+</ul>
+<h2 id="92-aides-de-mode">9.2 Aides de mode</h2>
+<p>Les boutons <strong>AIDE</strong> de CW, RTTY, SSTV, JS8, Mercury et RADE ouvrent un guide intégré.</p>
+<h2 id="93-raccourcis">9.3 Raccourcis</h2>
+<table>
+<thead>
+<tr>
+<th>Touche</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Espace</code></td>
+<td>PTT maintenu</td>
+</tr>
+<tr>
+<td><code>↑</code> / <code>↓</code></td>
+<td>Accord</td>
+</tr>
+<tr>
+<td><code>←</code> / <code>→</code></td>
+<td>Pas</td>
+</tr>
+<tr>
+<td><code>F</code></td>
+<td>Saisie directe de fréquence</td>
+</tr>
+<tr>
+<td><code>M</code></td>
+<td>Mode suivant</td>
+</tr>
+<tr>
+<td><code>B</code></td>
+<td>Bande suivante</td>
+</tr>
+<tr>
+<td><code>+</code> / <code>−</code></td>
+<td>AF</td>
+</tr>
+<tr>
+<td><code>Échap</code></td>
+<td>Fermer / couper le PTT</td>
+</tr>
+</tbody>
+</table>
+<p>Les raccourcis sont ignorés dans les champs de saisie.</p>
+<h1 id="fichiers-maintenance">10. Fichiers, arrêt et maintenance</h1>
+<h2 id="101-arborescence">10.1 Arborescence</h2>
+<pre><code class="language-text">~/.config/shackcore-headless/
+├── config.json
+├── server.pid
+├── server.log
+├── auth-state.json
+├── connections.log
+└── tls/
+    ├── shackcore-cert.pem
+    ├── shackcore-key.pem
+    └── lan-ip
+
+~/.local/share/shackcore-headless/runtime/
+├── .version
+├── node
+└── app/
+</code></pre>
+<h2 id="102-configuration">10.2 Configuration</h2>
+<p><code>config.json</code> contient :</p>
+<ul>
+<li>profil opérateur ;</li>
+<li>modèle, port, CI-V et vitesse fixe ;</li>
+<li>mémoires ;</li>
+<li>filtres ;</li>
+<li>scope ;</li>
+<li>périphériques audio mémorisés ;</li>
+<li>message FreeDV.</li>
+</ul>
+<p>Aucun fichier personnel n’est inclus dans l’AppImage.</p>
+<h2 id="103-arret">10.3 Arrêt</h2>
+<pre><code class="language-bash">./ShackCore_Headless_1.0.34.AppImage --stop
+</code></pre>
+<h2 id="104-mise-a-jour">10.4 Mise à jour</h2>
+<p>Remplacer l’AppImage et relancer. Le lanceur :</p>
+<ul>
+<li>libère les anciens ports HTTPS 7343, 7373 et 7443 ;</li>
+<li>détecte un ancien serveur sans HTTPS et le redémarre ;</li>
+<li>réinstalle le runtime si son empreinte a changé.</li>
+</ul>
+<h1 id="depannage">11. Dépannage</h1>
+<h2 id="111-aucun-acces-https">11.1 Aucun accès HTTPS</h2>
+<pre><code class="language-bash">ss -ltnp | grep -E ':7300|:7343|:7373|:7388|:7443'
+tail -50 ~/.config/shackcore-headless/server.log
+</code></pre>
+<p>Vérifier que seul le nouveau serveur écoute sur 7300 et 7388.</p>
+<h2 id="112-aucun-certificat-affiche">11.2 Aucun certificat affiché</h2>
+<p>Le certificat est créé au démarrage effectif. Vérifier <code>~/.config/shackcore-headless/tls/</code> et le journal.</p>
+<h2 id="113-audio-absent">11.3 Audio absent</h2>
+<ul>
+<li>utiliser HTTPS 7388 ou <code>http://127.0.0.1:7300/</code> ;</li>
+<li>accepter le certificat ;</li>
+<li>cliquer <strong>ACTIVER L’AUDIO</strong> ;</li>
+<li>autoriser le microphone ;</li>
+<li>sélectionner le CODEC USB et le casque.</li>
+<li>sur smartphone, si le son reste dans l’écouteur, sélectionner <strong>Speakerphone</strong> dans <strong>Microphone (PC)</strong> ; en portrait il est présélectionné s’il existe ;</li>
+<li>garder le micro TX actif (<strong>Démarrer l’audio et le micro automatiquement</strong>) pour que le routage mobile s’applique ;</li>
+<li>les choix audio d’un smartphone ou d’un PC distant sont stockés dans le navigateur de ce client, pas sur le serveur ; effacer les données du site les supprime.</li>
+</ul>
+<h2 id="114-port-serie-occupe">11.4 Port série occupé</h2>
+<p>Le lanceur arrête les processus utilisateur qui gardent le port. Un processus root doit être arrêté manuellement.</p>
+<h2 id="115-cat-absent">11.5 CAT absent</h2>
+<pre><code class="language-bash">rigctl -m 3073 -r /dev/ttyUSB0 -s 115200 f
+</code></pre>
+<p>Vérifier câble, droits, CI-V et <code>Unlink from [REMOTE]</code>.</p>
+<h2 id="116-ptt-bloque">11.6 PTT bloqué</h2>
+<p>Relâcher le bouton ou la barre d’espace, appuyer sur <code>Échap</code>, puis couper le PTT sur le poste. La sécurité serveur coupe après 3 minutes.</p>
+<h1 id="securite">12. Profils d’utilisation : opérateur et SWL</h1>
+<p>ShackCore distingue deux profils d’accès. Le mot <strong>SWL</strong> est utilisé dans toutes les langues ; il n’est pas traduit.</p>
+<h2 id="121-les-deux-profils">12.1 Les deux profils</h2>
+<table>
+<thead>
+<tr>
+<th>Profil</th>
+<th>Usage</th>
+<th>Accès</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Opérateur</td>
+<td>propriétaire légitime</td>
+<td>complet : réception, émission, réglages, sécurité</td>
+</tr>
+<tr>
+<td>SWL</td>
+<td>démonstration</td>
+<td>réception seule, durée limitée</td>
+</tr>
+</tbody>
+</table>
+<p>Le profil SWL est un mode de démonstration. Il ne bloque jamais le propriétaire légitime.</p>
+<h2 id="122-lan-fiable-et-acces-local">12.2 LAN fiable et accès local</h2>
+<p>Le LAN fiable est le sous-réseau IPv4 de l’interface LAN principale du serveur. La détection est automatique. La boucle locale <code>127.0.0.0/8</code> est également locale. Les autres adresses, y compris les adresses IPv6, sont distantes. ShackCore est utilisé directement, sans reverse proxy ; les en-têtes de proxy ne sont pas pris en compte.</p>
+<ul>
+<li>un navigateur du LAN fiable ouvre le profil opérateur sans mot de passe ;</li>
+<li>une session = un navigateur, un onglet ;</li>
+<li>un onglet actif ou en arrière-plan reste connecté, sans délai d’inactivité ;</li>
+<li>un second onglet, un second navigateur ou un autre appareil est refusé ;</li>
+<li>le rafraîchissement du même onglet conserve la session ;</li>
+<li>la fermeture du dernier onglet libère la session, après un court délai de grâce.</li>
+</ul>
+<p>Le propriétaire local et le propriétaire distant ne peuvent pas être connectés simultanément. Si un propriétaire distant est connecté et que la station est ouverte sur le LAN, la reprise locale est immédiate et la session distante est révoquée. Si le propriétaire local est connecté, toute tentative distante est refusée.</p>
+<h2 id="123-acces-distant-et-mot-de-passe">12.3 Accès distant et mot de passe</h2>
+<ul>
+<li>sans mot de passe configuré, l’accès distant est limité au profil SWL lorsqu’il est activé ; s’il est désactivé, aucun accès distant n’est possible ;</li>
+<li>le mot de passe est facultatif lors de la première configuration dans le terminal : saisir le mot de passe puis valider par Entrée, ou laisser vide et valider par Entrée pour un accès distant limité à SWL ; la saisie est masquée et n’est jamais affichée dans le résumé ;</li>
+<li>il peut ensuite être initialisé, changé ou réinitialisé depuis <strong>MENU → SÉCURITÉ</strong>, uniquement depuis le LAN ;</li>
+<li>règles : 8 caractères minimum, majuscule, minuscule, chiffre et caractère spécial ; aucune liste de mots de passe interdits ;</li>
+<li>stockage haché avec <code>scrypt</code> et sel aléatoire ; le mot de passe n’est jamais écrit dans les journaux ;</li>
+<li>la connexion distante avec mot de passe nécessite HTTPS ; la session utilise un cookie <code>HttpOnly</code>, <code>SameSite=Strict</code>, <code>Secure</code> en HTTPS ;</li>
+<li>il n’existe aucune commande locale de réinitialisation du mot de passe.</li>
+</ul>
+<p>Quand un propriétaire est connecté, l’écran distant affiche un bandeau avec son indicatif et la connexion SWL est indisponible.</p>
+<h2 id="124-profil-swl">12.4 Profil SWL</h2>
+<p>Le profil SWL n’est disponible que si aucun propriétaire n’est connecté et si l’interrupteur SWL est activé. Une seule session SWL peut être active et elle est limitée à un onglet.</p>
+<h3 id="interrupteur-du-profil-swl">Interrupteur du profil SWL</h3>
+<p>Dans <strong>MENU → SÉCURITÉ</strong>, le propriétaire LAN peut activer ou désactiver le profil SWL avec un interrupteur coulissant : <strong>orange = activé</strong>, <strong>gris = désactivé</strong>. Il est <strong>activé par défaut</strong>.</p>
+<p>Lorsqu’il est désactivé, aucune session SWL ne peut être ouverte ; le bouton <strong>Connexion SWL</strong> reste visible mais grisé sur l’écran de connexion. Une session SWL éventuellement active est terminée immédiatement avec un message cordial, et le blocage de 5 minutes est conservé. Le propriétaire local et le propriétaire distant ne sont pas affectés. Le changement est enregistré dans le journal. Sans mot de passe distant, plus aucun accès distant n’est alors possible.</p>
+<ul>
+<li>durée stricte : <strong>15 minutes</strong> à compter de l’ouverture ;</li>
+<li>autorisé : accorder la fréquence, changer de VFO A/B, permuter VFO A/B, de mode, de filtre ou de largeur, rappeler une mémoire, ajuster RF et SQL ;</li>
+<li>le premier potentiomètre <strong>AF du transceiver</strong> est forcé à <strong>0</strong> et désactivé pour SWL ;</li>
+<li>RADE V1/V2 : <strong>RX ONLY</strong> est forcé, actif et verrouillé ; le bouton <strong>REPORTER</strong> ouvre le tableau public en <strong>lecture seule</strong> (SWL n’est pas enregistré comme station, l’indicatif « SWL » n’étant pas accepté par FreeDV Reporter) ; les transmissions restent bloquées ;</li>
+<li><strong>EXPERT CAT</strong> est entièrement désactivé ; les commandes <strong>METER</strong> et <strong>pas d’accord</strong> restent actives ;</li>
+<li>un compte à rebours des 15 minutes est affiché dans le bandeau, entre le QRA et la date, au format « XX mn : XX s avant déconnexion » : <strong>vert</strong> jusqu’à la dernière minute, puis <strong>rouge clignotant</strong> la dernière minute.</li>
+<li>interdit : RIT, XIT, split, puissance TX, syntoniseur/ATU, gain microphone, AGC, préampli, atténuateur, PBT, NB, NR, notch, modification de la configuration, CAT brut, écriture de mémoires, TUNE et toute émission (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, audio TX, transmission automatique) ;</li>
+<li>les boutons et commandes interdits restent visibles mais grisés, y compris en portrait et en écran carré ;</li>
+<li>l’indicatif affiché est remplacé par <strong>SWL</strong> ;</li>
+<li>une arrivée du propriétaire pendant une session SWL affiche un message cordial avec un compte à rebours de 10 secondes, puis déconnecte la session ;</li>
+<li>la fin d’une session SWL, quelle qu’en soit la cause, déclenche un blocage SWL de 5 minutes ;</li>
+<li>le blocage est global et complété par une restriction IP/cookie ; il commence à la déconnexion effective ;</li>
+<li>l’écran de connexion affiche le compte à rebours ;</li>
+<li>le propriétaire n’est jamais bloqué par ce délai.</li>
+</ul>
+<h2 id="125-priorite-du-proprietaire-et-restauration-des-reglages">12.5 Priorité du propriétaire et restauration des réglages</h2>
+<p>Au moment de la déconnexion du dernier onglet propriétaire, ShackCore mémorise :</p>
+<ul>
+<li>fréquences VFO A et VFO B ;</li>
+<li>mode, filtre et largeur ;</li>
+<li>RIT/XIT, split, pas d’accord et mode du bargraphe ;</li>
+<li>AF, RF, SQL, gain microphone et puissance TX.</li>
+</ul>
+<p>Ces réglages sont restaurés à la fin de chaque session SWL : expiration des 15 minutes, fermeture volontaire, déconnexion ou expulsion par le propriétaire. En l’absence d’état propriétaire enregistré, l’état présent au démarrage du serveur sert de repli.</p>
+<p>Un redémarrage pendant une session SWL restaure l’état du propriétaire et démarre le blocage de 5 minutes. Le profil SWL ne peut donc jamais laisser la station dans un état incohérent ni empêcher le propriétaire de reprendre la main. La limitation à un seul onglet s’applique à tous les profils.</p>
+<h2 id="126-journal-des-connexions">12.6 Journal des connexions</h2>
+<p>Le journal est conservé 30 jours dans <code>connections.log</code>. Chaque ligne est un objet JSON Lines avec :</p>
+<ul>
+<li>horodatage UTC ;</li>
+<li>adresse IP d’origine ;</li>
+<li>profil (<code>operator</code>, <code>SWL</code> ou <code>anonymous</code>) ;</li>
+<li>événement et détail éventuel.</li>
+</ul>
+<p>Les ouvertures de session, refus, déconnexions, expulsions, blocages et opérations sur le mot de passe sont enregistrés. Aucun mot de passe ni jeton de session n’y figure. Le journal est consultable depuis <strong>MENU → SÉCURITÉ</strong>, uniquement par le propriétaire LAN.</p>
+<h2 id="127-securite-et-vie-privee">12.7 Sécurité et vie privée</h2>
+<ul>
+<li>les fichiers de configuration, d’état d’accès et de journal sont créés avec des permissions restrictives ;</li>
+<li>les paquets ne contiennent aucun profil personnel ;</li>
+<li>le certificat auto-signé chiffre la liaison mais ne remplace pas le mot de passe distant ;</li>
+<li>les échanges sont protégés contre les requêtes cross-origin ; les tentatives de mot de passe sont limitées ;</li>
+<li>les données restent locales : aucun service cloud n’est utilisé pour l’authentification ou le journal.</li>
+</ul>
+<h1 id="credits">13. Crédits et licences</h1>
+<h2 id="131-conception">13.1 Conception</h2>
+<p><strong>Patrick F1FQN</strong><br />
+Assistance IA : <strong>DeepSeek Flash</strong><br />
+Bugs et suggestions : <strong>radio.f1fqn@gmail.com</strong></p>
+<h2 id="132-composants-tiers">13.2 Composants tiers</h2>
+<table>
+<thead>
+<tr>
+<th>Composant</th>
+<th>Rôle</th>
+<th>Licence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hamlib</td>
+<td>CAT / rigctld</td>
+<td>LGPL</td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td>Runtime Headless</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td>radae_nopy</td>
+<td>RADE V1</td>
+<td>BSD-2</td>
+</tr>
+<tr>
+<td>rade_c</td>
+<td>RADE V2</td>
+<td>BSD-2</td>
+</tr>
+<tr>
+<td>Opus / FARGAN / LPCNet</td>
+<td>Codec vocal</td>
+<td>BSD / MIT</td>
+</tr>
+<tr>
+<td>Speex</td>
+<td>Rééchantillonnage</td>
+<td>BSD-3</td>
+</tr>
+<tr>
+<td>sstv (Rust)</td>
+<td>Codec SSTV</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td>DeepCW</td>
+<td>Décodage CW</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td>DeepRTTY</td>
+<td>Décodage RTTY</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td>JS8Call / WFWEB</td>
+<td>Codec JS8</td>
+<td>GPL-3.0</td>
+</tr>
+<tr>
+<td>Mercury 1.9.28 / HERMES</td>
+<td>Modem HF ARQ</td>
+<td>GPL-3.0-or-later</td>
+</tr>
+<tr>
+<td>ONNX Runtime Web</td>
+<td>Inférence</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td>DSEG / Barlow / Inter</td>
+<td>Polices</td>
+<td>OFL-1.1</td>
+</tr>
+<tr>
+<td>FreeDV Reporter</td>
+<td>Données publiques</td>
+<td>service</td>
+</tr>
+<tr>
+<td>Open-Meteo</td>
+<td>Météo</td>
+<td>service</td>
+</tr>
+</tbody>
+</table>
+<p>Les textes complets figurent dans <code>THIRD_PARTY_NOTICES.md</code> et le dossier <code>licenses/</code>.</p>
+<h2 id="133-licence-du-projet">13.3 Licence du projet</h2>
+<p>ShackCore est distribué sous <strong>AGPL-3.0-only</strong>. Le code source correspondant est fourni avec chaque paquet.</p>
+<hr />
+<p><em>Fin du manuel — ShackCore 1.0.34</em></p>
+</main>
+</body>
+</html>

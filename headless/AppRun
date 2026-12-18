@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+export PATH="$HERE/usr/bin:$PATH"
+export LD_LIBRARY_PATH="$HERE/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+# Un double-clic sur l'AppImage ne fournit pas de terminal. Le lanceur a
+# besoin d'un TTY pour le premier profil et pour afficher le résultat de la
+# validation CAT : on se relance donc dans un émulateur de terminal.
+if [ "$#" -eq 0 ] \
+   && [ ! -t 0 ] \
+   && [ "${SHACKCORE_IN_TERMINAL:-0}" != "1" ] \
+   && [ "${SHACKCORE_NO_TERMINAL:-0}" != "1" ]; then
+  for term in \
+    x-terminal-emulator gnome-terminal konsole xfce4-terminal mate-terminal \
+    qterminal lxterminal tilix kitty alacritty foot urxvt st xterm
+  do
+    command -v "$term" >/dev/null 2>&1 || continue
+    export SHACKCORE_IN_TERMINAL=1
+    export SHACKCORE_TERMINAL_LAUNCH=1
+    case "$term" in
+      gnome-terminal) exec "$term" -- "$HERE/AppRun" "$@" ;;
+      kitty)          exec "$term" "$HERE/AppRun" "$@" ;;
+      *)              exec "$term" -e "$HERE/AppRun" "$@" ;;
+    esac
+  done
+  if command -v zenity >/dev/null 2>&1; then
+    zenity --error --title="ShackCore" \
+      --text="Aucun terminal graphique trouvé.\nInstallez xterm, gnome-terminal ou konsole, puis relancez l'AppImage."
+  elif command -v kdialog >/dev/null 2>&1; then
+    kdialog --error "Aucun terminal graphique trouvé. Installez xterm ou gnome-terminal."
+  fi
+fi
+
+exec "$HERE/usr/bin/node" "$HERE/usr/share/shackcore/headless/launcher.js" "$@"

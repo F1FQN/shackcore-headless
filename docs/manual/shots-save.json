@@ -1,0 +1,258 @@
+{
+  "language": "fr",
+  "station": {
+    "callsign": "F1FQN",
+    "operator": "Patrick",
+    "nationality": "Français",
+    "country": "France",
+    "timezone": "Europe/Paris",
+    "qra": "JN25KT"
+  },
+  "setupComplete": true,
+  "radeMessage": "",
+  "rig": {
+    "mode": "external",
+    "model": 3073,
+    "port": "/dev/ttyUSB0",
+    "baud": 115200,
+    "civAddr": 148,
+    "pollMs": 500,
+    "host": "127.0.0.1",
+    "tcpPort": 4599,
+    "autoReconnect": true,
+    "spectrum": false,
+    "multicastAddr": "239.255.73.73",
+    "multicastPort": 4534
+  },
+  "scope": {
+    "span": 50000,
+    "speed": "fast",
+    "avg": 2,
+    "ref": -10,
+    "palette": "classic",
+    "hold": false,
+    "peak": true
+  },
+  "filters": {
+    "USB": [
+      2400,
+      1800,
+      600
+    ],
+    "LSB": [
+      2400,
+      1800,
+      600
+    ],
+    "CW": [
+      500,
+      250,
+      50
+    ],
+    "CWR": [
+      500,
+      250,
+      50
+    ],
+    "RTTY": [
+      500,
+      250,
+      50
+    ],
+    "RTTYR": [
+      500,
+      250,
+      50
+    ],
+    "AM": [
+      6000,
+      3000,
+      1500
+    ],
+    "AM-D": [
+      6000,
+      3000,
+      1500
+    ],
+    "FM": [
+      12000,
+      8000,
+      4000
+    ],
+    "FM-D": [
+      12000,
+      8000,
+      4000
+    ],
+    "PKTUSB": [
+      2400,
+      1800,
+      600
+    ],
+    "PKTLSB": [
+      2400,
+      1800,
+      600
+    ]
+  },
+  "ui": {
+    "pttOnSpace": true,
+    "showCatLog": true,
+    "bootMinimumMs": 900,
+    "scanStep": 1000,
+    "autoModeProfiles": true
+  },
+  "audio": {
+    "inputLabel": "",
+    "outputLabel": "",
+    "micLabel": "",
+    "txLabel": ""
+  },
+  "memories": [
+    {
+      "name": "20m FT8",
+      "freq": 14074000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "data",
+      "tuner": true
+    },
+    {
+      "name": "20m SSB",
+      "freq": 14200000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "voice",
+      "tuner": true
+    },
+    {
+      "name": "40m LSB",
+      "freq": 7100000,
+      "mode": "LSB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "voice",
+      "tuner": true
+    },
+    {
+      "name": "20m CW",
+      "freq": 14030000,
+      "mode": "CW",
+      "filter": 2,
+      "width": 500,
+      "tone": "cw",
+      "tuner": true
+    },
+    {
+      "name": "6m FT8",
+      "freq": 50313000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "data",
+      "tuner": true
+    },
+    {
+      "name": "80m LSB",
+      "freq": 3700000,
+      "mode": "LSB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "voice",
+      "tuner": true
+    },
+    {
+      "name": "30m FT8",
+      "freq": 10136000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "data",
+      "tuner": true
+    },
+    {
+      "name": "15m FT8",
+      "freq": 21074000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "data",
+      "tuner": true
+    },
+    {
+      "name": "10m FM",
+      "freq": 29600000,
+      "mode": "FM",
+      "filter": 1,
+      "width": 12000,
+      "tone": "fm",
+      "tuner": true
+    },
+    {
+      "name": "17m SSB",
+      "freq": 18145000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "voice",
+      "tuner": true
+    },
+    {
+      "name": "160m LSB",
+      "freq": 1840000,
+      "mode": "LSB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "voice",
+      "tuner": true
+    },
+    {
+      "name": "60m USB",
+      "freq": 5357000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "voice",
+      "tuner": true
+    },
+    {
+      "name": "12m FT8",
+      "freq": 24915000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "data",
+      "tuner": true
+    },
+    {
+      "name": "10m SSB",
+      "freq": 28500000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "voice",
+      "tuner": true
+    },
+    {
+      "name": "6m SSB",
+      "freq": 50150000,
+      "mode": "USB",
+      "filter": 1,
+      "width": 2400,
+      "tone": "voice",
+      "tuner": true
+    },
+    {
+      "name": "4m FM",
+      "freq": 70200000,
+      "mode": "FM",
+      "filter": 1,
+      "width": 12000,
+      "tone": "fm",
+      "tuner": true
+    }
+  ],
+  "memoryTunerMigrated": true
+}

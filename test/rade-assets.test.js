@@ -1,0 +1,130 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+
+test('RADE : assets et wrapper présents', () => {
+  for (const p of ['public/rade.wasm', 'public/rade.mjs', 'public/rade-modem.js']) {
+    assert.ok(fs.existsSync(path.join(root, p)), p);
+  }
+  assert.match(read('public/rade-modem.js'), /class RadeModem/);
+  assert.match(read('public/rade-modem.js'), /processRx/);
+  assert.match(read('public/rade-modem.js'), /processTx/);
+});
+
+test('RADE : fenêtre, bouton de mode et intégration audio déclarés', () => {
+  const html = read('public/index.html');
+  const app = read('public/app.js');
+  assert.match(html, /id="radeOverlay"/);
+  assert.match(html, /data-mode-select="RADE"/);
+  assert.match(html, /id="radePtt"/);
+  assert.match(html, /id="radeBand"/);
+  assert.match(html, /id="radeFreqList"/);
+  assert.match(html, /id="radeMonitor"/);
+  assert.match(html, /id="radeCustomFreq"/);
+  assert.match(html, /id="radeMessage"/);
+  assert.match(html, /id="radeWaterfall"/);
+  assert.match(html, /id="radeHelp"/);
+  assert.match(html, /id="radeHelpOverlay"/);
+  assert.equal((html.match(/data-mode-help=/g) || []).length, 5);
+  assert.match(html, /id="modeHelpOverlay"/);
+  assert.equal((html.match(/class="cw-smeter"/g) || []).length, 5);
+  assert.match(html, /id="radeCq"/);
+  assert.match(html, /id="radeCqFile"/);
+  assert.match(html, /id="radeCqState"/);
+  assert.match(html, /id="cqLoaded"/);
+  assert.match(app, /indexedDB\.open/);
+  assert.ok(!/id="radeStop"/.test(html), 'le bouton STOP RADE doit avoir disparu');
+  assert.ok(html.indexOf('id="radeEnable"') < html.indexOf('id="radeCq"') && html.indexOf('id="radeCq"') < html.indexOf('id="radePtt"'), 'ordre des boutons RADE');
+  assert.match(html, /FROM MIC/);
+  assert.match(html, /WATERFALL/);
+  assert.match(html, /id="radeMessageClear"/);
+  assert.match(html, /id="radeMic"/);
+  assert.match(html, /id="radeMicValue"/);
+  assert.match(html, /id="radeBarMic"/);
+  assert.match(html, /id="radeOut"/);
+  assert.match(html, /id="radeOutValue"/);
+  assert.match(html, /id="radeBarOut"/);
+  assert.match(app, /reporter\/message/);
+  assert.match(app, /api\/rade\/message/);
+  assert.match(app, /syncRadeMessage/);
+  assert.match(app, /RADE_MESSAGE_KEY/);
+  assert.match(app, /bindRadeGains/);
+  assert.match(app, /renderRadeGains/);
+  assert.match(app, /setRadeMessage/);
+  // Le bargraphe de sortie doit voir la voix RADE et suivre le volume.
+  assert.match(app, /rade\.rxGain\.connect\(rx\.outputAnalyser\)/);
+  assert.match(app, /state\.rade\.rxGain[\s\S]{0,160}setTargetAtTime/);
+  assert.match(html, /id="radeGo"/);
+  assert.match(app, /parseRadeFrequency/);
+  assert.match(app, /applyRadeCustomFrequency/);
+  assert.match(app, /setRadeMonitor/);
+  assert.match(app, /ÉCOUTE ANALOGIQUE/);
+  assert.match(html, /RADEv1/);
+  assert.match(html, /id="reporterOverlay"/);
+  assert.match(html, /id="reporterContinent"/);
+  assert.match(app, /gotoReporterStation/);
+  assert.match(app, /PKTUSB/);
+  assert.match(app, /PKTLSB/);
+  assert.match(app, /reporter-target/);
+  assert.match(app, /RADE_BANDS/);
+  assert.match(app, /RADE_QSY_OFFSETS/);
+  assert.match(app, /tuneRadeFrequency/);
+  assert.match(app, /RadeModem/);
+  assert.match(app, /feedRadeRx/);
+  assert.match(app, /setupRadeAudio/);
+  assert.match(app, /generateEooAudio/);
+});
+
+test('RADE : spectromètres micro et bande reçue étalonnés', () => {
+  const html = read('public/index.html');
+  const app = read('public/app.js');
+  for (const id of ['radeMicSpectrum', 'radeRxSpectrum', 'radeMicSpecLevel',
+                    'radeRxSpecLevel', 'radeMicSpecVerdict', 'radeRxSpecVerdict']) {
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  }
+  // Le module d'étalonnage doit être chargé avant app.js.
+  const script = html.indexOf('src="rade-spectrum.js"');
+  const main = html.indexOf('src="app.js');
+  assert.ok(script > 0 && script < main, 'rade-spectrum.js avant app.js');
+  assert.match(app, /RADE_SPECTRUM_LAYOUT/);
+  assert.match(app, /ensureRadeSpectra/);
+  assert.match(app, /drawRadeSpectra/);
+  assert.match(app, /releaseRadeSpectra/);
+  assert.match(app, /rade\.spectra/);
+  assert.match(app, /estimateBandSnr/);
+  assert.match(app, /classifyMic/);
+  assert.match(app, /classifyRx/);
+});
+
+test('RADE V2 : assets, bouton principal, mode Reporter et aide comparative', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
+  const modem = fs.readFileSync(path.join(root, 'public/rade-modem.js'), 'utf8');
+  const reporter = fs.readFileSync(path.join(root, 'lib/freedv-reporter.js'), 'utf8');
+  const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+  assert.equal(fs.existsSync(path.join(root, 'public/rade-v2.mjs')), true);
+  assert.equal(fs.existsSync(path.join(root, 'public/rade-v2.wasm')), true);
+  assert.match(html, /data-mode-select="RADE2"/);
+  assert.match(html, /id="radeHelpBody"/);
+  assert.match(html, /RADE V2/);
+  assert.match(app, /RadeModem\.createV2/);
+  assert.match(app, /mode: state\.rade\.version === 'v2' \? 'RADEV2' : 'RADEV1'/);
+  assert.match(reporter, /this\.mode/);
+  assert.match(modem, /_version === 'v2'/);
+  assert.match(html, /id="radeSwitch"/);
+  assert.match(app, /reporterContinentStorageKey/);
+  assert.match(app, /switchRadeVersion/);
+  assert.match(server, /by \$\{callsign\}/);
+  assert.match(html, /id="radeRxOnly"/);
+  assert.match(app, /setRadeRxOnly/);
+  assert.match(server, /reporter\/rxonly/);
+  assert.match(reporter, /rx_only: this\.rxOnly/);
+});
