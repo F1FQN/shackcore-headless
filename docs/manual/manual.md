@@ -1,6 +1,6 @@
 # À propos de ce manuel
 
-Ce manuel décrit **ShackCore 1.0.34**, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux ; la configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.
+Ce manuel décrit **ShackCore 1.0.35**, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux ; la configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.
 
 **Conception : Patrick F1FQN**  
 **Assistance IA : DeepSeek Flash**  
@@ -52,6 +52,7 @@ ShackCore n’ouvre **aucune fenêtre d’application**. Le terminal sert unique
 - contrôle local, contrôle déporté sur le réseau local et contrôle distant via Internet ;
 - accès protégé par mot de passe et profil SWL en réception seule ;
 - interface et documentation en cinq langues ;
+- vérification de version au lancement, consentement réversible et statistiques de station chiffrées ;
 - serveur Linux en AppImage unique et clients navigateur multi-plateformes ;
 
 - VFO A/B, fréquence à 10 Hz, pas par défaut **100 Hz** ;
@@ -104,7 +105,7 @@ Le CAT et le PTT passent par le serveur. L’audio est capturé et restitué par
 ## 2.1 Prérequis
 
 - Linux x86_64 ;
-- Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.34 ;
+- Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.35 ;
 - `ffmpeg` pour l’enregistreur MP3 ;
 - câble USB de bonne qualité, blindé de préférence, avec ferrites clipsables possibles à chaque extrémité ;
 - PulseAudio ou PipeWire avec `parec` et `pacat` pour le pont audio ;
@@ -131,18 +132,18 @@ arecord -l
 ## 2.2 Installation
 
 ```bash
-unzip ShackCore_Headless_1.0.34.zip
-cd ShackCore_Headless_1.0.34
-chmod +x ShackCore_Headless_1.0.34 ShackCore_Headless_1.0.34.AppImage
-./ShackCore_Headless_1.0.34
+unzip ShackCore_Headless_1.0.35.zip
+cd ShackCore_Headless_1.0.35
+chmod +x ShackCore_Headless_1.0.35 ShackCore_Headless_1.0.35.AppImage
+./ShackCore_Headless_1.0.35
 ```
 
-Le lanceur `ShackCore_Headless_1.0.34` force le fonctionnement sans FUSE. Il démarre sur toutes les distributions Linux x86_64, même si `libfuse2` n’est pas installé. L’AppImage reste disponible pour un lancement direct sur les systèmes équipés de FUSE.
+Le lanceur `ShackCore_Headless_1.0.35` force le fonctionnement sans FUSE. Il démarre sur toutes les distributions Linux x86_64, même si `libfuse2` n’est pas installé. L’AppImage reste disponible pour un lancement direct sur les systèmes équipés de FUSE.
 
 Lancement direct de secours :
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.34.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.35.AppImage
 ```
 
 Le runtime Node.js est inclus : Node n’est pas requis sur le système.
@@ -601,7 +602,7 @@ Le mode radio suit FreeDV : LSB sous 10 MHz, USB au-dessus, **60 m en USB**.
 Quand le modem est actif, la station s’enregistre avec :
 
 ```text
-ShackCore 1.0.34 by <indicatif>
+ShackCore 1.0.35 by <indicatif>
 ```
 
 # 8. Fréquences d'appel {#frequences}
@@ -709,6 +710,7 @@ Les raccourcis sont ignorés dans les champs de saisie.
 ├── server.log
 ├── auth-state.json
 ├── connections.log
+├── privacy-state.json
 └── tls/
     ├── shackcore-cert.pem
     ├── shackcore-key.pem
@@ -737,7 +739,7 @@ Aucun fichier personnel n’est inclus dans l’AppImage.
 ## 10.3 Arrêt
 
 ```bash
-./ShackCore_Headless_1.0.34.AppImage --stop
+./ShackCore_Headless_1.0.35.AppImage --stop
 ```
 
 ## 10.4 Mise à jour
@@ -747,6 +749,8 @@ Remplacer l’AppImage et relancer. Le lanceur :
 - libère les anciens ports HTTPS 7343, 7373 et 7443 ;
 - détecte un ancien serveur sans HTTPS et le redémarre ;
 - réinstalle le runtime si son empreinte a changé.
+
+Au lancement, ShackCore vérifie la version publiée sur https://shackcore.eu. Une version plus récente déclenche une fenêtre proposant d’ouvrir la page de téléchargement, sans téléchargement automatique.
 
 # 11. Dépannage {#depannage}
 
@@ -883,7 +887,15 @@ Les ouvertures de session, refus, déconnexions, expulsions, blocages et opérat
 - les paquets ne contiennent aucun profil personnel ;
 - le certificat auto-signé chiffre la liaison mais ne remplace pas le mot de passe distant ;
 - les échanges sont protégés contre les requêtes cross-origin ; les tentatives de mot de passe sont limitées ;
-- les données restent locales : aucun service cloud n’est utilisé pour l’authentification ou le journal.
+- l’authentification, les journaux de connexion et la configuration restent locaux ; les seules données envoyées à un service distant sont celles explicitement activées dans les réglages de statistiques.
+
+## 12.8 Mises à jour, statistiques et confidentialité
+
+- Au lancement, ShackCore compare sa version à celle publiée sur https://shackcore.eu. Une version plus récente déclenche une fenêtre, dans la langue de l’interface, proposant d’ouvrir la page de téléchargement ; aucun téléchargement automatique n’est effectué. La vérification peut être désactivée dans **MENU → SÉCURITÉ**.
+- Le partage des statistiques de version et des informations de station est désactivé par défaut. Le premier lancement propose un choix explicite, réversible à tout moment dans **MENU → SÉCURITÉ**.
+- Si le partage de station est activé, l’indicatif, le prénom, le QRA et le modèle du poste sont chiffrés dans ShackCore avant l’envoi. Le serveur ne conserve que le texte chiffré ; la clé privée de déchiffrement reste dans le navigateur de l’administrateur.
+- La présence n’est signalée que lorsque le serveur, la liaison CAT, l’audio et l’accès HTTPS sont opérationnels. La désactivation du partage entraîne l’arrêt des envois et la suppression des données concernées. Le bouton **Supprimer mes données** efface les informations de station.
+- Politique de confidentialité : https://shackcore.eu/fr/confidentialite
 
 # 13. Crédits et licences {#credits}
 
@@ -921,4 +933,4 @@ ShackCore est distribué sous **AGPL-3.0-only**. Le code source correspondant es
 
 ---
 
-*Fin du manuel — ShackCore 1.0.34*
+*Fin du manuel — ShackCore 1.0.35*

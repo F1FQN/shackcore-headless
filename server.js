@@ -12,9 +12,11 @@ const { execFile, execFileSync, spawn } = require('child_process');
 
 const {
   ROOT, CONFIG_FILE, loadConfig, saveConfig, publicConfig, deepMerge,
-  DEFAULT_MEMORIES, MEMORY_SLOTS, normalizeAudioLabels,
+  DEFAULT_MEMORIES, MEMORY_SLOTS, normalizeAudioLabels, normalizePrivacy,
 } = require('./lib/config');
 const { RigManager } = require('./lib/rig-manager');
+const { fetchManifest } = require('./lib/update-check');
+const { StationReporter } = require('./lib/station-report');
 const { BAND_PLAN, TUNE_STEPS } = require('./lib/radio');
 const { unmuteOutput } = require('./lib/system-audio');
 const { FreeDvReporter } = require('./lib/freedv-reporter');
@@ -42,6 +44,8 @@ const VERSION = process.env.SHACKCORE_VERSION || require('./package.json').versi
 const IS_WINDOWS = process.platform === 'win32';
 const SUPPORTED_MODEL_IDS = new Set([3056, 3061, 3062, 3063, 3067, 3070, 3073, 3075, 3078, 3081, 3085, 3094]);
 const APP_NAME = 'ShackCore';
+const SITE_URL = process.env.SHACKCORE_SITE_URL || 'https://shackcore.eu';
+const LAUNCH_ID = crypto.randomUUID();
 const PTT_MAX_MS = 3 * 60 * 1000;
 const PTT_ORPHAN_MS = 12 * 1000;
 const SSTV_DIR = process.env.SHACKCORE_SSTV_DIR || (IS_WINDOWS
@@ -129,6 +133,36 @@ let cwNoClientSince = 0;
 let envCache = null;
 let stateJsonCache = null;
 let stateJsonAt = 0;
+let updateState = {
+  pending: true,
+  available: false,
+  currentVersion: VERSION,
+  latestVersion: null,
+  downloadPages: {},
+  checkedAt: 0,
+  error: '',
+};
+
+let onPrivacyApplied = null;
+
+async function runUpdateCheck() {
+  if (config.privacy?.updateCheck === false) {
+    updateState = { pending: false, available: false, currentVersion: VERSION, latestVersion: null, downloadPages: {}, checkedAt: Date.now(), error: 'disabled' };
+    return updateState;
+  }
+  const result = await fetchManifest(SITE_URL, VERSION);
+  updateState = {
+    pending: false,
+    available: result.ok === true && result.available === true,
+    currentVersion: VERSION,
+    latestVersion: result.latestVersion || null,
+    downloadPages: result.downloadPages || {},
+    checkedAt: result.checkedAt || Date.now(),
+    error: result.ok ? '' : String(result.error || 'check_failed'),
+  };
+  if (updateState.available) console.log(`[mise à jour] ShackCore ${updateState.latestVersion} disponible (version installée : ${VERSION}).`);
+  return updateState;
+}
 
 // ------------------------------------------------------------- accès / rôles
 const AUTH_STATE_FILE = process.env.SHACKCORE_AUTH_STATE
@@ -818,6 +852,9 @@ async function getEnv(force = false) {
 function sanitizeConfig(raw = {}) {
   const out = {};
   if (raw.language !== undefined) out.language = ['fr','en','es','it','pt'].includes(raw.language) ? raw.language : 'fr';
+  if (raw.privacy && typeof raw.privacy === 'object') {
+    out.privacy = normalizePrivacy(raw.privacy);
+  }
   if (raw.station && typeof raw.station === 'object') {
     out.station = {
       callsign: String(raw.station.callsign || '').slice(0, 20),
@@ -1349,6 +1386,41 @@ const GUEST_COMMAND_ACTIONS = new Set([
 // ------------------------------------------------------------------- routes
 async function handleApi(req, res, url) {
   const p = url.pathname;
+  if (req.method === 'GET' && p === '/api/update') {
+    return json(res, 200, { ...updateState, launchId: LAUNCH_ID });
+  }
+  if (req.method === 'POST' && p === '/api/privacy') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    let body;
+    try { body = await readBody(req, 32 * 1024); } catch (err) {
+      return json(res, err.code === 'BODY_TOO_LARGE' ? 413 : 400, { ok: false, error: 'invalid_body' });
+    }
+    const current = normalizePrivacy(config.privacy);
+    const next = { ...current };
+    const now = Math.floor(Date.now() / 1000);
+    for (const key of ['updateCheck', 'shareVersion', 'shareStation']) {
+      if (typeof body[key] === 'boolean') next[key] = body[key];
+    }
+    if (body.deleteData === true) {
+      next.shareVersion = false;
+      next.shareStation = false;
+      next.versionConsentAt = 0;
+      next.stationConsentAt = 0;
+    }
+    if (body.promptSeen === true) next.promptSeenVersion = next.policyVersion;
+    if (next.shareVersion && !current.shareVersion) next.versionConsentAt = now;
+    if (!next.shareVersion) next.versionConsentAt = 0;
+    if (next.shareStation && !current.shareStation) next.stationConsentAt = now;
+    if (!next.shareStation) next.stationConsentAt = 0;
+    const checkChanged = next.updateCheck !== current.updateCheck;
+    const result = await applyConfig({ privacy: next });
+    if (checkChanged) {
+      if (next.updateCheck) runUpdateCheck().catch(() => {});
+      else updateState = { pending: false, available: false, currentVersion: VERSION, latestVersion: null, downloadPages: {}, checkedAt: Date.now(), error: 'disabled' };
+    }
+    if (typeof onPrivacyApplied === 'function') onPrivacyApplied({ current, next, deleteData: body.deleteData === true });
+    return json(res, 200, { ok: true, privacy: result.config?.privacy || normalizePrivacy(config.privacy) });
+  }
   if (req.method === 'GET' && p === '/api/state') {
     return json(res, 200, manager.getState());
   }
@@ -1820,6 +1892,7 @@ function serveStatic(req, res, url) {
 }
 
 let httpsReady = false;
+let serverReady = false;
 
 async function requestHandler(req, res) {
   const protocol = req.socket.encrypted ? 'https' : 'http';
@@ -1907,6 +1980,7 @@ if (HTTPS_PORT && TLS_CERT && TLS_KEY) {
 
 const audioBridge = IS_WINDOWS ? {
   audioStatus: () => ({ active: false, input: '', output: '', inputError: 'Audio serveur distant non disponible sur cette plateforme.' }),
+  readiness: async () => ({ ready: false, error: 'audio_bridge_unsupported' }),
   ensureCodecProfile: async () => ({ changed: false }),
   handleUpgrade: (_req, socket) => { try { socket.destroy(); } catch (_) {} },
   close: () => {},
@@ -1916,6 +1990,31 @@ const audioBridge = IS_WINDOWS ? {
 audioBridge.ensureCodecProfile().then((result) => {
   if (result?.changed) console.log(`[audio] profil codec USB corrigé : ${result.profile}`);
 }).catch((err) => console.warn('[audio] profil codec USB :', err.message));
+
+async function chainReadiness() {
+  if (!serverReady || !httpsReady) return false;
+  const status = manager.getStatus();
+  if (!status.ready || !status.rig || !status.rig.connected) return false;
+  try {
+    const audio = await audioBridge.readiness();
+    return !!(audio && audio.ready);
+  } catch (_) {
+    return false;
+  }
+}
+
+const stationReporter = new StationReporter({
+  siteUrl: SITE_URL,
+  version: VERSION,
+  configFile: CONFIG_FILE,
+  getConfig: () => config,
+  getReadiness: chainReadiness,
+  log: (line) => console.log(line),
+});
+
+onPrivacyApplied = (change) => {
+  stationReporter.onPrivacyChanged(change).catch(() => {});
+};
 const cwServerRx = new CwServerRx({
   audioBridge,
   log: (line) => console.log(line),
@@ -2006,6 +2105,7 @@ setInterval(async () => {
 
 // ------------------------------------------------------------------- démarrage
 server.listen(PORT, HOST, async () => {
+  serverReady = true;
   const url = `http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST}:${PORT}`;
   const networkUrl = HOST === '0.0.0.0' ? `0.0.0.0:${PORT} (toutes les interfaces)` : `${HOST}:${PORT}`;
   console.log('');
@@ -2028,6 +2128,10 @@ server.listen(PORT, HOST, async () => {
     console.error('[CAT] démarrage impossible :', err.message);
     broadcast('status', { connected: false, error: err.message });
   });
+  runUpdateCheck().catch((err) => {
+    updateState = { ...updateState, pending: false, available: false, checkedAt: Date.now(), error: err.message };
+  });
+  stationReporter.start().catch(() => {});
 });
 
 if (httpsServer) {
@@ -2045,8 +2149,9 @@ async function shutdown(signal) {
   console.log(`\n[${signal}] arrêt…`);
   try {
     if (manager.pttActive) await manager.setPtt(false);
-  audioBridge.close();
   } catch (_) {}
+  try { stationReporter.stop(); } catch (_) {}
+  try { audioBridge.close(); } catch (_) {}
   try { await diffusion.stop(); } catch (_) {}
   try { await mercury.stop(); } catch (_) {}
   await manager.stop();

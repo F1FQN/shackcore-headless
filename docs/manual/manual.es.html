@@ -2,11 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>ShackCore — Manual de usuario 1.0.34</title>
+<title>ShackCore — Manual de usuario 1.0.35</title>
 <meta name="author" content="F1FQN">
-<meta name="description" content="ShackCore 1.0.34 complete manual">
+<meta name="description" content="ShackCore 1.0.35 complete manual">
 <link rel="stylesheet" href="manual.css">
-<style>@page { @bottom-left { content: "ShackCore 1.0.34 — Version LINUX — Manual de usuario"; } }</style>
+<style>@page { @bottom-left { content: "ShackCore 1.0.35 — Version LINUX — Manual de usuario"; } }</style>
 </head>
 <body>
 <div class="cover">
@@ -18,11 +18,11 @@
   <h1>Pilotar la estación<br>con ShackCore</h1>
   <p class="lead">Instalación, configuración por terminal, enlace CAT/USB, HTTPS y audio seguro, interfaz web, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, frecuencias de llamada y resolución de problemas.</p>
   <div class="warning"><b>Transmisión real.</b> ShackCore controla un transmisor. Verifique la antena, la frecuencia, la potencia y la presencia de un operador antes de transmitir.</div>
-  <div class="edition"><span><b>Version LINUX</b></span><span>Versión <b>1.0.34</b></span><span>Edición <b>diciembre de 2026</b></span><span><b>F1FQN</b></span></div>
+  <div class="edition"><span><b>Version LINUX</b></span><span>Versión <b>1.0.35</b></span><span>Edición <b>diciembre de 2026</b></span><span><b>F1FQN</b></span></div>
 </div>
 <main class="manual">
 <h1 id="acerca-de-este-manual">Acerca de este manual</h1>
-<p>Este manual describe <strong>ShackCore 1.0.34</strong>, software de control remoto para transceptores compatibles con el protocolo CAT / CI-V de ICOM. El servidor funciona en Linux; la configuración inicial se realiza en la terminal y el uso en un navegador.</p>
+<p>Este manual describe <strong>ShackCore 1.0.35</strong>, software de control remoto para transceptores compatibles con el protocolo CAT / CI-V de ICOM. El servidor funciona en Linux; la configuración inicial se realiza en la terminal y el uso en un navegador.</p>
 <p><strong>Diseño: Patrick F1FQN</strong><br />
 <strong>Asistencia IA: DeepSeek Flash</strong><br />
 <strong>Errores y sugerencias: radio.f1fqn@gmail.com</strong><br />
@@ -66,6 +66,7 @@
 <li>control local, control remoto en la red local y control a distancia por Internet;</li>
 <li>acceso protegido con contraseña y perfil SWL de solo recepción;</li>
 <li>interfaz y documentación en cinco idiomas;</li>
+<li>comprobación de versión al inicio, consentimiento revocable y estadísticas de estación cifradas;</li>
 <li>
 <p>servidor Linux como AppImage único y clientes de navegador multiplataforma;</p>
 </li>
@@ -142,7 +143,7 @@
 <h1 id="installation">2. Instalación</h1>
 <h2 id="21-requisitos-previos">2.1 Requisitos previos</h2>
 <p>-Linux x86_64;
-- Hamlib 5 con soporte multicast, incluido en la AppImage 1.0.34;
+- Hamlib 5 con soporte multicast, incluido en la AppImage 1.0.35;
 - <code>ffmpeg</code> para grabadora MP3;
 - cable USB de buena calidad, preferiblemente blindado, con ferritas de clip posibles en cada extremo;
 - PulseAudio o PipeWire con <code>parec</code> y <code>pacat</code> para el puente de audio;
@@ -160,14 +161,14 @@ ls -l /dev/ttyUSB* /dev/ttyACM* 2&gt;/dev/null
 arecord -l
 </code></pre>
 <h2 id="22-instalacion">2.2 Instalación</h2>
-<pre><code class="language-bash">unzip ShackCore_Headless_1.0.34.zip
-cd ShackCore_Headless_1.0.34
-chmod +x ShackCore_Headless_1.0.34 ShackCore_Headless_1.0.34.AppImage
-./ShackCore_Headless_1.0.34
+<pre><code class="language-bash">unzip ShackCore_Headless_1.0.35.zip
+cd ShackCore_Headless_1.0.35
+chmod +x ShackCore_Headless_1.0.35 ShackCore_Headless_1.0.35.AppImage
+./ShackCore_Headless_1.0.35
 </code></pre>
-<p>El lanzador <code>ShackCore_Headless_1.0.34</code> fuerza la operación sin FUSE. Arranca en todas las distribuciones de Linux x86_64, incluso si <code>libfuse2</code> no está instalado. AppImage sigue estando disponible para su lanzamiento directo en sistemas equipados con FUSE.</p>
+<p>El lanzador <code>ShackCore_Headless_1.0.35</code> fuerza la operación sin FUSE. Arranca en todas las distribuciones de Linux x86_64, incluso si <code>libfuse2</code> no está instalado. AppImage sigue estando disponible para su lanzamiento directo en sistemas equipados con FUSE.</p>
 <p>Lanzamiento directo de emergencia:</p>
-<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.34.AppImage
+<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.35.AppImage
 </code></pre>
 <p>El tiempo de ejecución de Node.js está incluido: Node no es necesario en el sistema.</p>
 <p>Al hacer doble clic en AppImage se abre automáticamente una ventana de terminal.
@@ -606,7 +607,7 @@ versión Mercury compatible.</p>
 <li>haga clic en un código para volver a RADE y ajustar la frecuencia.</li>
 </ul>
 <p>Cuando el módem está activo, la estación se registra con:</p>
-<pre><code class="language-text">ShackCore 1.0.34 by &lt;indicatif&gt;
+<pre><code class="language-text">ShackCore 1.0.35 by &lt;indicatif&gt;
 </code></pre>
 <h1 id="frequences">8. Frecuencias de llamadas</h1>
 <h2 id="81-freedv-rade">8.1 FreeDV / RADE</h2>
@@ -909,6 +910,7 @@ versión Mercury compatible.</p>
 ├── server.log
 ├── auth-state.json
 ├── connections.log
+├── privacy-state.json
 └── tls/
     ├── shackcore-cert.pem
     ├── shackcore-key.pem
@@ -932,7 +934,7 @@ versión Mercury compatible.</p>
 </ul>
 <p>No se incluyen archivos personales en AppImage.</p>
 <h2 id="103-apagar">10.3 Apagar</h2>
-<pre><code class="language-bash">./ShackCore_Headless_1.0.34.AppImage --stop
+<pre><code class="language-bash">./ShackCore_Headless_1.0.35.AppImage --stop
 </code></pre>
 <h2 id="actualizacion-104">Actualización 10.4</h2>
 <p>Reemplace AppImage y reinicie. El lanzador:</p>
@@ -941,6 +943,7 @@ versión Mercury compatible.</p>
 <li>detecta un servidor antiguo sin HTTPS y lo reinicia;</li>
 <li>reinstala el tiempo de ejecución si su huella digital ha cambiado.</li>
 </ul>
+<p>Al iniciar, ShackCore comprueba la versión publicada en https://shackcore.eu. Una versión más reciente abre una ventana que propone abrir la página de descargas, sin descarga automática.</p>
 <h1 id="depannage">11. Solución de problemas</h1>
 <h2 id="111-sin-acceso-https">11.1 Sin acceso HTTPS</h2>
 <pre><code class="language-bash">ss -ltnp | grep -E ':7300|:7343|:7373|:7388|:7443'
@@ -1061,7 +1064,15 @@ tail -50 ~/.config/shackcore-headless/server.log
 <li>los paquetes no contienen ningún perfil personal;</li>
 <li>el certificado autofirmado cifra el enlace, pero no sustituye la contraseña remota;</li>
 <li>las solicitudes se protegen contra llamadas cross-origin; los intentos de contraseña están limitados;</li>
-<li>los datos permanecen locales: no se usa ningún servicio en la nube para la autenticación o el registro.</li>
+<li>la autenticación, los registros de conexión y la configuración permanecen locales; los únicos datos enviados a un servicio remoto son los activados explícitamente en los ajustes de estadísticas.</li>
+</ul>
+<h2 id="128-actualizaciones-estadisticas-y-privacidad">12.8 Actualizaciones, estadísticas y privacidad</h2>
+<ul>
+<li>Al iniciar, ShackCore compara su versión con la publicada en https://shackcore.eu. Una versión más reciente abre una ventana, en el idioma de la interfaz, que propone abrir la página de descargas; no se realiza ninguna descarga automática. La comprobación se puede desactivar en <strong>MENÚ → SEGURIDAD</strong>.</li>
+<li>El uso compartido de las estadísticas de versión y de la información de la estación está desactivado por defecto. El primer inicio ofrece una elección explícita, reversible en cualquier momento en <strong>MENÚ → SEGURIDAD</strong>.</li>
+<li>Si se activa el uso compartido de la estación, el indicativo, el nombre, el QRA y el modelo se cifran en ShackCore antes del envío. El servidor solo conserva el texto cifrado; la clave privada de descifrado permanece en el navegador del administrador.</li>
+<li>La presencia solo se comunica cuando el servidor, el enlace CAT, el audio y el acceso HTTPS están operativos. Al desactivar el uso compartido se detienen los envíos y se suprimen los datos correspondientes. El botón <strong>Eliminar mis datos</strong> borra la información de la estación.</li>
+<li>Política de privacidad: https://shackcore.eu/es/privacidad</li>
 </ul>
 <h1 id="credits">13. Créditos y Licencias</h1>
 <h2 id="131-diseno">13.1 Diseño</h2>
@@ -1159,7 +1170,7 @@ Errores y sugerencias: <strong>radio.f1fqn@gmail.com</strong></p>
 <h2 id="133-licencia-de-proyecto">13.3 Licencia de proyecto</h2>
 <p>ShackCore se distribuye bajo <strong>AGPL-3.0-only</strong>. El código fuente correspondiente se proporciona con cada paquete.</p>
 <hr />
-<p><em>Fin del manual — ShackCore 1.0.34</em></p>
+<p><em>Fin del manual — ShackCore 1.0.35</em></p>
 </main>
 </body>
 </html>

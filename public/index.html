@@ -841,7 +841,7 @@
 
         <section class="tab-panel" data-panel="security" id="securityPanel">
           <div class="panel-title"><h3 id="secTitle">Sécurité et accès distant</h3><p id="secLead"></p></div>
-          <div class="sec-switch-row">
+          <div class="sec-switch-row sec-local-only">
             <div class="sec-switch-copy"><b id="secSwlLabel">Profil SWL</b><p id="secSwlHelp"></p></div>
             <div class="sec-switch-side">
               <label class="sec-switch" title="Activer ou désactiver le profil SWL">
@@ -851,8 +851,8 @@
               <span class="sec-switch-state" id="secSwlState">—</span>
             </div>
           </div>
-          <div class="sec-status-row"><span id="secPwdLabel">Mot de passe distant</span><b id="secPwdState">—</b></div>
-          <div class="sec-card">
+          <div class="sec-status-row sec-local-only"><span id="secPwdLabel">Mot de passe distant</span><b id="secPwdState">—</b></div>
+          <div class="sec-card sec-local-only">
             <label class="field" id="secCurrentRow">Mot de passe actuel<input id="secCurrent" type="password" autocomplete="current-password" spellcheck="false"></label>
             <label class="field">Nouveau mot de passe<input id="secNew" type="password" autocomplete="new-password" spellcheck="false"></label>
             <label class="field">Confirmer le mot de passe<input id="secConfirm" type="password" autocomplete="new-password" spellcheck="false"></label>
@@ -863,8 +863,49 @@
             </div>
             <div class="sec-message" id="secMessage" hidden></div>
           </div>
-          <div class="sec-log-head"><h4 id="secLogTitle">Journal des connexions (30 jours)</h4><button class="btn small" id="secLogRefresh" type="button">Actualiser</button></div>
-          <div class="sec-log-wrap"><table class="reporter-table sec-log-table"><thead id="secLogHead"></thead><tbody id="secLogBody"></tbody></table></div>
+          <div class="sec-privacy">
+            <div class="sec-privacy-head">
+              <h4 id="secPrivacyTitle">Confidentialité et partage</h4>
+              <p id="secPrivacyLead"></p>
+            </div>
+            <div class="sec-switch-row">
+              <div class="sec-switch-copy"><b id="secPrivacyUpdateLabel">Vérifier les mises à jour</b><p id="secPrivacyUpdateHelp"></p></div>
+              <div class="sec-switch-side">
+                <label class="sec-switch" title="Activer ou désactiver la vérification des mises à jour">
+                  <input type="checkbox" id="secPrivacyUpdateToggle" role="switch" aria-label="Vérifier les mises à jour">
+                  <span class="sec-switch-track"><span class="sec-switch-thumb"></span></span>
+                </label>
+                <span class="sec-switch-state" id="secPrivacyUpdateState">—</span>
+              </div>
+            </div>
+            <div class="sec-switch-row">
+              <div class="sec-switch-copy"><b id="secPrivacyVersionLabel">Partager les statistiques de version</b><p id="secPrivacyVersionHelp"></p></div>
+              <div class="sec-switch-side">
+                <label class="sec-switch" title="Activer ou désactiver le partage des statistiques de version">
+                  <input type="checkbox" id="secPrivacyVersionToggle" role="switch" aria-label="Partager les statistiques de version">
+                  <span class="sec-switch-track"><span class="sec-switch-thumb"></span></span>
+                </label>
+                <span class="sec-switch-state" id="secPrivacyVersionState">—</span>
+              </div>
+            </div>
+            <div class="sec-switch-row">
+              <div class="sec-switch-copy"><b id="secPrivacyStationLabel">Partager les informations de ma station</b><p id="secPrivacyStationHelp"></p></div>
+              <div class="sec-switch-side">
+                <label class="sec-switch" title="Activer ou désactiver le partage des informations de station">
+                  <input type="checkbox" id="secPrivacyStationToggle" role="switch" aria-label="Partager les informations de ma station">
+                  <span class="sec-switch-track"><span class="sec-switch-thumb"></span></span>
+                </label>
+                <span class="sec-switch-state" id="secPrivacyStationState">—</span>
+              </div>
+            </div>
+            <p class="sec-privacy-hub" id="secPrivacyHubNote"></p>
+            <div class="sec-privacy-actions">
+              <a class="btn small" id="secPrivacyPolicy" href="https://shackcore.eu/fr/confidentialite" target="_blank" rel="noopener">Politique de confidentialité</a>
+              <button class="btn small" id="secPrivacyDelete" type="button">Supprimer mes données</button>
+            </div>
+          </div>
+          <div class="sec-log-head sec-local-only"><h4 id="secLogTitle">Journal des connexions (30 jours)</h4><button class="btn small" id="secLogRefresh" type="button">Actualiser</button></div>
+          <div class="sec-log-wrap sec-local-only"><table class="reporter-table sec-log-table"><thead id="secLogHead"></thead><tbody id="secLogBody"></tbody></table></div>
         </section>
 
         <section class="tab-panel" data-panel="about">
@@ -1869,6 +1910,45 @@
     <p class="audio-consent-note">Cette demande est imposée par le navigateur après chaque redémarrage du serveur. Elle ne peut pas être contournée par l’application.</p>
   </div>
 </div>
+<div class="update-gate privacy-gate" id="privacyGate" hidden>
+  <div class="update-card privacy-card" role="dialog" aria-modal="true" aria-labelledby="privacyPromptTitle" aria-describedby="privacyPromptLead">
+    <div class="update-kicker">SHACKCORE</div>
+    <h2 id="privacyPromptTitle"></h2>
+    <p id="privacyPromptLead"></p>
+    <p class="privacy-prompt-note" id="privacyPromptNote"></p>
+    <p class="privacy-prompt-link"><a id="privacyPromptPolicy" href="https://shackcore.eu/fr/confidentialite" target="_blank" rel="noopener"></a></p>
+    <div class="privacy-options">
+      <label class="privacy-option">
+        <input type="checkbox" id="privacyPromptUpdate">
+        <span><b id="privacyPromptUpdateLabel"></b><small id="privacyPromptUpdateHelp"></small></span>
+      </label>
+      <label class="privacy-option">
+        <input type="checkbox" id="privacyPromptVersion">
+        <span><b id="privacyPromptVersionLabel"></b><small id="privacyPromptVersionHelp"></small></span>
+      </label>
+      <label class="privacy-option">
+        <input type="checkbox" id="privacyPromptStation">
+        <span><b id="privacyPromptStationLabel"></b><small id="privacyPromptStationHelp"></small></span>
+      </label>
+    </div>
+    <p class="privacy-prompt-note" id="privacyPromptHub"></p>
+    <p class="update-error" id="privacyPromptError" hidden></p>
+    <div class="update-actions">
+      <button class="btn primary" id="privacyPromptSave" type="button"></button>
+    </div>
+  </div>
+</div>
+<div class="update-gate" id="updateGate" hidden>
+  <div class="update-card" role="alertdialog" aria-modal="true" aria-labelledby="updateTitle" aria-describedby="updateBody">
+    <div class="update-kicker">SHACKCORE</div>
+    <h2 id="updateTitle"></h2>
+    <p id="updateBody"></p>
+    <div class="update-actions">
+      <button class="btn" id="updateLater" type="button"></button>
+      <button class="btn primary" id="updateDownload" type="button"></button>
+    </div>
+  </div>
+</div>
 <audio id="audioSink" playsinline autoplay aria-hidden="true"></audio>
 <audio id="audioTxSink" playsinline autoplay aria-hidden="true"></audio>
 <audio id="rttyTxSink" playsinline autoplay aria-hidden="true"></audio>
@@ -1884,6 +1964,6 @@
 <script src="i18n.it.js"></script>
 <script src="i18n.pt.js"></script>
 <script src="auth-i18n.js"></script>
-<script src="app.js?v=1.0.34"></script>
+<script src="app.js?v=1.0.35"></script>
 </body>
 </html>

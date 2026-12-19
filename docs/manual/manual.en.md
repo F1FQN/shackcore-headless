@@ -1,6 +1,6 @@
 # About this manual
 
-This manual describes **ShackCore 1.0.34**, remote-control software for transceivers compatible with ICOM’s CAT / CI-V protocol. The server runs on Linux; initial setup is done in the terminal and operation is performed in a browser.
+This manual describes **ShackCore 1.0.35**, remote-control software for transceivers compatible with ICOM’s CAT / CI-V protocol. The server runs on Linux; initial setup is done in the terminal and operation is performed in a browser.
 
 **Design: Patrick F1FQN**  
 **AI assistance: DeepSeek Flash**  
@@ -52,6 +52,7 @@ ShackCore does not open **any application window**. The terminal is only used to
 - local, local-network remote and Internet remote control;
 - password-protected access and reception-only SWL profile;
 - interface and documentation in five languages;
+- startup version check, revocable consent and encrypted station statistics;
 - Linux server as a single AppImage and multi-platform browser clients;
 
 - VFO A/B, frequency at 10 Hz, default step **100 Hz**;
@@ -104,7 +105,7 @@ CAT and PTT go through the server. The audio is captured and rendered by the bro
 ## 2.1 Prerequisites
 
 - Linux x86_64;
-- Hamlib 5 with multicast support, included in the 1.0.34 AppImage;
+- Hamlib 5 with multicast support, included in the 1.0.35 AppImage;
 - `ffmpeg` for MP3 recorder;
 - good-quality USB cable, preferably shielded, with clip-on ferrite chokes possible at each end;
 - PulseAudio or PipeWire with `parec` and `pacat` for the audio bridge;
@@ -131,18 +132,18 @@ arecord -l
 ## 2.2 Installation
 
 ```bash
-unzip ShackCore_Headless_1.0.34.zip
-cd ShackCore_Headless_1.0.34
-chmod +x ShackCore_Headless_1.0.34 ShackCore_Headless_1.0.34.AppImage
-./ShackCore_Headless_1.0.34
+unzip ShackCore_Headless_1.0.35.zip
+cd ShackCore_Headless_1.0.35
+chmod +x ShackCore_Headless_1.0.35 ShackCore_Headless_1.0.35.AppImage
+./ShackCore_Headless_1.0.35
 ```
 
-The `ShackCore_Headless_1.0.34` launcher forces operation without FUSE. It boots on all x86_64 Linux distributions, even if `libfuse2` is not installed. The AppImage remains available for direct launch on FUSE-equipped systems.
+The `ShackCore_Headless_1.0.35` launcher forces operation without FUSE. It boots on all x86_64 Linux distributions, even if `libfuse2` is not installed. The AppImage remains available for direct launch on FUSE-equipped systems.
 
 Direct emergency launch:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.34.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.35.AppImage
 ```
 
 The Node.js runtime is included: Node is not required on the system.
@@ -601,7 +602,7 @@ The radio mode follows FreeDV: LSB below 10 MHz, USB above, **60 m in USB**.
 When the modem is active, the station registers with:
 
 ```text
-ShackCore 1.0.34 by <indicatif>
+ShackCore 1.0.35 by <indicatif>
 ```
 
 # 8. {#frequences} Calling Frequencies
@@ -709,6 +710,7 @@ Shortcuts are ignored in input fields.
 ├── server.log
 ├── auth-state.json
 ├── connections.log
+├── privacy-state.json
 └── tls/
     ├── shackcore-cert.pem
     ├── shackcore-key.pem
@@ -737,7 +739,7 @@ No personal files are included in the AppImage.
 ## 10.3 Shutdown
 
 ```bash
-./ShackCore_Headless_1.0.34.AppImage --stop
+./ShackCore_Headless_1.0.35.AppImage --stop
 ```
 
 ## 10.4 Update
@@ -747,6 +749,8 @@ Replace the AppImage and restart. The launcher:
 - release the old HTTPS ports 7343, 7373 and 7443;
 - detects an old server without HTTPS and restarts it;
 - reinstalls the runtime if its fingerprint has changed.
+
+At startup, ShackCore checks the version published at https://shackcore.eu. A newer version opens a window offering to open the download page, with no automatic download.
 
 # 11. Troubleshooting {#depannage}
 
@@ -883,7 +887,15 @@ Session openings, refusals, disconnections, evictions, blocks and password opera
 - packages contain no personal profile;
 - the self-signed certificate encrypts the link but does not replace the remote password;
 - requests are protected against cross-origin calls; password attempts are rate-limited;
-- data stays local: no cloud service is used for authentication or logging.
+- authentication, connection logs and configuration remain local; the only data sent to a remote service is what is explicitly enabled in the statistics settings.
+
+## 12.8 Updates, statistics and privacy
+
+- At startup, ShackCore compares its version with the one published at https://shackcore.eu. A newer version opens a window, in the interface language, offering to open the download page; no automatic download takes place. The check can be disabled in **MENU → SECURITY**.
+- Sharing version statistics and station information is disabled by default. The first launch offers an explicit choice, revocable at any time in **MENU → SECURITY**.
+- If station sharing is enabled, the callsign, first name, QRA and rig model are encrypted in ShackCore before sending. The server stores only ciphertext; the decryption private key remains in the administrator’s browser.
+- Presence is reported only when the server, CAT link, audio and HTTPS access are operational. Disabling sharing stops transmissions and deletes the relevant data. The **Delete my data** button erases station information.
+- Privacy policy: https://shackcore.eu/en/privacy
 
 # 13. Credits and Licenses {#credits}
 
@@ -921,4 +933,4 @@ ShackCore is distributed under **AGPL-3.0-only**. The corresponding source code 
 
 ---
 
-*End of manual — ShackCore 1.0.34*
+*End of manual — ShackCore 1.0.35*

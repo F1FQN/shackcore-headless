@@ -6793,6 +6793,7 @@
       state.auth.guestExpiresAt = 0;
     }
     document.body.classList.toggle('guest-mode', state.auth.role === 'guest');
+    document.body.classList.toggle('owner-remote', state.auth.role === 'owner' && !canManageAuth());
   }
 
   function updateSwlCountdown() {
@@ -6817,11 +6818,13 @@
   function applyAuthUi() {
     applyActiveAuth(state.auth.status);
     document.body.classList.toggle('guest-mode', isGuest());
+    const owner = state.auth.role === 'owner';
     const securityTab = $('#settingsSecurityTab');
-    if (securityTab) securityTab.hidden = !canManageAuth();
+    if (securityTab) securityTab.hidden = !owner;
     const expertTab = $('#settingsExpertTab');
     if (expertTab) expertTab.hidden = isGuest();
-    if (!canManageAuth() && state.settingsTab === 'security') {
+    document.body.classList.toggle('owner-remote', owner && !canManageAuth());
+    if (!owner && state.settingsTab === 'security') {
       state.settingsTab = 'conn';
     }
     applyGuestIdentity();
@@ -6963,7 +6966,7 @@
     if (!isGuest()) {
       document.body.classList.remove('guest-mode');
       const securityTab = $('#settingsSecurityTab');
-      if (securityTab) securityTab.hidden = !canManageAuth();
+      if (securityTab) securityTab.hidden = state.auth.role !== 'owner';
       return;
     }
     document.body.classList.add('guest-mode');
@@ -7119,6 +7122,19 @@
     setText('secReset', authT('resetPassword'));
     setText('secLogTitle', authT('logTitle'));
     setText('secLogRefresh', authT('logRefresh'));
+    setText('secPrivacyTitle', authT('privacyTitle'));
+    setText('secPrivacyLead', authT('privacyLead'));
+    setText('secPrivacyUpdateLabel', authT('privacyUpdateLabel'));
+    setText('secPrivacyUpdateHelp', authT('privacyUpdateHelp'));
+    setText('secPrivacyVersionLabel', authT('privacyVersionLabel'));
+    setText('secPrivacyVersionHelp', authT('privacyVersionHelp'));
+    setText('secPrivacyStationLabel', authT('privacyStationLabel'));
+    setText('secPrivacyStationHelp', authT('privacyStationHelp'));
+    setText('secPrivacyHubNote', authT('privacyHubNote'));
+    setText('secPrivacyPolicy', authT('privacyPolicy'));
+    setText('secPrivacyDelete', authT('privacyDelete'));
+    const privacyLink = $('#secPrivacyPolicy');
+    if (privacyLink) privacyLink.href = privacyPolicyUrl();
     const head = $('#secLogHead');
     if (head) {
       head.innerHTML = '<tr>' + ['logDate', 'logIp', 'logProfile', 'logEvent', 'logDetail']
@@ -7135,7 +7151,7 @@
   }
 
   function renderSecurityPanel() {
-    if (!canManageAuth()) return;
+    if (state.auth.role !== 'owner') return;
     const status = state.auth.status || {};
     const configured = !!status.passwordConfigured;
     const swlEnabled = status.swlEnabled !== false;
@@ -7160,6 +7176,15 @@
     const reset = $('#secReset');
     if (reset) reset.hidden = !configured;
     setText('secPolicy', authT('passwordPolicy'));
+    const privacy = state.config?.privacy || {};
+    const setPrivacyToggle = (toggleId, stateId, value) => {
+      const toggle = $('#' + toggleId);
+      if (toggle) toggle.checked = !!value;
+      setText(stateId, authT(value ? 'swlActive' : 'swlInactive'));
+    };
+    setPrivacyToggle('secPrivacyUpdateToggle', 'secPrivacyUpdateState', privacy.updateCheck !== false);
+    setPrivacyToggle('secPrivacyVersionToggle', 'secPrivacyVersionState', privacy.shareVersion === true);
+    setPrivacyToggle('secPrivacyStationToggle', 'secPrivacyStationState', privacy.shareStation === true);
     applySecurityTranslations();
   }
 
@@ -7264,6 +7289,17 @@
     if (refresh) refresh.addEventListener('click', loadSecurityLog);
     const swl = $('#secSwlToggle');
     if (swl) swl.addEventListener('change', saveSwlSwitch);
+    const privacyToggles = [
+      ['secPrivacyUpdateToggle', 'updateCheck'],
+      ['secPrivacyVersionToggle', 'shareVersion'],
+      ['secPrivacyStationToggle', 'shareStation'],
+    ];
+    for (const [id, field] of privacyToggles) {
+      const toggle = $('#' + id);
+      if (toggle) toggle.addEventListener('change', () => savePrivacySetting(field, toggle.checked));
+    }
+    const privacyDelete = $('#secPrivacyDelete');
+    if (privacyDelete) privacyDelete.addEventListener('click', deletePrivacyData);
   }
 
   function init() {
@@ -7273,6 +7309,206 @@
   }
 
   // ------------------------------------------------------------------ init
+  // ------------------------------------------------------- avis de mise à jour
+  let updateNoticeShown = false;
+  let privacyPromptActive = false;
+  let privacyPromptBound = false;
+  async function checkUpdateNotice(attempt = 0) {
+    if (updateNoticeShown || privacyPromptActive || state.auth.role !== 'owner') return;
+    let data;
+    try {
+      data = await api('/api/update');
+    } catch (_) {
+      return;
+    }
+    if (data?.pending) {
+      if (attempt < 10) setTimeout(() => checkUpdateNotice(attempt + 1), 700);
+      return;
+    }
+    if (!data?.available || !data?.launchId) return;
+    const key = `shackcore.updateNotice.${data.launchId}`;
+    try { if (localStorage.getItem(key)) return; } catch (_) {}
+    const lang = state.config?.language || 'fr';
+    const downloadUrl = data.downloadPages?.[lang]
+      || data.downloadPages?.en
+      || Object.values(data.downloadPages || {})[0]
+      || '';
+    if (!downloadUrl) return;
+    const gate = $('#updateGate');
+    if (!gate) return;
+    setText('updateTitle', authT('updateTitle'));
+    setText('updateBody', authT('updateBody', {
+      latest: String(data.latestVersion || ''),
+      current: String(data.currentVersion || data.version || ''),
+    }));
+    setText('updateLater', authT('updateLater'));
+    setText('updateDownload', authT('updateDownload'));
+    const close = () => {
+      gate.hidden = true;
+      document.removeEventListener('keydown', onKey);
+    };
+    const onKey = (event) => {
+      if (event.key === 'Escape') close();
+    };
+    const later = $('#updateLater');
+    const download = $('#updateDownload');
+    if (later) later.onclick = close;
+    if (download) download.onclick = () => {
+      try { window.open(downloadUrl, '_blank', 'noopener,noreferrer'); } catch (_) {}
+      close();
+    };
+    gate.hidden = false;
+    updateNoticeShown = true;
+    try { localStorage.setItem(key, '1'); } catch (_) {}
+    document.addEventListener('keydown', onKey);
+    setTimeout(() => download?.focus(), 40);
+  }
+
+  function privacyPolicyUrl() {
+    const lang = state.config?.language || 'fr';
+    const paths = {
+      fr: '/fr/confidentialite',
+      en: '/en/privacy',
+      es: '/es/privacidad',
+      it: '/it/privacy',
+      pt: '/pt/privacidade',
+    };
+    return `https://shackcore.eu${paths[lang] || paths.fr}`;
+  }
+
+  function waitForConfig(attempt = 0) {
+    if (state.config) return Promise.resolve(true);
+    if (attempt >= 30) return Promise.resolve(false);
+    return new Promise((resolve) => setTimeout(() => resolve(waitForConfig(attempt + 1)), 250));
+  }
+
+  function renderPrivacyPrompt() {
+    const gate = $('#privacyGate');
+    if (!gate) return;
+    const privacy = state.config?.privacy || {};
+    setText('privacyPromptTitle', authT('privacyPromptTitle'));
+    setText('privacyPromptLead', authT('privacyPromptLead'));
+    setText('privacyPromptNote', authT('privacyPromptNote'));
+    setText('privacyPromptUpdateLabel', authT('privacyUpdateLabel'));
+    setText('privacyPromptUpdateHelp', authT('privacyUpdateHelp'));
+    setText('privacyPromptVersionLabel', authT('privacyVersionLabel'));
+    setText('privacyPromptVersionHelp', authT('privacyVersionHelp'));
+    setText('privacyPromptStationLabel', authT('privacyStationLabel'));
+    setText('privacyPromptStationHelp', authT('privacyStationHelp'));
+    setText('privacyPromptSave', authT('privacySave'));
+    setText('privacyPromptPolicy', authT('privacyPolicy'));
+    setText('privacyPromptHub', authT('privacyHubNote'));
+    const policy = $('#privacyPromptPolicy');
+    if (policy) policy.href = privacyPolicyUrl();
+    const update = $('#privacyPromptUpdate');
+    const version = $('#privacyPromptVersion');
+    const station = $('#privacyPromptStation');
+    if (update) update.checked = privacy.updateCheck !== false;
+    if (version) version.checked = privacy.shareVersion === true;
+    if (station) station.checked = privacy.shareStation === true;
+    const error = $('#privacyPromptError');
+    if (error) { error.hidden = true; error.textContent = ''; }
+  }
+
+  function countPrivacyFields() {
+    const privacy = state.config?.privacy || {};
+    return {
+      updateCheck: privacy.updateCheck !== false,
+      shareVersion: privacy.shareVersion === true,
+      shareStation: privacy.shareStation === true,
+    };
+  }
+
+  function bindPrivacyPrompt() {
+    if (privacyPromptBound) return;
+    privacyPromptBound = true;
+    const save = $('#privacyPromptSave');
+    if (!save) return;
+    save.addEventListener('click', async () => {
+      const error = $('#privacyPromptError');
+      if (error) error.hidden = true;
+      const payload = {
+        updateCheck: !!$('#privacyPromptUpdate')?.checked,
+        shareVersion: !!$('#privacyPromptVersion')?.checked,
+        shareStation: !!$('#privacyPromptStation')?.checked,
+        promptSeen: true,
+      };
+      save.disabled = true;
+      try {
+        const res = await api('/api/privacy', payload);
+        if (!res || res.ok === false) throw new Error('privacy_save_failed');
+        state.config = { ...(state.config || {}), privacy: res.privacy || { ...payload, promptSeenVersion: 1 } };
+        privacyPromptActive = false;
+        const gate = $('#privacyGate');
+        if (gate) gate.hidden = true;
+        renderSecurityPanel();
+        checkUpdateNotice();
+      } catch (err) {
+        if (error) {
+          error.textContent = String(err.message || authT('genericError'));
+          error.hidden = false;
+        }
+      } finally {
+        save.disabled = false;
+      }
+    });
+  }
+
+  function maybeShowPrivacyPrompt() {
+    if (state.auth.role !== 'owner' || !state.config) return false;
+    const privacy = state.config.privacy || {};
+    const policyVersion = Number(privacy.policyVersion) || 1;
+    const seenVersion = Number(privacy.promptSeenVersion) || 0;
+    if (seenVersion >= policyVersion) return false;
+    const gate = $('#privacyGate');
+    if (!gate) return false;
+    bindPrivacyPrompt();
+    renderPrivacyPrompt();
+    privacyPromptActive = true;
+    gate.hidden = false;
+    setTimeout(() => $('#privacyPromptSave')?.focus(), 50);
+    return true;
+  }
+
+  async function startStartupNotices() {
+    if (state.auth.role !== 'owner') return;
+    if (!(await waitForConfig())) return;
+    if (maybeShowPrivacyPrompt()) return;
+    checkUpdateNotice();
+  }
+
+  async function savePrivacySetting(field, value) {
+    try {
+      const res = await api('/api/privacy', { [field]: value });
+      if (res?.privacy) state.config = { ...(state.config || {}), privacy: res.privacy };
+      renderSecurityPanel();
+      securityMessage(authT('privacySaved'));
+      if (field === 'updateCheck') {
+        if (!value) {
+          const gate = $('#updateGate');
+          if (gate) gate.hidden = true;
+        } else {
+          setTimeout(() => checkUpdateNotice(), 300);
+        }
+      }
+    } catch (err) {
+      renderSecurityPanel();
+      securityMessage(String(err.message || authT('genericError')), true);
+    }
+  }
+
+  async function deletePrivacyData() {
+    if (!window.confirm(authT('privacyConfirmDelete'))) return;
+    try {
+      const res = await api('/api/privacy', { deleteData: true, promptSeen: true });
+      if (res?.privacy) state.config = { ...(state.config || {}), privacy: res.privacy };
+      renderSecurityPanel();
+      securityMessage(authT('privacyDeleted'));
+    } catch (err) {
+      securityMessage(String(err.message || authT('genericError')), true);
+    }
+  }
+
   function initApp() {
     if (state.appInitialized) return;
     state.appInitialized = true;
@@ -7332,6 +7568,7 @@
       fitStage();
       // Si le serveur tarde, on laisse l'écran de boot visible.
     }, 400);
+    setTimeout(() => startStartupNotices(), 450);
   }
 
   // --------------------------------------------------------------- SSE / API

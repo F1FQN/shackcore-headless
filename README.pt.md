@@ -4,7 +4,7 @@
 
 Concebido por **Patrick (F1FQN)** com a assistência da IA **DeepSeek Flash**.
 
-**Versão documentada: 1.0.34** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 (AppImage único)** · **Clientes: navegadores web**
+**Versão documentada: 1.0.35** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 (AppImage único)** · **Clientes: navegadores web**
 
 ## Apresentação
 
@@ -24,6 +24,7 @@ O software permite o controlo local, o controlo remoto na rede local e o control
 - reprodutor e lançador de mensagens de áudio WAV e MP3;
 - controlo completo do transcetor;
 - interface e documentação em cinco línguas: FR, EN, ES, IT e PT;
+- verificação de versão no arranque, consentimento reversível e estatísticas de estação cifradas ponta a ponta;
 - servidor Linux distribuído como um único ficheiro AppImage;
 - clientes de navegador em Linux, Windows, macOS, Android, iOS e outros sistemas compatíveis;
 - software 100% gratuito e open source, com licença AGPL-3.0-only.
@@ -86,14 +87,14 @@ Ligue o transcetor. Deixe-o em espera ou desligado conforme o procedimento habit
 Num terminal:
 
 ```bash
-cd /caminho/para/ShackCore_Headless_1.0.34
-chmod +x ShackCore_Headless_1.0.34.AppImage
-./ShackCore_Headless_1.0.34.AppImage
+cd /caminho/para/ShackCore_Headless_1.0.35
+chmod +x ShackCore_Headless_1.0.35.AppImage
+./ShackCore_Headless_1.0.35.AppImage
 ```
 
 O AppImage também pode ser iniciado a partir do ambiente gráfico. Um duplo clique abre automaticamente uma janela de terminal.
 
-O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.34`, útil quando o FUSE não está disponível.
+O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.35`, útil quando o FUSE não está disponível.
 
 ### 3. Seguir o assistente interativo
 
@@ -182,6 +183,14 @@ A palavra-passe definida durante a instalação, ou mais tarde, controla o acess
 - **Sessões:** só podem estar ativas uma sessão de proprietário e uma sessão SWL; cada sessão utiliza um único separador. O proprietário local e o proprietário remoto não podem estar ligados simultaneamente.
 - **Gestão da palavra-passe:** inicialização, alteração e reposição apenas em **MENU → SEGURANÇA**, a partir da rede local.
 - **Desativação:** o modo SWL pode ser desativado a qualquer momento em **MENU → SEGURANÇA**; o acesso remoto fica então reservado ao proprietário com palavra-passe.
+
+## Atualizações e privacidade
+
+- **Verificação de versão**: no arranque, o ShackCore compara a sua versão com a publicada em https://shackcore.eu. Se existir uma versão mais recente, uma janela localizada propõe abrir a página de transferências; não é iniciado nenhum download automático. O ajuste está em **MENU → SEGURANÇA**.
+- **Consentimento**: a partilha das estatísticas de versão e das informações da estação está desativada por predefinição. O primeiro arranque solicita uma escolha explícita, que pode ser alterada a qualquer momento. A desativação elimina os dados em causa; o botão **Eliminar os meus dados** apaga as informações da estação.
+- **Presença**: só é enviada quando o servidor, a ligação CAT, o áudio e o acesso HTTPS estão operacionais.
+- **Cifra**: as informações da estação (indicativo, nome, QRA, modelo) são cifradas antes do envio com a chave pública da administração. O servidor guarda apenas o texto cifrado e nunca detém a chave privada.
+- **Política de privacidade**: https://shackcore.eu/pt/privacidade
 
 ## Transferências, documentação, suporte e contacto
 

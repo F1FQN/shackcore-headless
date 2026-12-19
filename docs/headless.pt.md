@@ -4,7 +4,7 @@ Controlo CAT, áudio USB e modos digitais para transcetores compatíveis com Ham
 
 - **Design**: Patrick F1FQN
 - **Contacto**: radio.f1fqn@gmail.com
-- **Versão**: 1.0.34
+- **Versão**: 1.0.35
 - **Licença**: AGPL-3.0-only
 
 
@@ -13,18 +13,26 @@ Controlo CAT, áudio USB e modos digitais para transcetores compatíveis com Ham
 ## Instalação
 
 ```bash
-unzip ShackCore_Headless_1.0.34.zip
-cd ShackCore_Headless_1.0.34
-chmod +x ShackCore_Headless_1.0.34 ShackCore_Headless_1.0.34.AppImage
-./ShackCore_Headless_1.0.34
+unzip ShackCore_Headless_1.0.35.zip
+cd ShackCore_Headless_1.0.35
+chmod +x ShackCore_Headless_1.0.35 ShackCore_Headless_1.0.35.AppImage
+./ShackCore_Headless_1.0.35
 ```
 
 No primeiro arranque, escolha **Français**, **English**, **Español**, **Italiano** ou **Português** e introduza o perfil da estação. A ligação USB/CAT é validada antes do arranque do servidor.
 
+## Atualizações e privacidade
+
+- verificação de versão no arranque e abertura da página de transferências se existir uma versão mais recente;
+- partilha de estatísticas e informações da estação desativada por predefinição, reversível em **MENU → SEGURANÇA**; as informações da estação são cifradas antes do envio;
+- presença comunicada apenas quando o servidor, o CAT, o áudio e HTTPS estão operacionais.
+
+Política de privacidade: https://shackcore.eu/pt/privacidade
+
 ## Paragem
 
 ```bash
-./ShackCore_Headless_1.0.34.AppImage --stop
+./ShackCore_Headless_1.0.35.AppImage --stop
 ```
 
 ## Garantia e suporte
