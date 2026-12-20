@@ -4,7 +4,7 @@
 
 Conçu par **Patrick (F1FQN)** avec l’assistance de l’IA **DeepSeek Flash**.
 
-**Version documentée : 1.0.35** · **Licence : AGPL-3.0-only** · **Serveur : Linux x86_64 (AppImage unique)** · **Clients : navigateurs web**
+**Version documentée : 1.0.36** · **Licence : AGPL-3.0-only** · **Serveur : Linux x86_64 (AppImage unique)** · **Clients : navigateurs web**
 
 ## Présentation
 
@@ -87,14 +87,14 @@ Mettez l’émetteur-récepteur sous tension. Laissez-le en veille ou éteint se
 Depuis un terminal :
 
 ```bash
-cd /chemin/vers/ShackCore_Headless_1.0.35
-chmod +x ShackCore_Headless_1.0.35.AppImage
-./ShackCore_Headless_1.0.35.AppImage
+cd /chemin/vers/ShackCore_Headless_1.0.36
+chmod +x ShackCore_Headless_1.0.36.AppImage
+./ShackCore_Headless_1.0.36.AppImage
 ```
 
 L’AppImage peut également être lancée depuis l’interface graphique. Un double-clic ouvre automatiquement une fenêtre de terminal.
 
-Le paquet fournit aussi le lanceur portable `ShackCore_Headless_1.0.35`, utile lorsque FUSE n’est pas disponible.
+Le paquet fournit aussi le lanceur portable `ShackCore_Headless_1.0.36`, utile lorsque FUSE n’est pas disponible.
 
 ### 3. Suivre l’assistant interactif
 

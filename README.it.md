@@ -4,7 +4,7 @@
 
 Progettato da **Patrick (F1FQN)** con l’assistenza dell’IA **DeepSeek Flash**.
 
-**Versione documentata: 1.0.35** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 (AppImage unico)** · **Client: browser web**
+**Versione documentata: 1.0.36** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 (AppImage unico)** · **Client: browser web**
 
 ## Presentazione
 
@@ -87,14 +87,14 @@ Accendere il ricetrasmettitore. Lasciarlo in standby o spento secondo la procedu
 Da un terminale:
 
 ```bash
-cd /percorso/ShackCore_Headless_1.0.35
-chmod +x ShackCore_Headless_1.0.35.AppImage
-./ShackCore_Headless_1.0.35.AppImage
+cd /percorso/ShackCore_Headless_1.0.36
+chmod +x ShackCore_Headless_1.0.36.AppImage
+./ShackCore_Headless_1.0.36.AppImage
 ```
 
 L’AppImage può essere avviata anche dall’interfaccia grafica. Un doppio clic apre automaticamente una finestra di terminale.
 
-Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.35`, utile quando FUSE non è disponibile.
+Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.36`, utile quando FUSE non è disponibile.
 
 ### 3. Seguire la procedura guidata
 

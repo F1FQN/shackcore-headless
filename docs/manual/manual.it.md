@@ -1,6 +1,6 @@
 # Informazioni su questo manuale
 
-Questo manuale descrive **ShackCore 1.0.35**, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.
+Questo manuale descrive **ShackCore 1.0.36**, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.
 
 **Design: Patrick F1FQN**  
 **Assistenza IA: DeepSeek Flash**  
@@ -106,7 +106,7 @@ CAT e PTT passano attraverso il server. L'audio viene catturato e renderizzato d
 ## 2.1 Prerequisiti
 
 - PC Linux x86_64 o Raspberry Pi (vedere l’appendice);
-- Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.35;
+- Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.36;
 - `ffmpeg` per registratore MP3;
 - cavo USB di buona qualità, preferibilmente schermato, con ferriti a clip possibili a ciascuna estremità;
 - PulseAudio o PipeWire con `parec` e `pacat` per il ponte audio;
@@ -133,18 +133,18 @@ arecord -l
 ## 2.2 Installazione
 
 ```bash
-unzip ShackCore_Headless_1.0.35.zip
-cd ShackCore_Headless_1.0.35
-chmod +x ShackCore_Headless_1.0.35 ShackCore_Headless_1.0.35.AppImage
-./ShackCore_Headless_1.0.35
+unzip ShackCore_Headless_1.0.36.zip
+cd ShackCore_Headless_1.0.36
+chmod +x ShackCore_Headless_1.0.36 ShackCore_Headless_1.0.36.AppImage
+./ShackCore_Headless_1.0.36
 ```
 
-Il lanciatore `ShackCore_Headless_1.0.35` forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se `libfuse2` non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.
+Il lanciatore `ShackCore_Headless_1.0.36` forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se `libfuse2` non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.
 
 Lancio diretto di emergenza:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.35.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.36.AppImage
 ```
 
 Il runtime Node.js è incluso: Node non è richiesto sul sistema.
@@ -603,7 +603,7 @@ La modalità radio segue FreeDV: LSB sotto 10 MHz, USB sopra, **60 m in USB**.
 Quando il modem è attivo, la stazione si registra con:
 
 ```text
-ShackCore 1.0.35 by <indicatif>
+ShackCore 1.0.36 by <indicatif>
 ```
 
 # 8. Frequenze di chiamata {#frequences}
@@ -740,7 +740,7 @@ Nessun file personale è incluso nell'AppImage.
 ## 10.3 Spegnimento
 
 ```bash
-./ShackCore_Headless_1.0.35.AppImage --stop
+./ShackCore_Headless_1.0.36.AppImage --stop
 ```
 
 ## Aggiornamento 10.4
@@ -942,8 +942,8 @@ ShackCore è disponibile per PC Linux x86_64 e per Raspberry Pi. Le versioni Win
 
 | Destinazione | Immagine SD da masterizzare | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_1.0.35.img.xz` | `ShackCore_Headless_1.0.35_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_1.0.35.img.xz` | `ShackCore_Headless_1.0.35_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
 
 Le immagini `.img.xz` non devono essere estratte: masterizzatele direttamente su una scheda SD con [Balena Etcher](https://etcher.balena.io/). Si raccomanda una scheda da almeno 8 GB. L’immagine RPi5 è specifica per il Raspberry Pi 5; l’immagine RPi234 copre Raspberry Pi 2 v1.2, 3, 4, Zero 2 W e schede CM compatibili.
 

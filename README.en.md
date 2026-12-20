@@ -4,7 +4,7 @@
 
 Designed by **Patrick (F1FQN)** with assistance from **DeepSeek Flash** AI.
 
-**Documented version: 1.0.35** · **License: AGPL-3.0-only** · **Server: Linux x86_64 (single AppImage)** · **Clients: web browsers**
+**Documented version: 1.0.36** · **License: AGPL-3.0-only** · **Server: Linux x86_64 (single AppImage)** · **Clients: web browsers**
 
 ## Overview
 
@@ -87,14 +87,14 @@ Power on the transceiver. Leave it in standby or switched off according to your 
 From a terminal:
 
 ```bash
-cd /path/to/ShackCore_Headless_1.0.35
-chmod +x ShackCore_Headless_1.0.35.AppImage
-./ShackCore_Headless_1.0.35.AppImage
+cd /path/to/ShackCore_Headless_1.0.36
+chmod +x ShackCore_Headless_1.0.36.AppImage
+./ShackCore_Headless_1.0.36.AppImage
 ```
 
 The AppImage can also be launched from the graphical desktop. Double-clicking it automatically opens a terminal window.
 
-The package also includes the portable launcher `ShackCore_Headless_1.0.35`, useful when FUSE is unavailable.
+The package also includes the portable launcher `ShackCore_Headless_1.0.36`, useful when FUSE is unavailable.
 
 ### 3. Follow the interactive setup
 

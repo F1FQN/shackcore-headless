@@ -4,7 +4,7 @@
 
 Concebido por **Patrick (F1FQN)** com a assistência da IA **DeepSeek Flash**.
 
-**Versão documentada: 1.0.35** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 (AppImage único)** · **Clientes: navegadores web**
+**Versão documentada: 1.0.36** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 (AppImage único)** · **Clientes: navegadores web**
 
 ## Apresentação
 
@@ -87,14 +87,14 @@ Ligue o transcetor. Deixe-o em espera ou desligado conforme o procedimento habit
 Num terminal:
 
 ```bash
-cd /caminho/para/ShackCore_Headless_1.0.35
-chmod +x ShackCore_Headless_1.0.35.AppImage
-./ShackCore_Headless_1.0.35.AppImage
+cd /caminho/para/ShackCore_Headless_1.0.36
+chmod +x ShackCore_Headless_1.0.36.AppImage
+./ShackCore_Headless_1.0.36.AppImage
 ```
 
 O AppImage também pode ser iniciado a partir do ambiente gráfico. Um duplo clique abre automaticamente uma janela de terminal.
 
-O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.35`, útil quando o FUSE não está disponível.
+O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.36`, útil quando o FUSE não está disponível.
 
 ### 3. Seguir o assistente interativo
 

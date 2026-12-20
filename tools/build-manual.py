@@ -3,10 +3,11 @@
 import pathlib
 import subprocess
 import sys
+import json
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANUAL = ROOT / "docs" / "manual"
-VERSION = "1.0.35"
+VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"]
 args = sys.argv[1:]
 if "--es" in args or "--lang=es" in args:
     LANG = "es"
@@ -19,35 +20,35 @@ elif "--pt" in args or "--lang=pt" in args:
 else:
     LANG = "fr"
 L = {
-    "fr": dict(file="manual.md", out="ShackCore_Headless_Manuel_1.0.35_FR.pdf", html="manual.html",
+    "fr": dict(file="manual.md", out=f"ShackCore_Headless_Manuel_{VERSION}_FR.pdf", html="manual.html",
         title=f"ShackCore — Manuel d’utilisation {VERSION}", footer=f"ShackCore {VERSION} — PC Linux / Raspberry Pi — Manuel d’utilisation",
         model="HAMLIB · CAT / AUDIO / MODES NUMÉRIQUES", kicker="Manuel d’utilisation",
         h1="Piloter la station<br>avec ShackCore",
         lead="Installation, configuration terminale, liaison CAT/USB, HTTPS et audio sécurisé, interface navigateur, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, fréquences d’appel et dépannage.",
         warn="<b>Émission réelle.</b> ShackCore commande un émetteur. Vérifiez l’antenne, la fréquence, la puissance et la présence d’un opérateur avant toute émission.",
         edition="Édition <b>décembre 2026</b>", version="Version"),
-    "en": dict(file="manual.en.md", out="ShackCore_Headless_Manual_1.0.35_EN.pdf", html="manual.en.html",
+    "en": dict(file="manual.en.md", out=f"ShackCore_Headless_Manual_{VERSION}_EN.pdf", html="manual.en.html",
         title=f"ShackCore — User Manual {VERSION}", footer=f"ShackCore {VERSION} — PC Linux / Raspberry Pi — User Manual",
         model="HAMLIB · CAT / AUDIO / DIGITAL MODES", kicker="User manual",
         h1="Operating the station<br>with ShackCore",
         lead="Installation, terminal setup, CAT/USB link, HTTPS and secure audio, browser interface, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, calling frequencies and troubleshooting.",
         warn="<b>Real transmission.</b> ShackCore controls a transmitter. Check the antenna, frequency, power and the presence of an operator before transmitting.",
         edition="Edition <b>December 2026</b>", version="Version"),
-    "es": dict(file="manual.es.md", out="ShackCore_Headless_Manual_1.0.35_ES.pdf", html="manual.es.html",
+    "es": dict(file="manual.es.md", out=f"ShackCore_Headless_Manual_{VERSION}_ES.pdf", html="manual.es.html",
         title=f"ShackCore — Manual de usuario {VERSION}", footer=f"ShackCore {VERSION} — PC Linux / Raspberry Pi — Manual de usuario",
         model="HAMLIB · CAT / AUDIO / MODOS DIGITALES", kicker="Manual de usuario",
         h1="Pilotar la estación<br>con ShackCore",
         lead="Instalación, configuración por terminal, enlace CAT/USB, HTTPS y audio seguro, interfaz web, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, frecuencias de llamada y resolución de problemas.",
         warn="<b>Transmisión real.</b> ShackCore controla un transmisor. Verifique la antena, la frecuencia, la potencia y la presencia de un operador antes de transmitir.",
         edition="Edición <b>diciembre de 2026</b>", version="Versión"),
-    "it": dict(file="manual.it.md", out="ShackCore_Headless_Manual_1.0.35_IT.pdf", html="manual.it.html",
+    "it": dict(file="manual.it.md", out=f"ShackCore_Headless_Manual_{VERSION}_IT.pdf", html="manual.it.html",
         title=f"ShackCore — Manuale d’uso {VERSION}", footer=f"ShackCore {VERSION} — PC Linux / Raspberry Pi — Manuale d’uso",
         model="HAMLIB · CAT / AUDIO / MODALITÀ DIGITALI", kicker="Manuale d’uso",
         h1="Pilotare la stazione<br>con ShackCore",
         lead="Installazione, configurazione da terminale, collegamento CAT/USB, HTTPS e audio sicuro, interfaccia browser, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, frequenze di chiamata e risoluzione dei problemi.",
         warn="<b>Trasmissione reale.</b> ShackCore controlla un trasmettitore. Verificare antenna, frequenza, potenza e presenza di un operatore prima di trasmettere.",
         edition="Edizione <b>dicembre 2026</b>", version="Versione"),
-    "pt": dict(file="manual.pt.md", out="ShackCore_Headless_Manual_1.0.35_PT.pdf", html="manual.pt.html",
+    "pt": dict(file="manual.pt.md", out=f"ShackCore_Headless_Manual_{VERSION}_PT.pdf", html="manual.pt.html",
         title=f"ShackCore — Manual do utilizador {VERSION}", footer=f"ShackCore {VERSION} — PC Linux / Raspberry Pi — Manual do utilizador",
         model="HAMLIB · CAT / ÁUDIO / MODOS DIGITAIS", kicker="Manual do utilizador",
         h1="Pilotar a estação<br>com ShackCore",

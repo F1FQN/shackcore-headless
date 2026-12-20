@@ -2,11 +2,11 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>ShackCore — Manuale d’uso 1.0.35</title>
+<title>ShackCore — Manuale d’uso 1.0.36</title>
 <meta name="author" content="F1FQN">
-<meta name="description" content="ShackCore 1.0.35 complete manual">
+<meta name="description" content="ShackCore 1.0.36 complete manual">
 <link rel="stylesheet" href="manual.css">
-<style>@page { @bottom-left { content: "ShackCore 1.0.35 — PC Linux / Raspberry Pi — Manuale d’uso"; } }</style>
+<style>@page { @bottom-left { content: "ShackCore 1.0.36 — PC Linux / Raspberry Pi — Manuale d’uso"; } }</style>
 </head>
 <body>
 <div class="cover">
@@ -18,11 +18,11 @@
   <h1>Pilotare la stazione<br>con ShackCore</h1>
   <p class="lead">Installazione, configurazione da terminale, collegamento CAT/USB, HTTPS e audio sicuro, interfaccia browser, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, frequenze di chiamata e risoluzione dei problemi.</p>
   <div class="warning"><b>Trasmissione reale.</b> ShackCore controlla un trasmettitore. Verificare antenna, frequenza, potenza e presenza di un operatore prima di trasmettere.</div>
-  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versione <b>1.0.35</b></span><span>Edizione <b>dicembre 2026</b></span><span><b>F1FQN</b></span></div>
+  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versione <b>1.0.36</b></span><span>Edizione <b>dicembre 2026</b></span><span><b>F1FQN</b></span></div>
 </div>
 <main class="manual">
 <h1 id="informazioni-su-questo-manuale">Informazioni su questo manuale</h1>
-<p>Questo manuale descrive <strong>ShackCore 1.0.35</strong>, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.</p>
+<p>Questo manuale descrive <strong>ShackCore 1.0.36</strong>, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.</p>
 <p><strong>Design: Patrick F1FQN</strong><br />
 <strong>Assistenza IA: DeepSeek Flash</strong><br />
 <strong>Bug e suggerimenti: radio.f1fqn@gmail.com</strong><br />
@@ -145,7 +145,7 @@
 <h2 id="21-prerequisiti">2.1 Prerequisiti</h2>
 <ul>
 <li>PC Linux x86_64 o Raspberry Pi (vedere l’appendice);</li>
-<li>Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.35;</li>
+<li>Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.36;</li>
 <li><code>ffmpeg</code> per registratore MP3;</li>
 <li>cavo USB di buona qualità, preferibilmente schermato, con ferriti a clip possibili a ciascuna estremità;</li>
 <li>PulseAudio o PipeWire con <code>parec</code> e <code>pacat</code> per il ponte audio;</li>
@@ -164,14 +164,14 @@ ls -l /dev/ttyUSB* /dev/ttyACM* 2&gt;/dev/null
 arecord -l
 </code></pre>
 <h2 id="22-installazione">2.2 Installazione</h2>
-<pre><code class="language-bash">unzip ShackCore_Headless_1.0.35.zip
-cd ShackCore_Headless_1.0.35
-chmod +x ShackCore_Headless_1.0.35 ShackCore_Headless_1.0.35.AppImage
-./ShackCore_Headless_1.0.35
+<pre><code class="language-bash">unzip ShackCore_Headless_1.0.36.zip
+cd ShackCore_Headless_1.0.36
+chmod +x ShackCore_Headless_1.0.36 ShackCore_Headless_1.0.36.AppImage
+./ShackCore_Headless_1.0.36
 </code></pre>
-<p>Il lanciatore <code>ShackCore_Headless_1.0.35</code> forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se <code>libfuse2</code> non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.</p>
+<p>Il lanciatore <code>ShackCore_Headless_1.0.36</code> forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se <code>libfuse2</code> non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.</p>
 <p>Lancio diretto di emergenza:</p>
-<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.35.AppImage
+<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.36.AppImage
 </code></pre>
 <p>Il runtime Node.js è incluso: Node non è richiesto sul sistema.</p>
 <p>Facendo doppio clic su AppImage si apre automaticamente una finestra di terminale.
@@ -610,7 +610,7 @@ versione compatibile Mercury.</p>
 <li>fare clic su un codice per tornare a RADE e regolare la frequenza.</li>
 </ul>
 <p>Quando il modem è attivo, la stazione si registra con:</p>
-<pre><code class="language-text">ShackCore 1.0.35 by &lt;indicatif&gt;
+<pre><code class="language-text">ShackCore 1.0.36 by &lt;indicatif&gt;
 </code></pre>
 <h1 id="frequences">8. Frequenze di chiamata</h1>
 <h2 id="81-freedv-rade">8.1 FreeDV / RADE</h2>
@@ -937,7 +937,7 @@ versione compatibile Mercury.</p>
 </ul>
 <p>Nessun file personale è incluso nell'AppImage.</p>
 <h2 id="103-spegnimento">10.3 Spegnimento</h2>
-<pre><code class="language-bash">./ShackCore_Headless_1.0.35.AppImage --stop
+<pre><code class="language-bash">./ShackCore_Headless_1.0.36.AppImage --stop
 </code></pre>
 <h2 id="aggiornamento-104">Aggiornamento 10.4</h2>
 <p>Sostituisci AppImage e riavvia. Il lanciatore:</p>
@@ -1187,13 +1187,13 @@ Bug e suggerimenti: <strong>radio.f1fqn@gmail.com</strong></p>
 <tbody>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili</td>
-<td><code>ShackCore_RPi234_ARMv8_1.0.35.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.35_arm64.AppImage</code></td>
+<td><code>ShackCore_RPi234_ARMv8_1.0.36.img.xz</code></td>
+<td><code>ShackCore_Headless_1.0.36_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
-<td><code>ShackCore_RPi5_ARMv8_1.0.35.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.35_arm64-pi5.AppImage</code></td>
+<td><code>ShackCore_RPi5_ARMv8_1.0.36.img.xz</code></td>
+<td><code>ShackCore_Headless_1.0.36_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>

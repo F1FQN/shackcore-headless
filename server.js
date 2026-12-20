@@ -974,7 +974,12 @@ function serverLanAddresses() {
   const out = new Set(['127.0.0.1', '::1']);
   for (const entries of Object.values(os.networkInterfaces())) {
     for (const entry of entries || []) {
-      if (entry && entry.address) out.add(normalizeClientAddress(entry.address));
+      // Ne pas compter les alias ajoutés sur lo (ex. 192.0.2.1 pour le tunnel
+      // FRP) comme des adresses locales du serveur : un navigateur distant
+      // doit garder le mode audio distant (pont serveur), pas le mode local.
+      if (entry && entry.address && !entry.internal) {
+        out.add(normalizeClientAddress(entry.address));
+      }
     }
   }
   return out;

@@ -6,7 +6,7 @@ ShackCore est un serveur autonome : l’AppImage démarre le serveur, la configu
 
 - **Conception** : Patrick F1FQN
 - **Bugs et suggestions** : radio.f1fqn@gmail.com
-- **Version documentée** : 1.0.35
+- **Version documentée** : 1.0.36
 - **Licence** : AGPL-3.0-only
 
 
@@ -60,22 +60,22 @@ Déconnecter puis reconnecter la session après l’ajout au groupe `dialout`.
 ## Installation
 
 ```bash
-unzip ShackCore_Headless_1.0.35.zip
-cd ShackCore_Headless_1.0.35
-chmod +x ShackCore_Headless_1.0.35 ShackCore_Headless_1.0.35.AppImage
-./ShackCore_Headless_1.0.35
+unzip ShackCore_Headless_1.0.36.zip
+cd ShackCore_Headless_1.0.36
+chmod +x ShackCore_Headless_1.0.36 ShackCore_Headless_1.0.36.AppImage
+./ShackCore_Headless_1.0.36
 ```
 
 Un double-clic sur l’AppImage ouvre automatiquement une fenêtre de terminal.
 Le premier lancement y demande le profil de l’opérateur ; si la validation
 USB/CAT échoue, le terminal reste ouvert avec le message d’erreur.
 
-Le lanceur `ShackCore_Headless_1.0.35` force le mode sans FUSE : il fonctionne sur toutes les distributions Linux x86_64, même si `libfuse2` est absent. L’AppImage reste utilisable directement sur les systèmes où FUSE est présent.
+Le lanceur `ShackCore_Headless_1.0.36` force le mode sans FUSE : il fonctionne sur toutes les distributions Linux x86_64, même si `libfuse2` est absent. L’AppImage reste utilisable directement sur les systèmes où FUSE est présent.
 
 Si un lancement direct de l’AppImage est préféré :
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.35.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.36.AppImage
 ```
 
 Le runtime Node.js est inclus dans l’AppImage : aucune installation Node n’est nécessaire.
@@ -122,7 +122,7 @@ OK: ShackCore started in the background.
     Interface : http://127.0.0.1:7300/
     Network   : http://192.168.69.10:7300/
     Audio LAN : https://192.168.69.10:7388/
-    Stop      : ShackCore_Headless_1.0.35.AppImage --stop
+    Stop      : ShackCore_Headless_1.0.36.AppImage --stop
 
 You can close this window. The server continues in the background.
 ```
@@ -211,7 +211,7 @@ Politique de confidentialité : https://shackcore.eu/fr/confidentialite
 ## Arrêt et mise à jour
 
 ```bash
-./ShackCore_Headless_1.0.35.AppImage --stop
+./ShackCore_Headless_1.0.36.AppImage --stop
 ```
 
 Au redémarrage suivant, le lanceur :
