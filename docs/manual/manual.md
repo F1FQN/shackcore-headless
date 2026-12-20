@@ -1,6 +1,6 @@
 # À propos de ce manuel
 
-Ce manuel décrit **ShackCore 1.0.35**, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux ; la configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.
+Ce manuel décrit **ShackCore 1.0.35**, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux (PC x86_64 ou Raspberry Pi) ; les versions Windows et macOS sont en cours de développement. La configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.
 
 **Conception : Patrick F1FQN**  
 **Assistance IA : DeepSeek Flash**  
@@ -27,9 +27,10 @@ Ce manuel décrit **ShackCore 1.0.35**, logiciel de contrôle à distance pour �
 8. [Fréquences d'appel](#frequences) <span class="toc-page">27</span>
 9. [Réglages, aide et raccourcis](#reglages-aide) <span class="toc-page">29</span>
 10. [Fichiers, arrêt et maintenance](#fichiers-maintenance) <span class="toc-page">30</span>
-11. [Dépannage](#depannage) <span class="toc-page">31</span>
-12. [Profils d’utilisation : opérateur et SWL](#securite) <span class="toc-page">33</span>
-13. [Crédits et licences](#credits) <span class="toc-page">37</span>
+11. [Dépannage](#depannage) <span class="toc-page">32</span>
+12. [Profils d’utilisation : opérateur et SWL](#securite) <span class="toc-page">34</span>
+13. [Crédits et licences](#credits) <span class="toc-page">38</span>
+14. [Annexe — Raspberry Pi, Windows et macOS](#raspberry-pi) <span class="toc-page">39</span>
 
 # 1. Présentation {#presentation}
 
@@ -104,7 +105,7 @@ Le CAT et le PTT passent par le serveur. L’audio est capturé et restitué par
 
 ## 2.1 Prérequis
 
-- Linux x86_64 ;
+- PC Linux x86_64 ou Raspberry Pi (voir annexe) ;
 - Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.35 ;
 - `ffmpeg` pour l’enregistreur MP3 ;
 - câble USB de bonne qualité, blindé de préférence, avec ferrites clipsables possibles à chaque extrémité ;
@@ -933,4 +934,46 @@ ShackCore est distribué sous **AGPL-3.0-only**. Le code source correspondant es
 
 ---
 
-*Fin du manuel — ShackCore 1.0.35*
+# 14. Annexe — Raspberry Pi, Windows et macOS {#raspberry-pi}
+
+ShackCore est disponible pour PC Linux x86_64 et pour Raspberry Pi. Les versions Windows et macOS sont en cours de développement ; leurs sections de téléchargement seront activées lorsqu’elles seront disponibles.
+
+## Images et AppImage Raspberry Pi
+
+| Cible | Image SD à graver | AppImage ARM64 |
+| --- | --- | --- |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_1.0.35.img.xz` | `ShackCore_Headless_1.0.35_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_1.0.35.img.xz` | `ShackCore_Headless_1.0.35_arm64-pi5.AppImage` |
+
+Les images `.img.xz` ne doivent pas être décompressées : gravez-les directement sur une carte SD avec [Balena Etcher](https://etcher.balena.io/). Une carte de 8 Go minimum est recommandée. L’image RPi5 est spécifique au Raspberry Pi 5 ; l’image RPi234 couvre les Raspberry Pi 2 v1.2, 3, 4, Zero 2 W et les cartes CM compatibles.
+
+L’AppImage ARM64 est la même pour les deux variantes ; les noms de fichiers `arm64` et `arm64-pi5` sont distincts pour les statistiques de téléchargement. Elle peut être utilisée seule sur un système Raspberry Pi OS ou DietPi ARM64, avec Hamlib 5 et Node.js inclus.
+
+## Premier démarrage sur Raspberry Pi
+
+1. Graver l’image correspondant à la carte avec Balena Etcher.
+2. Connecter la Raspberry Pi en Ethernet et la démarrer. Le premier démarrage agrandit la partition.
+3. Se connecter en SSH :
+
+       ssh shackcore@shackcore.local
+
+   Le mot de passe initial est **shackcore**. Le premier login propose le choix de la langue (français, anglais, espagnol, italien, portugais), le clavier de la console, le changement du mot de passe et l’installation interactive de ShackCore.
+4. Une fois configuré, ouvrir :
+
+       https://shackcore.local:7388/
+
+   Le certificat HTTPS est auto-signé : accepter l’avertissement une fois.
+5. Le login root SSH est désactivé. L’administration se fait avec `sudo` (ou `sudo -i`). Chaque carte génère ses propres clés et son propre certificat.
+6. Pour plusieurs Raspberry Pi sur le même réseau, modifier `shackcore-hostname` sur la partition de démarrage avant le premier démarrage.
+
+## Mises à jour
+
+À la fin de l’assistant, un menu propose de vérifier et d’installer automatiquement une mise à jour ARM64 depuis shackcore.eu. La version en cours est sauvegardée dans `/var/backups/shackcore/` avant l’installation.
+
+Mise à jour manuelle : copier l’AppImage ARM64 dans `/home/shackcore/updates/` (SFTP/SCP), ou dans `/opt/shackcore/` avec `sudo`, puis redémarrer. Au boot, `shackcore-update.service` vérifie l’architecture et la version, sauvegarde la version en cours, applique `chmod 755` et remplace le runtime avant de lancer ShackCore.
+
+## Documentation commune
+
+Ce manuel est commun aux versions PC Linux x86_64 et Raspberry Pi. Les cinq langues (français, anglais, espagnol, italien, portugais) sont disponibles dans la section Téléchargements du site.
+
+La fiche de fonctionnement de ShackCore-Headless est jointe à la fin de ce manuel.

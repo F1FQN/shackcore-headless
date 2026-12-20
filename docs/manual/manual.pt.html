@@ -6,7 +6,7 @@
 <meta name="author" content="F1FQN">
 <meta name="description" content="ShackCore 1.0.35 complete manual">
 <link rel="stylesheet" href="manual.css">
-<style>@page { @bottom-left { content: "ShackCore 1.0.35 — Version LINUX — Manual do utilizador"; } }</style>
+<style>@page { @bottom-left { content: "ShackCore 1.0.35 — PC Linux / Raspberry Pi — Manual do utilizador"; } }</style>
 </head>
 <body>
 <div class="cover">
@@ -18,11 +18,11 @@
   <h1>Pilotar a estação<br>com ShackCore</h1>
   <p class="lead">Instalação, configuração no terminal, ligação CAT/USB, HTTPS e áudio seguro, interface web, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, frequências de chamada e resolução de problemas.</p>
   <div class="warning"><b>Transmissão real.</b> ShackCore controla um transmissor. Verifique a antena, a frequência, a potência e a presença de um operador antes de transmitir.</div>
-  <div class="edition"><span><b>Version LINUX</b></span><span>Versão <b>1.0.35</b></span><span>Edição <b>dezembro de 2026</b></span><span><b>F1FQN</b></span></div>
+  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versão <b>1.0.35</b></span><span>Edição <b>dezembro de 2026</b></span><span><b>F1FQN</b></span></div>
 </div>
 <main class="manual">
 <h1 id="sobre-este-manual">Sobre este manual</h1>
-<p>Este manual descreve o <strong>ShackCore 1.0.35</strong>, software de controlo remoto para transcetores compatíveis com o protocolo CAT / CI-V da ICOM. O servidor corre em Linux; a configuração inicial é feita no terminal e a utilização num navegador.</p>
+<p>Este manual descreve o <strong>ShackCore 1.0.35</strong>, software de controlo remoto para transcetores compatíveis com o protocolo CAT / CI-V da ICOM. O servidor funciona em Linux (PC x86_64 ou Raspberry Pi); as versões Windows e macOS estão em desenvolvimento. A configuração inicial é feita no terminal e a utilização num navegador.</p>
 <p><strong>Design: Patrick F1FQN</strong><br />
 <strong>Assistência IA: DeepSeek Flash</strong><br />
 <strong>Bugs e sugestões: radio.f1fqn@gmail.com</strong><br />
@@ -46,9 +46,10 @@
 <li><a href="#frequences">Frequências de chamada</a> <span class="toc-page">26</span></li>
 <li><a href="#reglages-aide">Definições, ajuda e atalhos</a> <span class="toc-page">28</span></li>
 <li><a href="#fichiers-maintenance">Ficheiros, paragem e manutenção</a> <span class="toc-page">29</span></li>
-<li><a href="#depannage">Resolução de problemas</a> <span class="toc-page">30</span></li>
-<li><a href="#securite">Perfis de utilização: operador e SWL</a> <span class="toc-page">32</span></li>
-<li><a href="#credits">Créditos e licenças</a> <span class="toc-page">36</span></li>
+<li><a href="#depannage">Resolução de problemas</a> <span class="toc-page">31</span></li>
+<li><a href="#securite">Perfis de utilização: operador e SWL</a> <span class="toc-page">33</span></li>
+<li><a href="#credits">Créditos e licenças</a> <span class="toc-page">37</span></li>
+<li><a href="#raspberry-pi">Anexo — Raspberry Pi, Windows e macOS</a> <span class="toc-page">38</span></li>
 </ol>
 <h1 id="presentation">1. Apresentação</h1>
 <h2 id="11-shackcore">1.1 ShackCore</h2>
@@ -142,14 +143,16 @@
 </ul>
 <h1 id="installation">2. Instalação</h1>
 <h2 id="21-pre-requisitos">2.1 Pré-requisitos</h2>
-<p>-Linux x86_64;
-- Hamlib 5 com suporte multicast, incluído na AppImage 1.0.35;
-- <code>ffmpeg</code> para gravador MP3;
-- cabo USB de boa qualidade, de preferência blindado, com ferrites de clip possíveis em cada extremidade;
-- PulseAudio ou PipeWire com <code>parec</code> e <code>pacat</code> para a ponte de áudio;
-- utilizador membro do grupo <code>dialout</code>;
-- terminal interativo para a primeira configuração;
-- browser recente.</p>
+<ul>
+<li>PC Linux x86_64 ou Raspberry Pi (ver anexo);</li>
+<li>Hamlib 5 com suporte multicast, incluído na AppImage 1.0.35;</li>
+<li><code>ffmpeg</code> para gravador MP3;</li>
+<li>cabo USB de boa qualidade, de preferência blindado, com ferrites de clip possíveis em cada extremidade;</li>
+<li>PulseAudio ou PipeWire com <code>parec</code> e <code>pacat</code> para a ponte de áudio;</li>
+<li>utilizador membro do grupo <code>dialout</code>;</li>
+<li>terminal interativo para a primeira configuração;</li>
+<li>browser recente.</li>
+</ul>
 <pre><code class="language-bash">sudo apt update
 sudo apt install ffmpeg
 sudo usermod -aG dialout &quot;$USER&quot;
@@ -1170,7 +1173,54 @@ Bugs e sugestões: <strong>radio.f1fqn@gmail.com</strong></p>
 <h2 id="133-licenca-do-projeto">13.3 Licença do Projeto</h2>
 <p>ShackCore é distribuído em <strong>apenas AGPL-3.0</strong>. O código-fonte correspondente é fornecido com cada pacote.</p>
 <hr />
-<p><em>Fim do manual — ShackCore 1.0.35</em></p>
+<h1 id="raspberry-pi">14. Anexo — Raspberry Pi, Windows e macOS</h1>
+<p>O ShackCore está disponível para PC Linux x86_64 e para Raspberry Pi. As versões Windows e macOS estão em desenvolvimento; as suas secções de transferência serão ativadas quando estiverem disponíveis.</p>
+<h2 id="imagens-e-appimage-raspberry-pi">Imagens e AppImage Raspberry Pi</h2>
+<table>
+<thead>
+<tr>
+<th>Destino</th>
+<th>Imagem SD para gravar</th>
+<th>AppImage ARM64</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatíveis</td>
+<td><code>ShackCore_RPi234_ARMv8_1.0.35.img.xz</code></td>
+<td><code>ShackCore_Headless_1.0.35_arm64.AppImage</code></td>
+</tr>
+<tr>
+<td>Raspberry Pi 5</td>
+<td><code>ShackCore_RPi5_ARMv8_1.0.35.img.xz</code></td>
+<td><code>ShackCore_Headless_1.0.35_arm64-pi5.AppImage</code></td>
+</tr>
+</tbody>
+</table>
+<p>As imagens <code>.img.xz</code> não devem ser descomprimidas: grave-as diretamente num cartão SD com <a href="https://etcher.balena.io/">Balena Etcher</a>. Recomenda-se um cartão de pelo menos 8 GB. A imagem RPi5 é específica para o Raspberry Pi 5; a imagem RPi234 cobre Raspberry Pi 2 v1.2, 3, 4, Zero 2 W e placas CM compatíveis.</p>
+<p>A AppImage ARM64 é a mesma para as duas variantes; os nomes <code>arm64</code> e <code>arm64-pi5</code> são distintos para as estatísticas de transferência. Pode ser utilizada isoladamente num sistema Raspberry Pi OS ou DietPi ARM64, com Hamlib 5 e Node.js incluídos.</p>
+<h2 id="primeiro-arranque-no-raspberry-pi">Primeiro arranque no Raspberry Pi</h2>
+<ol>
+<li>Grave a imagem correspondente à placa com o Balena Etcher.</li>
+<li>Ligue o Raspberry Pi à Ethernet e arranque-o. O primeiro arranque expande a partição.</li>
+<li>
+<p>Ligue-se por SSH:</p>
+<p>ssh shackcore@shackcore.local</p>
+</li>
+</ol>
+<p>A palavra-passe inicial é <strong>shackcore</strong>. O primeiro início de sessão propõe a escolha da língua (francês, inglês, espanhol, italiano, português), o teclado da consola, a alteração da palavra-passe e a instalação interativa do ShackCore.
+4. Depois de configurado, abra:</p>
+<pre><code>   https://shackcore.local:7388/
+</code></pre>
+<p>O certificado HTTPS é autoassinado: aceite o aviso uma vez.
+5. O acesso SSH direto como root está desativado. A administração é feita com <code>sudo</code> (ou <code>sudo -i</code>). Cada placa gera as suas próprias chaves e o seu certificado.
+6. Para vários Raspberry Pi na mesma rede, altere <code>shackcore-hostname</code> na partição de arranque antes do primeiro arranque.</p>
+<h2 id="atualizacoes">Atualizações</h2>
+<p>No final do assistente, um menu permite verificar e instalar automaticamente uma atualização ARM64 a partir de shackcore.eu. A versão atual é salvaguardada em <code>/var/backups/shackcore/</code> antes da instalação.</p>
+<p>Atualização manual: copie a AppImage ARM64 para <code>/home/shackcore/updates/</code> (SFTP/SCP), ou para <code>/opt/shackcore/</code> com <code>sudo</code>, e reinicie. No arranque, o <code>shackcore-update.service</code> verifica a arquitetura e a versão, salvaguarda a versão atual, aplica <code>chmod 755</code> e substitui o runtime antes de iniciar o ShackCore.</p>
+<h2 id="documentacao-comum">Documentação comum</h2>
+<p>Este manual é comum às versões PC Linux x86_64 e Raspberry Pi. As cinco línguas (francês, inglês, espanhol, italiano, português) estão disponíveis na secção Transferências do site.</p>
+<p>A ficha de funcionamento do ShackCore-Headless está incluída no final deste manual.</p>
 </main>
 </body>
 </html>
