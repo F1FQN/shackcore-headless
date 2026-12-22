@@ -196,7 +196,9 @@ A palavra-passe definida durante a instalação, ou mais tarde, controla o acess
 
 | Recurso | Ligação |
 |---|---|
-| **WEB** | — |
+| **WEB** | [https://shackcore.eu](https://shackcore.eu) |
+| Estação remota | [https://shackcore.eu/pt/estacao-remota](https://shackcore.eu/pt/estacao-remota) |
+| IC-7300 em remoto | [https://shackcore.eu/pt/ic-7300-remoto](https://shackcore.eu/pt/ic-7300-remoto) |
 | Grupo Telegram | [https://t.me/shackcore](https://t.me/shackcore) |
 | **GITHUB** | [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless) |
 | Contacto | [radio.f1fqn@gmail.com](mailto:radio.f1fqn@gmail.com) |

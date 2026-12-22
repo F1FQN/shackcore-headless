@@ -196,7 +196,9 @@ La password definita durante la configurazione, o in seguito, regola l’accesso
 
 | Risorsa | Collegamento |
 |---|---|
-| **WEB** | — |
+| **WEB** | [https://shackcore.eu](https://shackcore.eu) |
+| Stazione remota | [https://shackcore.eu/it/stazione-remota](https://shackcore.eu/it/stazione-remota) |
+| IC-7300 in remoto | [https://shackcore.eu/it/ic-7300-remoto](https://shackcore.eu/it/ic-7300-remoto) |
 | Gruppo Telegram | [https://t.me/shackcore](https://t.me/shackcore) |
 | **GITHUB** | [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless) |
 | Contatto | [radio.f1fqn@gmail.com](mailto:radio.f1fqn@gmail.com) |

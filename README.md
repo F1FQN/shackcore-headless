@@ -196,7 +196,9 @@ Le mot de passe défini lors de l’initialisation, ou plus tard, régit l’acc
 
 | Ressource | Lien |
 |---|---|
-| **WEB** | — |
+| **WEB** | [https://shackcore.eu](https://shackcore.eu) |
+| Station distante | [https://shackcore.eu/fr/station-distante](https://shackcore.eu/fr/station-distante) |
+| IC-7300 à distance | [https://shackcore.eu/fr/ic-7300-a-distance](https://shackcore.eu/fr/ic-7300-a-distance) |
 | Groupe Telegram | [https://t.me/shackcore](https://t.me/shackcore) |
 | **GITHUB** | [https://github.com/F1FQN/shackcore-headless](https://github.com/F1FQN/shackcore-headless) |
 | Contact | [radio.f1fqn@gmail.com](mailto:radio.f1fqn@gmail.com) |
