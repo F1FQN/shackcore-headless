@@ -938,16 +938,18 @@ ShackCore is distributed under **AGPL-3.0-only**. The corresponding source code 
 
 ShackCore is available for Linux PCs (x86_64) and for Raspberry Pi. Windows and macOS versions are in development; their download sections will be enabled when available.
 
-## Raspberry Pi images and AppImage
+## BASE SD images and ARM64 AppImage
 
-| Target | SD image to flash | ARM64 AppImage |
+| Target | BASE SD image to flash | ARM64 AppImage |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, compatible CM | `ShackCore_RPi234_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, compatible CM | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+
+The BASE SD images are base images, without a version number: they are not rebuilt for each update and update automatically.
 
 Do not extract the `.img.xz` images: flash them directly to an SD card with [Balena Etcher](https://etcher.balena.io/). An SD card of at least 8 GB is recommended. The RPi5 image is specific to the Raspberry Pi 5; the RPi234 image covers Raspberry Pi 2 v1.2, 3, 4, Zero 2 W and compatible CM boards.
 
-The ARM64 AppImage is the same for both variants; the file names `arm64` and `arm64-pi5` are distinct for download statistics. It can be used alone on a Raspberry Pi OS or DietPi ARM64 system, with Hamlib 5 and Node.js included.
+The standalone ARM64 AppImage is for those who want to install ShackCore on their own already-installed Raspberry Pi OS or DietPi ARM64 system; it does not contain the SD image. It is the same for both variants; the file names `arm64` and `arm64-pi5` are distinct for download statistics. Hamlib 5 and Node.js are included.
 
 ## First boot on Raspberry Pi
 

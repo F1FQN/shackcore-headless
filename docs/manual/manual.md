@@ -938,16 +938,18 @@ ShackCore est distribué sous **AGPL-3.0-only**. Le code source correspondant es
 
 ShackCore est disponible pour PC Linux x86_64 et pour Raspberry Pi. Les versions Windows et macOS sont en cours de développement ; leurs sections de téléchargement seront activées lorsqu’elles seront disponibles.
 
-## Images et AppImage Raspberry Pi
+## Images SD BASE et AppImage ARM64
 
-| Cible | Image SD à graver | AppImage ARM64 |
+| Cible | Image SD BASE à graver | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+
+Les images SD BASE sont des images de base, sans numéro de version : elles ne sont pas reconstruites à chaque mise à jour et se mettent à jour automatiquement.
 
 Les images `.img.xz` ne doivent pas être décompressées : gravez-les directement sur une carte SD avec [Balena Etcher](https://etcher.balena.io/). Une carte de 8 Go minimum est recommandée. L’image RPi5 est spécifique au Raspberry Pi 5 ; l’image RPi234 couvre les Raspberry Pi 2 v1.2, 3, 4, Zero 2 W et les cartes CM compatibles.
 
-L’AppImage ARM64 est la même pour les deux variantes ; les noms de fichiers `arm64` et `arm64-pi5` sont distincts pour les statistiques de téléchargement. Elle peut être utilisée seule sur un système Raspberry Pi OS ou DietPi ARM64, avec Hamlib 5 et Node.js inclus.
+L’AppImage ARM64 seule s’adresse à ceux qui veulent installer ShackCore sur leur propre système Raspberry Pi OS ou DietPi ARM64 déjà installé ; elle ne contient pas l’image SD. Elle est la même pour les deux variantes ; les noms de fichiers `arm64` et `arm64-pi5` sont distincts pour les statistiques de téléchargement. Hamlib 5 et Node.js sont inclus.
 
 ## Premier démarrage sur Raspberry Pi
 

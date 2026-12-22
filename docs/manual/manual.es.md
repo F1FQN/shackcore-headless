@@ -938,16 +938,18 @@ ShackCore se distribuye bajo **AGPL-3.0-only**. El código fuente correspondient
 
 ShackCore está disponible para PC Linux x86_64 y para Raspberry Pi. Las versiones de Windows y macOS están en desarrollo; sus secciones de descarga se activarán cuando estén disponibles.
 
-## Imágenes y AppImage Raspberry Pi
+## Imágenes SD BASE y AppImage ARM64
 
-| Destino | Imagen SD para grabar | AppImage ARM64 |
+| Destino | Imagen SD BASE para grabar | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+
+Las imágenes SD BASE son imágenes de base, sin número de versión: no se reconstruyen en cada actualización y se actualizan automáticamente.
 
 Las imágenes `.img.xz` no deben descomprimirse: grábela directamente en una tarjeta SD con [Balena Etcher](https://etcher.balena.io/). Se recomienda una tarjeta de al menos 8 GB. La imagen RPi5 es específica del Raspberry Pi 5; la imagen RPi234 cubre Raspberry Pi 2 v1.2, 3, 4, Zero 2 W y placas CM compatibles.
 
-La AppImage ARM64 es la misma para ambas variantes; los nombres `arm64` y `arm64-pi5` son distintos para las estadísticas de descarga. Puede utilizarse sola en un sistema Raspberry Pi OS o DietPi ARM64, con Hamlib 5 y Node.js incluidos.
+La AppImage ARM64 sola está pensada para quienes quieren instalar ShackCore en su propio sistema Raspberry Pi OS o DietPi ARM64 ya instalado; no contiene la imagen SD. Es la misma para ambas variantes; los nombres `arm64` y `arm64-pi5` son distintos para las estadísticas de descarga. Hamlib 5 y Node.js incluidos.
 
 ## Primer arranque en Raspberry Pi
 

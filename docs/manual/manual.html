@@ -1175,30 +1175,31 @@ Bugs et suggestions : <strong>radio.f1fqn@gmail.com</strong></p>
 <hr />
 <h1 id="raspberry-pi">14. Annexe — Raspberry Pi, Windows et macOS</h1>
 <p>ShackCore est disponible pour PC Linux x86_64 et pour Raspberry Pi. Les versions Windows et macOS sont en cours de développement ; leurs sections de téléchargement seront activées lorsqu’elles seront disponibles.</p>
-<h2 id="images-et-appimage-raspberry-pi">Images et AppImage Raspberry Pi</h2>
+<h2 id="images-sd-base-et-appimage-arm64">Images SD BASE et AppImage ARM64</h2>
 <table>
 <thead>
 <tr>
 <th>Cible</th>
-<th>Image SD à graver</th>
+<th>Image SD BASE à graver</th>
 <th>AppImage ARM64</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles</td>
-<td><code>ShackCore_RPi234_ARMv8_1.0.36.img.xz</code></td>
+<td><code>ShackCore_RPi234_ARMv8_BASE.img.xz</code></td>
 <td><code>ShackCore_Headless_1.0.36_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
-<td><code>ShackCore_RPi5_ARMv8_1.0.36.img.xz</code></td>
+<td><code>ShackCore_RPi5_ARMv8_BASE.img.xz</code></td>
 <td><code>ShackCore_Headless_1.0.36_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>
+<p>Les images SD BASE sont des images de base, sans numéro de version : elles ne sont pas reconstruites à chaque mise à jour et se mettent à jour automatiquement.</p>
 <p>Les images <code>.img.xz</code> ne doivent pas être décompressées : gravez-les directement sur une carte SD avec <a href="https://etcher.balena.io/">Balena Etcher</a>. Une carte de 8 Go minimum est recommandée. L’image RPi5 est spécifique au Raspberry Pi 5 ; l’image RPi234 couvre les Raspberry Pi 2 v1.2, 3, 4, Zero 2 W et les cartes CM compatibles.</p>
-<p>L’AppImage ARM64 est la même pour les deux variantes ; les noms de fichiers <code>arm64</code> et <code>arm64-pi5</code> sont distincts pour les statistiques de téléchargement. Elle peut être utilisée seule sur un système Raspberry Pi OS ou DietPi ARM64, avec Hamlib 5 et Node.js inclus.</p>
+<p>L’AppImage ARM64 seule s’adresse à ceux qui veulent installer ShackCore sur leur propre système Raspberry Pi OS ou DietPi ARM64 déjà installé ; elle ne contient pas l’image SD. Elle est la même pour les deux variantes ; les noms de fichiers <code>arm64</code> et <code>arm64-pi5</code> sont distincts pour les statistiques de téléchargement. Hamlib 5 et Node.js sont inclus.</p>
 <h2 id="premier-demarrage-sur-raspberry-pi">Premier démarrage sur Raspberry Pi</h2>
 <ol>
 <li>Graver l’image correspondant à la carte avec Balena Etcher.</li>

@@ -938,16 +938,18 @@ ShackCore è distribuito solo con **AGPL-3.0**. Il codice sorgente corrispondent
 
 ShackCore è disponibile per PC Linux x86_64 e per Raspberry Pi. Le versioni Windows e macOS sono in sviluppo; le loro sezioni di download saranno attivate quando disponibili.
 
-## Immagini e AppImage Raspberry Pi
+## Immagini SD BASE e AppImage ARM64
 
-| Destinazione | Immagine SD da masterizzare | AppImage ARM64 |
+| Destinazione | Immagine SD BASE da masterizzare | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+
+Le immagini SD BASE sono immagini di base, senza numero di versione: non vengono ricostruite a ogni aggiornamento e si aggiornano automaticamente.
 
 Le immagini `.img.xz` non devono essere estratte: masterizzatele direttamente su una scheda SD con [Balena Etcher](https://etcher.balena.io/). Si raccomanda una scheda da almeno 8 GB. L’immagine RPi5 è specifica per il Raspberry Pi 5; l’immagine RPi234 copre Raspberry Pi 2 v1.2, 3, 4, Zero 2 W e schede CM compatibili.
 
-L’AppImage ARM64 è la stessa per entrambe le varianti; i nomi `arm64` e `arm64-pi5` sono distinti per le statistiche di download. Può essere utilizzata da sola su un sistema Raspberry Pi OS o DietPi ARM64, con Hamlib 5 e Node.js inclusi.
+L’AppImage ARM64 da sola è destinata a chi vuole installare ShackCore sul proprio sistema Raspberry Pi OS o DietPi ARM64 già installato; non contiene l’immagine SD. È la stessa per entrambe le varianti; i nomi `arm64` e `arm64-pi5` sono distinti per le statistiche di download. Hamlib 5 e Node.js inclusi.
 
 ## Primo avvio su Raspberry Pi
 

@@ -1175,30 +1175,31 @@ Bugs and suggestions: <strong>radio.f1fqn@gmail.com</strong></p>
 <hr />
 <h1 id="raspberry-pi">14. Annex — Raspberry Pi, Windows and macOS</h1>
 <p>ShackCore is available for Linux PCs (x86_64) and for Raspberry Pi. Windows and macOS versions are in development; their download sections will be enabled when available.</p>
-<h2 id="raspberry-pi-images-and-appimage">Raspberry Pi images and AppImage</h2>
+<h2 id="base-sd-images-and-arm64-appimage">BASE SD images and ARM64 AppImage</h2>
 <table>
 <thead>
 <tr>
 <th>Target</th>
-<th>SD image to flash</th>
+<th>BASE SD image to flash</th>
 <th>ARM64 AppImage</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, compatible CM</td>
-<td><code>ShackCore_RPi234_ARMv8_1.0.36.img.xz</code></td>
+<td><code>ShackCore_RPi234_ARMv8_BASE.img.xz</code></td>
 <td><code>ShackCore_Headless_1.0.36_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
-<td><code>ShackCore_RPi5_ARMv8_1.0.36.img.xz</code></td>
+<td><code>ShackCore_RPi5_ARMv8_BASE.img.xz</code></td>
 <td><code>ShackCore_Headless_1.0.36_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>
+<p>The BASE SD images are base images, without a version number: they are not rebuilt for each update and update automatically.</p>
 <p>Do not extract the <code>.img.xz</code> images: flash them directly to an SD card with <a href="https://etcher.balena.io/">Balena Etcher</a>. An SD card of at least 8 GB is recommended. The RPi5 image is specific to the Raspberry Pi 5; the RPi234 image covers Raspberry Pi 2 v1.2, 3, 4, Zero 2 W and compatible CM boards.</p>
-<p>The ARM64 AppImage is the same for both variants; the file names <code>arm64</code> and <code>arm64-pi5</code> are distinct for download statistics. It can be used alone on a Raspberry Pi OS or DietPi ARM64 system, with Hamlib 5 and Node.js included.</p>
+<p>The standalone ARM64 AppImage is for those who want to install ShackCore on their own already-installed Raspberry Pi OS or DietPi ARM64 system; it does not contain the SD image. It is the same for both variants; the file names <code>arm64</code> and <code>arm64-pi5</code> are distinct for download statistics. Hamlib 5 and Node.js are included.</p>
 <h2 id="first-boot-on-raspberry-pi">First boot on Raspberry Pi</h2>
 <ol>
 <li>Flash the image matching the board with Balena Etcher.</li>

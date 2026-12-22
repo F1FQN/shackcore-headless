@@ -938,16 +938,18 @@ ShackCore é distribuído em **apenas AGPL-3.0**. O código-fonte correspondente
 
 O ShackCore está disponível para PC Linux x86_64 e para Raspberry Pi. As versões Windows e macOS estão em desenvolvimento; as suas secções de transferência serão ativadas quando estiverem disponíveis.
 
-## Imagens e AppImage Raspberry Pi
+## Imagens SD BASE e AppImage ARM64
 
-| Destino | Imagem SD para gravar | AppImage ARM64 |
+| Destino | Imagem SD BASE para gravar | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatíveis | `ShackCore_RPi234_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_1.0.36.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatíveis | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+
+As imagens SD BASE são imagens de base, sem número de versão: não são reconstruídas em cada atualização e atualizam-se automaticamente.
 
 As imagens `.img.xz` não devem ser descomprimidas: grave-as diretamente num cartão SD com [Balena Etcher](https://etcher.balena.io/). Recomenda-se um cartão de pelo menos 8 GB. A imagem RPi5 é específica para o Raspberry Pi 5; a imagem RPi234 cobre Raspberry Pi 2 v1.2, 3, 4, Zero 2 W e placas CM compatíveis.
 
-A AppImage ARM64 é a mesma para as duas variantes; os nomes `arm64` e `arm64-pi5` são distintos para as estatísticas de transferência. Pode ser utilizada isoladamente num sistema Raspberry Pi OS ou DietPi ARM64, com Hamlib 5 e Node.js incluídos.
+A AppImage ARM64 isolada destina-se a quem quer instalar o ShackCore no seu próprio sistema Raspberry Pi OS ou DietPi ARM64 já instalado; não contém a imagem SD. É a mesma para as duas variantes; os nomes `arm64` e `arm64-pi5` são distintos para as estatísticas de transferência. Hamlib 5 e Node.js incluídos.
 
 ## Primeiro arranque no Raspberry Pi
 

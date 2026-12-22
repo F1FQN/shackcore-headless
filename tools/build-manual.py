@@ -107,4 +107,12 @@ cmd = [
     HTML.as_uri(),
 ]
 subprocess.run(cmd, check=True)
+# Joindre la fiche de fonctionnement correspondant à la langue et à la version.
+SHEET = ROOT / "docs" / "schemas" / f"ShackCore_Headless_Schema_Fonctionnement_{VERSION}_{LANG.upper()}.pdf"
+if SHEET.exists():
+    merged = OUT.with_name(OUT.name + ".with-sheet.pdf")
+    subprocess.run(["pdfunite", str(OUT), str(SHEET), str(merged)], check=True)
+    merged.replace(OUT)
+else:
+    print(f"Attention : fiche absente : {SHEET}", file=sys.stderr)
 print(OUT)

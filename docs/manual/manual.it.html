@@ -1175,30 +1175,31 @@ Bug e suggerimenti: <strong>radio.f1fqn@gmail.com</strong></p>
 <hr />
 <h1 id="raspberry-pi">14. Appendice — Raspberry Pi, Windows e macOS</h1>
 <p>ShackCore è disponibile per PC Linux x86_64 e per Raspberry Pi. Le versioni Windows e macOS sono in sviluppo; le loro sezioni di download saranno attivate quando disponibili.</p>
-<h2 id="immagini-e-appimage-raspberry-pi">Immagini e AppImage Raspberry Pi</h2>
+<h2 id="immagini-sd-base-e-appimage-arm64">Immagini SD BASE e AppImage ARM64</h2>
 <table>
 <thead>
 <tr>
 <th>Destinazione</th>
-<th>Immagine SD da masterizzare</th>
+<th>Immagine SD BASE da masterizzare</th>
 <th>AppImage ARM64</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili</td>
-<td><code>ShackCore_RPi234_ARMv8_1.0.36.img.xz</code></td>
+<td><code>ShackCore_RPi234_ARMv8_BASE.img.xz</code></td>
 <td><code>ShackCore_Headless_1.0.36_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
-<td><code>ShackCore_RPi5_ARMv8_1.0.36.img.xz</code></td>
+<td><code>ShackCore_RPi5_ARMv8_BASE.img.xz</code></td>
 <td><code>ShackCore_Headless_1.0.36_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>
+<p>Le immagini SD BASE sono immagini di base, senza numero di versione: non vengono ricostruite a ogni aggiornamento e si aggiornano automaticamente.</p>
 <p>Le immagini <code>.img.xz</code> non devono essere estratte: masterizzatele direttamente su una scheda SD con <a href="https://etcher.balena.io/">Balena Etcher</a>. Si raccomanda una scheda da almeno 8 GB. L’immagine RPi5 è specifica per il Raspberry Pi 5; l’immagine RPi234 copre Raspberry Pi 2 v1.2, 3, 4, Zero 2 W e schede CM compatibili.</p>
-<p>L’AppImage ARM64 è la stessa per entrambe le varianti; i nomi <code>arm64</code> e <code>arm64-pi5</code> sono distinti per le statistiche di download. Può essere utilizzata da sola su un sistema Raspberry Pi OS o DietPi ARM64, con Hamlib 5 e Node.js inclusi.</p>
+<p>L’AppImage ARM64 da sola è destinata a chi vuole installare ShackCore sul proprio sistema Raspberry Pi OS o DietPi ARM64 già installato; non contiene l’immagine SD. È la stessa per entrambe le varianti; i nomi <code>arm64</code> e <code>arm64-pi5</code> sono distinti per le statistiche di download. Hamlib 5 e Node.js inclusi.</p>
 <h2 id="primo-avvio-su-raspberry-pi">Primo avvio su Raspberry Pi</h2>
 <ol>
 <li>Masterizzate l’immagine corrispondente alla scheda con Balena Etcher.</li>
