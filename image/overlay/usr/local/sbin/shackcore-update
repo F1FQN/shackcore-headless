@@ -568,7 +568,9 @@ install_latest_from_site() {
     return 13
   fi
   if is_configured; then
-    if ! systemctl restart shackcore-headless.service; then
+    # --no-block évite l’interblocage avec l’ordonnancement de démarrage :
+    # shackcore-headless.service est ordonné après shackcore-update.service.
+    if ! systemctl --no-block restart shackcore-headless.service; then
       log "service restart failed"
       return 13
     fi

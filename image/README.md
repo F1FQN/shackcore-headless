@@ -1,6 +1,6 @@
 # Image ShackCore pour Raspberry Pi
 
-## Base révisée — correctif clavier pré-login
+## Base révisée — correctifs clavier et mise à jour automatique
 
 Les images SD BASE ont été révisées le **23 décembre 2026** pour corriger
 l'accès à la console avec un clavier QWERTY ou une autre disposition.
@@ -13,6 +13,8 @@ l'accès à la console avec un clavier QWERTY ou une autre disposition.
   et n'est pas affecté par la disposition de la console.
 - Le mot de passe par défaut reste `shackcore` ; il doit être changé au
   premier login.
+- Le service de mise à jour redémarre ShackCore en mode non bloquant afin
+  d’éviter un interblocage avec son propre ordonnancement de démarrage.
 
 Les images sont destinées à être gravées sur une carte SD avec Raspberry Pi
 Imager ou Balena Etcher. Elles sont construites à partir des images DietPi
@@ -22,18 +24,19 @@ ARM64 Trixie pour RPi234 et RPi5 et intègrent l’AppImage
 
 ## Mise à jour applicative 1.0.37
 
-Les images SD BASE ne sont pas reconstruites pour la version 1.0.37. Elles
-restent basées sur l’AppImage 1.0.36 et installent automatiquement l’AppImage
-ARM64 1.0.37 au démarrage via `shackcore-update`. Pour une installation neuve,
-il suffit donc de graver l’image BASE actuelle puis de laisser la mise à jour
+Les images SD BASE restent basées sur l’AppImage 1.0.36 et installent
+automatiquement l’AppImage ARM64 1.0.37 au démarrage via `shackcore-update`.
+Elles ont de nouveau été révisées le 23 décembre 2026 pour corriger
+l’ordonnancement du redémarrage après mise à jour. Pour une installation neuve,
+il suffit de graver l’image BASE actuelle puis de laisser la mise à jour
 s’effectuer.
 
 ## Livraison de cette version
 
 - image RPi234 : `ShackCore_RPi234_ARMv8_BASE.img.xz` (623 Mio) ;
-- SHA-256 RPi234 : `0575cbd76f75dc8b83981abc57427348e04d7486276eae1ae3cca4a42eae06df` ;
+- SHA-256 RPi234 : `7dfcaef332dc12a324b9874937f10354a674d35aa14c90f40636e4732b0cfb1f` ;
 - image RPi5 : `ShackCore_RPi5_ARMv8_BASE.img.xz` (626 Mio) ;
-- SHA-256 RPi5 : `0295715e28ea086816f876288d2f3f78e23ef879d64693dfc620d85b7473ec87` ;
+- SHA-256 RPi5 : `099ee20e1b9afba4aa4feae676ea91c9bf3ffc21cc501697817cfcacf52688f6` ;
 - contrôle : comparer les sommes avec `SHA256SUMS` de la release ;
 - taille décompressée : 4 Gio.
 
