@@ -18,7 +18,7 @@ tar \
   --exclude='./test/.tmp*' \
   -czf "$OUT" \
   LICENSE README.md README.en.md README.es.md README.it.md README.pt.md THIRD_PARTY_NOTICES.md package.json config.example.json server.js start.sh \
-  lib public vendor docs test tools headless
+  lib public vendor docs test tools headless image
 sha256sum "$OUT" > "$OUT.sha256"
 printf 'Source archive: %s\n' "$OUT"
 cat "$OUT.sha256"

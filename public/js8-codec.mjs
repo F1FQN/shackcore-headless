@@ -104,14 +104,19 @@ let modulePromise = null;
 
 // Public init: resolves to a thin handle exposing encode/decoder.
 // Idempotent — repeated calls return the same module.
-export async function js8Init() {
-    if (modulePromise) return modulePromise;
-    modulePromise = (async () => {
+export async function js8Init(options = {}) {
+    // Node.js (workers serveur) ne dispose pas de fetch(file://). Le
+    // chargeur accepte wasmBinary, ce qui permet d'utiliser le même codec
+    // WASM côté navigateur et côté serveur.
+    const key = options.wasmBinary ? 'node' : 'browser';
+    if (modulePromise && modulePromise.key === key) return modulePromise.promise;
+    const promise = (async () => {
         const createJS8 = (await import("./js8/js8.mjs")).default;
-        const Module = await createJS8();
+        const Module = await createJS8(options);
         return new JS8Module(Module);
     })();
-    return modulePromise;
+    modulePromise = { key, promise };
+    return promise;
 }
 
 class JS8Module {

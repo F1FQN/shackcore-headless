@@ -12,7 +12,7 @@ const { execFile, execFileSync, spawn } = require('child_process');
 
 const {
   ROOT, CONFIG_FILE, loadConfig, saveConfig, publicConfig, deepMerge,
-  DEFAULT_MEMORIES, MEMORY_SLOTS, normalizeAudioLabels, normalizePrivacy,
+  DEFAULT_MEMORIES, MEMORY_SLOTS, normalizeAudioLabels, normalizePrivacy, sanitizeMacros,
 } = require('./lib/config');
 const { RigManager } = require('./lib/rig-manager');
 const { fetchManifest } = require('./lib/update-check');
@@ -27,6 +27,7 @@ const { ModeProfileManager } = require('./lib/mode-profiles');
 const { SstvWorkerRx } = require('./lib/sstv-worker-rx');
 const { Js8ServerRx } = require('./lib/js8-server-rx');
 const { Js8Inbox } = require('./lib/js8-inbox');
+const { QsoLog } = require('./lib/qso-log');
 const { RttyServerRx } = require('./lib/rtty-server-rx');
 const { CwServerRx } = require('./lib/cw-server-rx');
 const {
@@ -907,8 +908,10 @@ function sanitizeConfig(raw = {}) {
     out.ui = {
       pttOnSpace: Boolean(raw.ui.pttOnSpace),
       scanStep: clamp(Math.trunc(Number(raw.ui.scanStep) || 1000), 10, 25000),
+      sstvAutoSave: Boolean(raw.ui.sstvAutoSave),
     };
   }
+  if (raw.macros && typeof raw.macros === 'object') out.macros = sanitizeMacros(raw.macros);
   if (Array.isArray(raw.memories)) {
     out.memories = Array.from({ length: MEMORY_SLOTS }, (_, i) => {
       const m = raw.memories[i] || DEFAULT_MEMORIES[i] || {};
@@ -1540,6 +1543,15 @@ async function handleApi(req, res, url) {
   if (req.method === 'POST' && p === '/api/sstv/rx/stop') {
     return json(res, 200, { ok: true, sstv: sstvServerRx.stop() });
   }
+  if (req.method === 'POST' && p === '/api/sstv/autosave') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    const enabled = body.enabled === true || body.enabled === 1 || body.enabled === '1';
+    config.ui = { ...(config.ui || {}), sstvAutoSave: enabled };
+    saveConfig(config);
+    let status = sstvServerRx.setAutoSave(enabled);
+    if (enabled && !status.running) status = sstvServerRx.start();
+    return json(res, 200, { ok: !status.error, sstv: status });
+  }
   if (req.method === 'GET' && p === '/api/js8/inbox') {
     js8Inbox.setCallsign(config.station?.callsign || '');
     return json(res, 200, { ok: true, ...js8Inbox.list() });
@@ -1572,7 +1584,7 @@ async function handleApi(req, res, url) {
   }
   if (req.method === 'POST' && p === '/api/rtty/rx/start') {
     let body = {}; try { body = await readBody(req); } catch (_) {}
-    return json(res, 200, { ok: true, rtty: rttyServerRx.start({ reverse: !!body.reverse, centerHz: Number(body.centerHz) || 800 }) });
+    return json(res, 200, { ok: true, rtty: rttyServerRx.start({ reverse: !!body.reverse, centerHz: Number(body.centerHz) || 800, profile: body.profile }) });
   }
   if (req.method === 'POST' && p === '/api/rtty/rx/stop') {
     return json(res, 200, { ok: true, rtty: rttyServerRx.stop() });
@@ -1580,6 +1592,10 @@ async function handleApi(req, res, url) {
   if (req.method === 'POST' && p === '/api/rtty/rx/reverse') {
     let body = {}; try { body = await readBody(req); } catch (_) {}
     return json(res, 200, { ok: true, rtty: rttyServerRx.setReverse(!!body.reverse) });
+  }
+  if (req.method === 'POST' && p === '/api/rtty/rx/profile') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    return json(res, 200, { ok: true, rtty: rttyServerRx.setProfile(body.profile) });
   }
   if (req.method === 'POST' && p === '/api/rtty/rx/center') {
     let body = {}; try { body = await readBody(req); } catch (_) {}
@@ -1789,6 +1805,37 @@ async function handleApi(req, res, url) {
     });
     ffmpeg.stdin.on('error', () => {});
     ffmpeg.stdin.end(input);
+    return;
+  }
+  if (req.method === 'GET' && p === '/api/qso-log') {
+    return json(res, 200, { ok: true, entries: qsoLog.list() });
+  }
+  if (req.method === 'POST' && p === '/api/qso-log') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    try {
+      const entry = qsoLog.upsert(body.entry || body);
+      return json(res, 200, { ok: true, entry, entries: qsoLog.list() });
+    } catch (err) {
+      return json(res, 400, { ok: false, error: err.message });
+    }
+  }
+  if (req.method === 'POST' && p === '/api/qso-log/delete') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    const changed = qsoLog.remove(String(body.id || ''));
+    return json(res, 200, { ok: true, changed, entries: qsoLog.list() });
+  }
+  if (req.method === 'POST' && p === '/api/qso-log/import') {
+    let body = {}; try { body = await readBody(req, 4 * 1024 * 1024); } catch (_) {}
+    const imported = qsoLog.importAdif(String(body.adif || ''));
+    return json(res, 200, { ok: true, imported, entries: qsoLog.list() });
+  }
+  if (req.method === 'GET' && p === '/api/qso-log/adif') {
+    res.writeHead(200, {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="ShackCore-QSO.adi"',
+      'Cache-Control': 'no-store',
+    });
+    res.end(qsoLog.toAdif());
     return;
   }
   if (req.method === 'GET' && p === '/api/sstv/dir') {
@@ -2032,6 +2079,7 @@ const js8Inbox = new Js8Inbox(
   path.join(path.dirname(CONFIG_FILE), 'js8-inbox.json'),
   config.station?.callsign || '',
 );
+const qsoLog = new QsoLog(path.join(path.dirname(CONFIG_FILE), 'qso-log.json'));
 const js8ServerRx = new Js8ServerRx({
   audioBridge,
   inbox: js8Inbox,
@@ -2040,6 +2088,7 @@ const js8ServerRx = new Js8ServerRx({
 
 const sstvServerRx = new SstvWorkerRx({
   audioBridge,
+  saveDir: SSTV_DIR,
   log: (line) => console.log(line),
 });
 
@@ -2133,6 +2182,10 @@ server.listen(PORT, HOST, async () => {
     console.error('[CAT] démarrage impossible :', err.message);
     broadcast('status', { connected: false, error: err.message });
   });
+  if (config.ui?.sstvAutoSave === true) {
+    sstvServerRx.setAutoSave(true);
+    sstvServerRx.start();
+  }
   runUpdateCheck().catch((err) => {
     updateState = { ...updateState, pending: false, available: false, checkedAt: Date.now(), error: err.message };
   });

@@ -1,6 +1,6 @@
 # À propos de ce manuel
 
-Ce manuel décrit **ShackCore 1.0.36**, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux (PC x86_64 ou Raspberry Pi) ; les versions Windows et macOS sont en cours de développement. La configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.
+Ce manuel décrit **ShackCore 1.0.37**, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux (PC x86_64 ou Raspberry Pi) ; les versions Windows et macOS sont en cours de développement. La configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.
 
 **Conception : Patrick F1FQN**  
 **Assistance IA : DeepSeek Flash**  
@@ -24,14 +24,14 @@ Ce manuel décrit **ShackCore 1.0.36**, logiciel de contrôle à distance pour �
 5. [HTTPS, réseau et audio](#https-reseau-audio) <span class="toc-page">14</span>
 6. [Interface navigateur](#interface-navigateur) <span class="toc-page">17</span>
 7. [Modes de travail](#modes) <span class="toc-page">20</span>
-8. [Fréquences d'appel](#frequences) <span class="toc-page">27</span>
-9. [Réglages, aide et raccourcis](#reglages-aide) <span class="toc-page">29</span>
-10. [Fichiers, arrêt et maintenance](#fichiers-maintenance) <span class="toc-page">30</span>
-11. [Dépannage](#depannage) <span class="toc-page">32</span>
-12. [Profils d’utilisation : opérateur et SWL](#securite) <span class="toc-page">34</span>
-13. [Crédits et licences](#credits) <span class="toc-page">38</span>
-14. [Installation et configuration sur Raspberry Pi](#raspberry-pi) <span class="toc-page">39</span>
-15. [Annexe — Windows et macOS](#annexes) <span class="toc-page">44</span>
+8. [Fréquences d'appel](#frequences) <span class="toc-page">28</span>
+9. [Réglages, aide et raccourcis](#reglages-aide) <span class="toc-page">30</span>
+10. [Fichiers, arrêt et maintenance](#fichiers-maintenance) <span class="toc-page">31</span>
+11. [Dépannage](#depannage) <span class="toc-page">33</span>
+12. [Profils d’utilisation : opérateur et SWL](#securite) <span class="toc-page">35</span>
+13. [Crédits et licences](#credits) <span class="toc-page">39</span>
+14. [Installation et configuration sur Raspberry Pi](#raspberry-pi) <span class="toc-page">40</span>
+15. [Annexe — Windows et macOS](#annexes) <span class="toc-page">45</span>
 # 1. Présentation {#presentation}
 
 ## 1.1 ShackCore
@@ -65,9 +65,13 @@ ShackCore n’ouvre **aucune fenêtre d’application**. Le terminal sert unique
 - PTT par bouton ou barre d’espace, sécurité serveur ;
 - audio USB reçu et micro TX vers le CODEC USB ;
 - CW, RTTY, SSTV, JS8, Mercury 1.9.28, FreeDV RADE V1/V2 et FreeDV Reporter ;
+- journal QSO persistant, export/import ADIF et macros par mode ;
+- RTTY : profils de démodulation, double décodeur et AFC continu ;
+- SSTV : auto-sauvegarde côté serveur et correction automatique du slant ;
+- JS8 : réception serveur simultanée des cinq sous-modes ;
+- RADE V2 en USB, journal depuis FreeDV Reporter et filtres/préampli/atténuateur pilotés par CI-V direct ;
 - enregistreur audio MP3 mono, y compris le décodage RADE ;
 - diffusion d’un fichier WAV ou MP3 en émission, avec STOP ;
-- sauvegarde automatique des images SSTV reçues ;
 - aides intégrées, console CAT et onglet Expert CAT.
 
 ## 1.3 Postes pris en charge
@@ -94,7 +98,6 @@ Le CAT et le PTT passent par le serveur. L’audio est capturé et restitué par
 
 - contrôle CAT / CI-V via Ethernet : option expérimentale, en attente de retours de testeurs ;
 - non conçu pour le trafic de contest ni la gestion de concours ;
-- pas de carnet de trafic (logbook) ;
 - pas de prévisions de propagation, de météo, d’éphémérides ni d’horoscope (humour) ;
 - pas de cartographie ;
 - pas de pilotage de commutation d’antennes ;
@@ -106,7 +109,7 @@ Le CAT et le PTT passent par le serveur. L’audio est capturé et restitué par
 ## 2.1 Prérequis
 
 - PC Linux x86_64 ou Raspberry Pi (voir annexe) ;
-- Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.36 ;
+- Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.37 ;
 - `ffmpeg` pour l’enregistreur MP3 ;
 - câble USB de bonne qualité, blindé de préférence, avec ferrites clipsables possibles à chaque extrémité ;
 - PulseAudio ou PipeWire avec `parec` et `pacat` pour le pont audio ;
@@ -133,18 +136,18 @@ arecord -l
 ## 2.2 Installation
 
 ```bash
-unzip ShackCore_Headless_1.0.36.zip
-cd ShackCore_Headless_1.0.36
-chmod +x ShackCore_Headless_1.0.36 ShackCore_Headless_1.0.36.AppImage
-./ShackCore_Headless_1.0.36
+unzip ShackCore_Headless_1.0.37.zip
+cd ShackCore_Headless_1.0.37
+chmod +x ShackCore_Headless_1.0.37 ShackCore_Headless_1.0.37.AppImage
+./ShackCore_Headless_1.0.37
 ```
 
-Le lanceur `ShackCore_Headless_1.0.36` force le fonctionnement sans FUSE. Il démarre sur toutes les distributions Linux x86_64, même si `libfuse2` n’est pas installé. L’AppImage reste disponible pour un lancement direct sur les systèmes équipés de FUSE.
+Le lanceur `ShackCore_Headless_1.0.37` force le fonctionnement sans FUSE. Il démarre sur toutes les distributions Linux x86_64, même si `libfuse2` n’est pas installé. L’AppImage reste disponible pour un lancement direct sur les systèmes équipés de FUSE.
 
 Lancement direct de secours :
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.36.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.37.AppImage
 ```
 
 Le runtime Node.js est inclus : Node n’est pas requis sur le système.
@@ -508,6 +511,10 @@ En accès distant, CW, RTTY, SSTV, JS8 et RADE utilisent le pont audio du serveu
 - tons 2125/2295 Hz ;
 - Baudot/ITA2 5 bits ;
 - décodeur classique et DeepRTTY optionnel ;
+- profils **FLAT**, **FLUTTER**, **SELECTIVE**, **SPREAD** et **AUTO** ;
+- second décodeur de secours affiché sous le décodeur principal ;
+- **AFC** continu et auto-centrage ponctuel **AUTO** ;
+- indicatif détecté et alerte **CALL** optionnelle ;
 - FIL3 (600 Hz) par défaut ;
 - sélecteur USB/LSB et inversion ;
 - LSB sous 10 MHz, USB au-dessus.
@@ -520,24 +527,27 @@ En accès distant, CW, RTTY, SSTV, JS8 et RADE utilisent le pont audio du serveu
 - réception VIS et démodulation 1200/1500/2300 Hz ;
 - émission d’images ;
 - bouton ENREGISTRER en PNG ;
-- **AUTO-SAUVEGARDE** des images reçues ;
+- **AUTO-SAUVEGARDE** des images reçues, côté serveur ;
+- correction automatique du slant ;
 - LSB sous 10 MHz, USB au-dessus.
 
 ### Sauvegarde automatique SSTV
 
 Le bouton **AUTO-SAUVEGARDE : OFF/ON** active l’écriture automatique de
-chaque image reçue.
+chaque image reçue par le serveur.
 
 - dossier par défaut : `~/Images/ShackCore-SSTV` ;
 - création automatique du dossier ;
 - fichier PNG horodaté, nommé avec le mode SSTV ;
-- aucune boîte de dialogue : l’image est écrite directement par le serveur ;
-- le bouton mémorise son état dans le navigateur ;
+- aucune boîte de dialogue : l’image est décodée et écrite directement par le serveur ;
+- le bouton mémorise son état dans la configuration du serveur ;
+- la préférence est reprise au redémarrage du serveur ;
 - un écran de veille est demandé au navigateur lorsque la sauvegarde est active.
 
-La réception et la sauvegarde nécessitent que ShackCore, le navigateur et la
-fenêtre SSTV restent ouverts. Le décodage SSTV est effectué dans le navigateur ;
-le serveur ne peut pas sauvegarder une image qu’il n’a pas décodée.
+La réception serveur et la sauvegarde continuent après fermeture de la fenêtre
+ou du navigateur tant que le serveur tourne. Si l’auto-sauvegarde est active,
+le serveur redémarre la réception SSTV au démarrage. Le réglage manuel du slant
+reste disponible ; la valeur automatique est reportée dans la fenêtre.
 
 ## 7.4 JS8
 
@@ -545,6 +555,7 @@ le serveur ne peut pas sauvegarder une image qu’il n’a pas décodée.
 
 - codec JS8Call en WebAssembly ;
 - sous-modes Normal, Fast, JS8 40, Slow, JS8 60 ;
+- réception serveur simultanée des cinq sous-modes, indépendamment du sous-mode d’émission ;
 - réception sur créneaux UTC ;
 - stations, SNR et fréquence audio ;
 - messages, CQ, file de trames ;
@@ -581,14 +592,15 @@ version Mercury compatible.
 - RADE V1 : 30 porteuses OFDM, environ 2,1 kHz ;
 - RADE V2 : 14 porteuses, environ 820 Hz ;
 - encodage/décodage LPCNet/FARGAN ;
-- PTT avec trame EOO contenant l’indicatif ;
+- PTT avec trame EOO contenant l’indicatif en RADE V1 ;
 - fréquences d’appel et QSY ±3, ±6, ±9 kHz ;
 - écoute analogique ;
 - spectres micro TX et bande reçue RX ;
 - message FreeDV vide par défaut ;
 - **RX ONLY** bloque PTT, espace, CQ et messages.
 
-Le mode radio suit FreeDV : LSB sous 10 MHz, USB au-dessus, **60 m en USB**.
+RADE V1 utilise **DATA LSB-D** sous 10 MHz (USB-D sur 60 m et au-dessus) ;
+RADE V2 utilise **DATA USB-D** sur toutes les bandes.
 
 ## 7.7 FreeDV Reporter
 
@@ -598,19 +610,36 @@ Le mode radio suit FreeDV : LSB sous 10 MHz, USB au-dessus, **60 m en USB**.
 - SNR, station écoutée, message et fraîcheur ;
 - filtre par continent ;
 - priorité TX puis QSO ;
-- clic sur un indicatif pour revenir à RADE et régler la fréquence.
+- clic sur un indicatif pour revenir à RADE et régler la fréquence ;
+- bouton **LOG** pour ouvrir le journal QSO avec les champs préremplis.
 
 Quand le modem est actif, la station s’enregistre avec :
 
 ```text
-ShackCore 1.0.36 by <indicatif>
+ShackCore 1.0.37 by <indicatif>
 ```
+
+## 7.8 Journal QSO et macros
+
+### Journal QSO
+
+- journal local persistant, accessible par le bouton **QSO** du bandeau et des fenêtres de mode ;
+- préremplissage de l’indicatif, de la bande, de la fréquence, du mode et des RST ;
+- recherche, modification et suppression ;
+- export et import **ADIF** ;
+- stockage dans `qso-log.json`, à côté de la configuration.
+
+### Macros
+
+- macros configurables pour CW, RTTY, JS8 et Mercury ;
+- variables `{CALL}`, `{TO}`, `{QRA}`, `{GRID}`, `{FREQ}`, `{MODE}`, `{UTC}`, `{DATE}`, `{NAME}` et `{SERIAL}` ;
+- barre de boutons dans chaque fenêtre de mode et éditeur dans l’onglet **MACROS** du journal.
 
 # 8. Fréquences d'appel {#frequences}
 
 ## 8.1 FreeDV / RADE
 
-| Bande | MHz | Mode |
+| Bande | MHz | Mode V1 |
 |---|---|---|
 | 160 m | 1,870 | LSB |
 | 80 m | 3,625 / 3,643 / 3,693 / 3,697 / 3,803 | LSB |
@@ -622,7 +651,7 @@ ShackCore 1.0.36 by <indicatif>
 | 12 m | 24,933 | USB |
 | 10 m | 28,330 / 28,720 | USB |
 
-Pas de fréquence FreeDV par défaut sur 30 m ou 6 m.
+Pas de fréquence FreeDV par défaut sur 30 m ou 6 m. RADE V2 utilise l’USB sur toutes les bandes, y compris celles indiquées en LSB pour RADE V1.
 
 ## 8.2 SSTV
 
@@ -740,7 +769,7 @@ Aucun fichier personnel n’est inclus dans l’AppImage.
 ## 10.3 Arrêt
 
 ```bash
-./ShackCore_Headless_1.0.36.AppImage --stop
+./ShackCore_Headless_1.0.37.AppImage --stop
 ```
 
 ## 10.4 Mise à jour
@@ -942,10 +971,10 @@ ShackCore est disponible pour PC Linux x86_64 et pour Raspberry Pi. Cette sectio
 
 | Cible | Image SD BASE à graver | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.37_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.37_arm64-pi5.AppImage` |
 
-L’image SD BASE est déjà fonctionnelle : elle contient ShackCore 1.0.36, le runtime Node.js, Hamlib 5, le service de démarrage et la mise à jour automatique. Il n’y a ni système d’exploitation à installer ni AppImage à copier manuellement. Après la gravure, la station démarre et l’assistant de premier login configure ShackCore.
+L’image SD BASE est déjà fonctionnelle : elle contient une base ShackCore 1.0.36, le runtime Node.js, Hamlib 5, le service de démarrage et la mise à jour automatique. Il n’y a ni système d’exploitation à installer ni AppImage à copier manuellement. Après la gravure, la station démarre et l’assistant de premier login configure ShackCore.
 
 Les images SD BASE sont des images de base, sans numéro de version : elles ne sont pas reconstruites à chaque mise à jour et se mettent à jour automatiquement au démarrage.
 

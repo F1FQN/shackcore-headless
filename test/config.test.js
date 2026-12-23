@@ -58,3 +58,27 @@ test('config : message FreeDV persistant', () => {
   const { DEFAULTS } = require('../lib/config');
   assert.equal(DEFAULTS.radeMessage, '');
 });
+
+test('macros : valeurs par défaut exposées et entrées assainies', () => {
+  const { DEFAULTS, publicConfig, sanitizeMacros } = require('../lib/config');
+  const config = JSON.parse(JSON.stringify(DEFAULTS));
+  assert.ok(publicConfig(config).macros.cw.length >= 1);
+  const clean = sanitizeMacros({
+    cw: [{ label: '  CQ  ', text: 'x'.repeat(600) }, { label: 'VIDE', text: '   ' }],
+    rtty: 'invalide',
+    js8: [{ label: 'QSL', text: 'QSL {TO}' }],
+  });
+  assert.equal(clean.cw.length, 1);
+  assert.equal(clean.cw[0].label, 'CQ');
+  assert.equal(clean.cw[0].text.length, 500);
+  assert.equal(clean.rtty, undefined);
+  assert.deepEqual(clean.js8, [{ label: 'QSL', text: 'QSL {TO}' }]);
+});
+
+test('SSTV : préférence d’auto-sauvegarde persistée dans ui', () => {
+  const { DEFAULTS, publicConfig } = require('../lib/config');
+  assert.equal(DEFAULTS.ui.sstvAutoSave, false);
+  const config = JSON.parse(JSON.stringify(DEFAULTS));
+  config.ui.sstvAutoSave = true;
+  assert.equal(publicConfig(config).ui.sstvAutoSave, true);
+});

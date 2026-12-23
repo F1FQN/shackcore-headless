@@ -65,3 +65,20 @@ test('serveur RTTY : décode un signal centré sur 800 Hz', () => {
   assert.match(rx.status().text, /CQ TEST/);
   rx.stop();
 });
+
+test('serveur RTTY : second décodeur et changement de profil', () => {
+  const bridge = fakeBridge();
+  const rx = new RttyServerRx({ audioBridge: bridge, log: () => {} });
+  rx.start({ centerHz: 800, profile: 'auto' });
+  bridge.feed(generateAudio('CQ TEST 73', { sampleRate: 48000, markHz: 885, spaceHz: 715 }).samples);
+  const status = rx.status();
+  assert.equal(status.profile, 'auto');
+  assert.equal(status.altProfile, 'selective');
+  assert.match(status.text, /CQ TEST 73/);
+  assert.match(status.altText, /CQ TEST 73/);
+  assert.ok(status.tune && status.tune.active);
+  rx.setProfile('spread');
+  assert.equal(rx.status().profile, 'spread');
+  assert.equal(rx.status().altProfile, 'selective');
+  rx.stop();
+});

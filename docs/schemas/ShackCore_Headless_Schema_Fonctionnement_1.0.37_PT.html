@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<title>ShackCore-Headless — Esquema de funcionamento</title>
+<style>
+
+  @font-face { font-family: 'Inter'; src: url('../../public/fonts/inter-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Inter'; src: url('../../public/fonts/inter-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Barlow Condensed'; src: url('../../public/fonts/barlow-condensed-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+  @font-face { font-family: 'Barlow Condensed'; src: url('../../public/fonts/barlow-condensed-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+
+  @page { size: A4 portrait; margin: 0; }
+  :root {
+    --navy: #06131d; --ink: #07161d; --muted: #1a2d35; --line: #d5e3e8;
+    --cyan: #0b8398; --gold: #f5a623; --green: #1e8a4f; --red: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #eef5f7; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Inter', 'DejaVu Sans', sans-serif; color: var(--ink); font-size: 8.2pt; line-height: 1.35; }
+  .page { width: 210mm; height: 297mm; padding: 7mm 8mm 5mm; background: #f7fbfc; position: relative; overflow: hidden; display: flex; flex-direction: column; page-break-after: auto; }
+  .masthead { flex: 0 0 auto; height: 15mm; display: flex; align-items: center; justify-content: space-between; gap: 5mm; padding: 0 4.5mm; color: #ecf8fb; border-radius: 3mm; background: radial-gradient(80mm 40mm at 16% 20%, rgba(36, 180, 205, .32), transparent 70%), linear-gradient(135deg, #06131d 0%, #0a2532 60%, #071a24 100%); box-shadow: 0 2mm 5mm rgba(4, 20, 28, .12); }
+  .brand { display: flex; align-items: center; gap: 3mm; }
+  .brand-mark { width: 9mm; height: 9mm; color: var(--gold); flex: none; }
+  .brand strong { display: block; font-family: 'Barlow Condensed', 'DejaVu Sans', sans-serif; font-weight: 700; font-size: 18pt; line-height: .95; letter-spacing: .015em; }
+  .brand small { display: block; margin-top: .8mm; color: #7cd8e8; font-size: 6.2pt; letter-spacing: .2em; text-transform: uppercase; }
+  .doc-meta { text-align: right; flex: none; }
+  .doc-meta b { display: block; color: var(--gold); font-family: 'Barlow Condensed', 'DejaVu Sans', sans-serif; font-weight: 700; font-size: 10pt; letter-spacing: .1em; text-transform: uppercase; }
+  .doc-meta span { display: block; margin-top: .7mm; color: #91aab4; font-size: 6.6pt; }
+  .headline { flex: 0 0 auto; display: grid; grid-template-columns: 1.15fr .85fr; gap: 5mm; align-items: end; padding: 2.8mm .3mm 2.2mm; }
+  .kicker { margin: 0 0 1.2mm; color: var(--cyan); font-family: 'Barlow Condensed', 'DejaVu Sans', sans-serif; font-size: 8.7pt; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+  h1 { margin: 0; font-family: 'Barlow Condensed', 'DejaVu Sans', sans-serif; font-size: 21pt; font-weight: 700; line-height: 1; letter-spacing: .005em; color: var(--ink); }
+  h1 span { color: var(--cyan); }
+  .headline .lead { margin: 0; color: var(--muted); font-size: 7.7pt; line-height: 1.4; }
+  .modes { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 2.3mm; }
+  .mode { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 2.5mm 2.8mm; background: #fff; border: 1px solid var(--line); border-radius: 3mm; box-shadow: 0 1mm 3mm rgba(10, 44, 58, .045); overflow: hidden; }
+  .mode-head { display: flex; align-items: baseline; gap: 2mm; }
+  .num { color: var(--gold); font-family: 'Barlow Condensed', 'DejaVu Sans', sans-serif; font-size: 20pt; font-weight: 700; line-height: .8; }
+  .mode h2 { margin: 0; font-family: 'Barlow Condensed', 'DejaVu Sans', sans-serif; font-size: 13.5pt; line-height: 1; color: var(--ink); letter-spacing: .015em; }
+  .mode-desc { margin: .9mm 0 0; color: #152830; font-size: 7.55pt; line-height: 1.33; }
+  .urls { display: flex; flex-wrap: wrap; gap: 1.2mm; margin-top: 1.25mm; }
+  .url-chip { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1mm; padding: 1mm 1.35mm; border: 1px solid #dbe8ed; border-radius: 1.4mm; background: #f4fafc; }
+  .url-chip span { color: #344a54; font-size: 5.7pt; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .url-chip code { color: #0b4e5d; font-family: 'DejaVu Sans Mono', 'Liberation Mono', monospace; font-size: 6.3pt; white-space: nowrap; }
+  .url-chip.url-rpi { border-color: #b8e3c6; background: #eaf7ef; }
+  .url-chip.url-rpi code { color: #0b522a; font-weight: 700; }
+  .url-chip.url-rpi span { color: #0f5c2f; }
+  .url-chip.url-public code { white-space: normal; }
+  .mode-diagram { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 0; margin-top: 1.2mm; overflow: hidden; }
+  .device { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: none; min-width: 0; }
+  .dev-icon { display: block; width: 100%; height: 100%; overflow: visible; }
+  .dev-label { margin-top: .65mm; color: #1c2f38; font-size: 6.05pt; line-height: 1.1; text-align: center; white-space: nowrap; }
+  .dev-label strong { display: block; color: var(--ink); font-size: 6.4pt; font-weight: 600; }
+  .dev-label small { display: block; margin-top: .35mm; color: #2b414a; font-size: 5.3pt; }
+  .radio-device { width: 24mm; }
+  .radio-device .dev-icon { width: 24mm; height: 15mm; }
+  .nuc-device { width: 28mm; }
+  .nuc-device .dev-icon { width: 28mm; height: 17mm; }
+  .rpi-device { width: 26mm; }
+  .rpi-device .dev-icon { width: 26mm; height: 17.5mm; }
+  .client-laptop { width: 25mm; }
+  .client-laptop .dev-icon { width: 25mm; height: 16mm; }
+  .client-phone { width: 10.5mm; }
+  .client-phone .dev-icon { width: 10.5mm; height: 18mm; }
+  .client-tablet { width: 14mm; }
+  .client-tablet .dev-icon { width: 14mm; height: 19mm; }
+  .network-device { width: 22mm; }
+  .network-device .dev-icon { width: 22mm; height: 14mm; }
+  .router-device { width: 24mm; }
+  .router-device .dev-icon { width: 24mm; height: 16.5mm; }
+  .mini-server { width: 21mm; }
+  .mini-server .dev-icon { width: 21mm; height: 14mm; }
+  .mini-server .dev-label { font-size: 5.3pt; white-space: normal; }
+  .browser-device { width: 21mm; }
+  .browser-device .dev-icon { width: 21mm; height: 14mm; }
+  .link { flex: none; width: 7mm; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6mm; color: var(--cyan); }
+  .link span { font-family: 'Barlow Condensed', 'DejaVu Sans', sans-serif; font-size: 5.75pt; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #2d444e; white-space: nowrap; }
+  .link .arrow { font-family: 'DejaVu Sans', sans-serif; font-size: 14pt; line-height: .75; color: #0e9bb4; }
+  .choice { flex: none; display: flex; flex-direction: column; align-items: center; gap: .25mm; }
+  .choice .or { color: #405761; font-family: 'Barlow Condensed', 'DejaVu Sans', sans-serif; font-size: 6.6pt; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+  .choice-label { margin-top: .35mm; color: #2e444e; font-size: 5.3pt; letter-spacing: .07em; text-transform: uppercase; }
+  .same-pc { position: relative; flex: none; display: flex; align-items: flex-end; gap: 2mm; padding: 2.4mm 2.2mm 1.1mm; border: 1px dashed #9bbbc6; border-radius: 2.4mm; background: #f4fafc; }
+  .same-tag { position: absolute; top: -1.6mm; left: 2.4mm; padding: .2mm 1.1mm; background: #f7fbfc; color: #1d5968; font-family: 'Barlow Condensed', 'DejaVu Sans', sans-serif; font-size: 5.6pt; letter-spacing: .12em; text-transform: uppercase; }
+  .clients { flex: none; display: flex; align-items: flex-end; gap: 2.2mm; }
+  .client-pair { display: flex; flex-direction: column; align-items: center; gap: .5mm; }
+  .pair-row { display: flex; align-items: flex-end; gap: 1mm; }
+  .pair-label { color: #2f454f; font-size: 5.3pt; text-align: center; }
+  .pagefoot { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 3mm; padding: 2mm .4mm 0; color: #2e444e; font-size: 5.75pt; line-height: 1.25; }
+  .pagefoot b { color: #3e5964; font-weight: 600; }
+  .svg-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  @media print { .page { box-shadow: none; } }
+
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <linearGradient id="nucGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#344854"/><stop offset=".55" stop-color="#1c2e38"/><stop offset="1" stop-color="#10202a"/>
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e3f4e"/><stop offset="1" stop-color="#071d27"/>
+    </linearGradient>
+    <linearGradient id="laptopGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#16303b"/><stop offset="1" stop-color="#08161f"/>
+    </linearGradient>
+    <linearGradient id="cloudGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8de1f0"/><stop offset="1" stop-color="#0d8da5"/>
+    </linearGradient>
+    <linearGradient id="browserGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e4e5e"/><stop offset="1" stop-color="#0a2734"/>
+    </linearGradient>
+    <radialGradient id="waveGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#63d9ec" stop-opacity=".65"/><stop offset="1" stop-color="#63d9ec" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <symbol id="sym-radio" viewBox="0 0 200 125">
+    <rect x="8" y="18" width="184" height="94" rx="11" fill="#1f2d36" stroke="#0a141b" stroke-width="2"/>
+    <rect x="14" y="24" width="172" height="82" rx="7" fill="#2b3c47"/>
+    <text x="25" y="41" fill="#dcebf0" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="700">ICOM</text>
+    <rect x="52" y="31" width="80" height="47" rx="4" fill="#0a3a45" stroke="#58c5d8" stroke-width="1.3"/>
+    <rect x="57" y="36" width="70" height="37" rx="2" fill="#0b313c"/>
+    <path d="M61 60 L69 60 L73 49 L78 66 L84 43 L90 63 L96 52 L102 60 L108 55 L114 60 L121 60" fill="none" stroke="#61dbea" stroke-width="1.5"/>
+    <path d="M61 46 H121" stroke="#286978" stroke-width="1"/>
+    <text x="60" y="43" fill="#a8dce5" font-family="DejaVu Sans, sans-serif" font-size="4.5">14.250.000</text>
+    <g fill="#8fa8b2">
+      <circle cx="33" cy="58" r="1.4"/><circle cx="39" cy="58" r="1.4"/><circle cx="45" cy="58" r="1.4"/>
+      <circle cx="33" cy="65" r="1.4"/><circle cx="39" cy="65" r="1.4"/><circle cx="45" cy="65" r="1.4"/>
+    </g>
+    <g fill="#1a2932" stroke="#54707d" stroke-width=".8">
+      <rect x="53" y="84" width="13" height="7" rx="1.5"/><rect x="70" y="84" width="13" height="7" rx="1.5"/><rect x="87" y="84" width="13" height="7" rx="1.5"/>
+      <rect x="104" y="84" width="13" height="7" rx="1.5"/>
+    </g>
+    <circle cx="158" cy="72" r="18" fill="#14242c" stroke="#6d8a96" stroke-width="2"/>
+    <circle cx="158" cy="72" r="12" fill="#1e333d" stroke="#4f6e7b" stroke-width="1"/>
+    <path d="M158 72 L158 61" stroke="#ffb84d" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="158" cy="72" r="3" fill="#f5a623"/>
+    <rect x="22" y="112" width="28" height="5" rx="2" fill="#0c171e"/><rect x="150" y="112" width="28" height="5" rx="2" fill="#0c171e"/>
+  </symbol>
+
+  <symbol id="sym-nuc" viewBox="0 0 180 110">
+    <ellipse cx="90" cy="101" rx="66" ry="5" fill="#0a2530" opacity=".13"/>
+    <rect x="24" y="18" width="132" height="18" rx="5" fill="#172a34" stroke="#0d1b22" stroke-width="1.5"/>
+    <rect x="17" y="28" width="146" height="64" rx="9" fill="url(#nucGrad)" stroke="#0c1b23" stroke-width="2"/>
+    <rect x="26" y="38" width="128" height="44" rx="5" fill="#0c1b23"/>
+    <circle cx="40" cy="66" r="3" fill="#57d2e5"/>
+    <g fill="#071118" stroke="#4c6571" stroke-width="1">
+      <rect x="52" y="58" width="17" height="10" rx="2"/><rect x="75" y="58" width="17" height="10" rx="2"/>
+      <rect x="98" y="58" width="17" height="10" rx="2"/><rect x="121" y="58" width="21" height="10" rx="2"/>
+    </g>
+    <g stroke="#385361" stroke-width="1.1">
+      <path d="M35 45 h18"/><path d="M35 49 h28"/><path d="M35 53 h12"/>
+    </g>
+    <circle cx="149" cy="66" r="3" fill="#f5a623"/>
+    <text x="90" y="49" fill="#9db8c3" font-family="DejaVu Sans, sans-serif" font-size="7" font-weight="700" text-anchor="middle">NUC</text>
+    <path d="M63 29 h54" stroke="#53707d" stroke-width="1" opacity=".65"/>
+  </symbol>
+
+  <symbol id="sym-rpi" viewBox="0 0 190 125">
+    <ellipse cx="95" cy="113" rx="74" ry="5" fill="#0a2530" opacity=".12"/>
+    <rect x="8" y="17" width="174" height="95" rx="8" fill="#2f8b50" stroke="#155b32" stroke-width="2"/>
+    <rect x="14" y="23" width="162" height="83" rx="6" fill="#3b9c5e" opacity=".45"/>
+    <g fill="#e4c65c">
+      <g transform="translate(25 25)">
+        <rect x="0" y="0" width="4" height="4" rx="1"/><rect x="7" y="0" width="4" height="4" rx="1"/><rect x="14" y="0" width="4" height="4" rx="1"/><rect x="21" y="0" width="4" height="4" rx="1"/><rect x="28" y="0" width="4" height="4" rx="1"/><rect x="35" y="0" width="4" height="4" rx="1"/><rect x="42" y="0" width="4" height="4" rx="1"/><rect x="49" y="0" width="4" height="4" rx="1"/><rect x="56" y="0" width="4" height="4" rx="1"/><rect x="63" y="0" width="4" height="4" rx="1"/><rect x="70" y="0" width="4" height="4" rx="1"/><rect x="77" y="0" width="4" height="4" rx="1"/><rect x="84" y="0" width="4" height="4" rx="1"/><rect x="91" y="0" width="4" height="4" rx="1"/><rect x="98" y="0" width="4" height="4" rx="1"/><rect x="105" y="0" width="4" height="4" rx="1"/><rect x="112" y="0" width="4" height="4" rx="1"/><rect x="119" y="0" width="4" height="4" rx="1"/><rect x="126" y="0" width="4" height="4" rx="1"/><rect x="133" y="0" width="4" height="4" rx="1"/>
+        </g>
+      </g>
+    </g>
+    <g fill="#c3d0d5" stroke="#51626a" stroke-width="1">
+      <rect x="15" y="53" width="23" height="22" rx="3"/>
+      <rect x="17" y="70" width="19" height="5" rx="2" fill="#9aa9b0"/>
+      <rect x="151" y="57" width="27" height="25" rx="3"/>
+      <rect x="154" y="76" width="21" height="4" rx="1.5" fill="#9aa9b0"/>
+      <rect x="48" y="94" width="20" height="8" rx="2"/>
+      <rect x="73" y="94" width="20" height="8" rx="2"/>
+    </g>
+    <rect x="49" y="51" width="24" height="24" rx="2" fill="#1a2024" stroke="#62727b"/>
+    <rect x="94" y="43" width="18" height="9" rx="1.5" fill="#e3edf0"/>
+    <rect x="99" y="58" width="22" height="11" rx="2" fill="#d6e2e6"/>
+    <g fill="#c7d5da" stroke="#657880" stroke-width=".7">
+      <rect x="53" y="85" width="7" height="5" rx="1"/><rect x="64" y="85" width="7" height="5" rx="1"/>
+      <rect x="75" y="85" width="7" height="5" rx="1"/><rect x="86" y="85" width="7" height="5" rx="1"/>
+      <rect x="97" y="85" width="7" height="5" rx="1"/><rect x="108" y="85" width="7" height="5" rx="1"/>
+    </g>
+    <g fill="#9a1b3d">
+      <circle cx="136" cy="38" r="4.8"/><circle cx="143" cy="43" r="4.8"/><circle cx="130" cy="44" r="4.8"/><circle cx="138" cy="50" r="4.8"/>
+    </g>
+    <path d="M135 31 C139 26 145 25 150 27 C148 33 142 36 135 31 Z" fill="#dcf3d9"/>
+    <circle cx="18" cy="91" r="2.2" fill="#e4c65c"/><circle cx="18" cy="97" r="2.2" fill="#e4c65c"/>
+    <text x="88" y="101" fill="#e7f7ec" font-family="DejaVu Sans, sans-serif" font-size="8" font-weight="700" text-anchor="middle">Raspberry Pi</text>
+  </symbol>
+
+  <symbol id="sym-laptop" viewBox="0 0 190 125">
+    <rect x="28" y="8" width="134" height="82" rx="6" fill="#13232d" stroke="#0a151b" stroke-width="2"/>
+    <rect x="36" y="16" width="118" height="66" rx="3" fill="url(#laptopGrad)"/>
+    <rect x="43" y="23" width="104" height="8" rx="2" fill="#0d5263"/>
+    <rect x="43" y="34" width="38" height="28" rx="2" fill="#0c3e4a"/>
+    <path d="M45 51 h34 M45 55 h25" stroke="#60cfdf" stroke-width="1.4"/>
+    <rect x="86" y="34" width="61" height="28" rx="2" fill="#102f3a"/>
+    <path d="M90 49 L99 49 L104 40 L109 58 L114 43 L119 53 L124 46 L130 49 L134 49 L139 47 L143 49" fill="none" stroke="#f0b24d" stroke-width="1.3"/>
+    <rect x="49" y="70" width="94" height="7" rx="2" fill="#0c3945"/>
+    <path d="M38 91 L152 91 L174 108 L22 108 Z" fill="#dce7eb" stroke="#9ab0ba" stroke-width="1.5"/>
+    <path d="M48 98 L143 98 M42 103 L149 103" stroke="#b5c8cf" stroke-width="1"/>
+    <path d="M69 91 h52" stroke="#6f8994" stroke-width="1"/>
+  </symbol>
+
+  <symbol id="sym-phone" viewBox="0 0 70 125">
+    <rect x="11" y="4" width="48" height="116" rx="9" fill="#162730" stroke="#08151b" stroke-width="1.5"/>
+    <rect x="16" y="13" width="38" height="97" rx="5" fill="#0e3b48"/>
+    <rect x="20" y="20" width="30" height="6" rx="2" fill="#0d5c6e"/>
+    <rect x="23" y="31" width="24" height="37" rx="2" fill="#0c2d38"/>
+    <path d="M26 48 L32 48 L35 40 L39 57 L43 44 L47 51 L51 48" fill="none" stroke="#66d6e5" stroke-width="1.2"/>
+    <rect x="23" y="74" width="24" height="24" rx="2" fill="#12343f"/>
+    <path d="M27 84 h16 M27 89 h11" stroke="#5a93a2" stroke-width="1"/>
+    <rect x="26" y="9" width="18" height="3" rx="1.5" fill="#050e13"/>
+    <rect x="29" y="113" width="12" height="2.5" rx="1.25" fill="#0b1e26"/>
+  </symbol>
+
+  <symbol id="sym-tablet" viewBox="0 0 100 130">
+    <rect x="8" y="4" width="84" height="121" rx="10" fill="#182a33" stroke="#08151b" stroke-width="1.6"/>
+    <rect x="14" y="15" width="72" height="96" rx="5" fill="#0e3b48"/>
+    <rect x="18" y="21" width="64" height="6" rx="2" fill="#0d5c6e"/>
+    <rect x="21" y="32" width="58" height="48" rx="2" fill="#0c2d38"/>
+    <path d="M24 55 L34 55 L38 42 L43 66 L48 48 L53 58 L58 51 L64 55 L70 53 L77 55" fill="none" stroke="#66d6e5" stroke-width="1.4"/>
+    <rect x="21" y="86" width="26" height="16" rx="2" fill="#12343f"/><rect x="52" y="86" width="27" height="16" rx="2" fill="#12343f"/>
+    <circle cx="50" cy="119" r="3.2" fill="none" stroke="#819aa5" stroke-width="1.2"/>
+  </symbol>
+
+  <symbol id="sym-router" viewBox="0 0 190 125">
+    <g fill="none" stroke="#516d79" stroke-width="5" stroke-linecap="round">
+      <path d="M50 57 V16"/><path d="M94 57 V8"/><path d="M138 57 V16"/>
+    </g>
+    <g fill="none" stroke="#8eabb6" stroke-width="1">
+      <path d="M42 30 Q50 25 58 30"/><path d="M86 26 Q94 20 102 26"/><path d="M130 30 Q138 25 146 30"/>
+    </g>
+    <rect x="25" y="55" width="140" height="39" rx="8" fill="#24363f" stroke="#0c1b22" stroke-width="2"/>
+    <rect x="34" y="63" width="122" height="21" rx="4" fill="#172830"/>
+    <g fill="#57d2e5"><circle cx="48" cy="73" r="2.3"/><circle cx="59" cy="73" r="2.3"/><circle cx="70" cy="73" r="2.3"/></g>
+    <circle cx="146" cy="73" r="2.5" fill="#f5a623"/>
+    <g stroke="#4d6875" stroke-width="1.2"><path d="M83 73 h30"/><path d="M120 73 h12"/></g>
+    <rect x="82" y="96" width="26" height="4" rx="2" fill="#0d1a21"/>
+  </symbol>
+
+  <symbol id="sym-cloud" viewBox="0 0 190 110">
+    <ellipse cx="95" cy="95" rx="76" ry="5" fill="#0a2530" opacity=".1"/>
+    <path d="M52 79 C31 79 22 62 32 48 C39 38 53 37 62 43 C68 24 94 18 111 33 C126 22 150 31 152 49 C175 49 184 70 167 83 C155 92 72 91 52 79 Z" fill="url(#cloudGrad)" stroke="#08778e" stroke-width="1.6"/>
+    <g fill="none" stroke="#e5fbff" stroke-width="1.2" opacity=".62">
+      <path d="M52 60 Q95 40 141 58"/><path d="M45 70 Q95 50 155 70"/><path d="M72 44 Q95 70 118 44"/>
+    </g>
+    <g fill="#e8fcff" opacity=".9">
+      <circle cx="77" cy="57" r="2.4"/><circle cx="111" cy="55" r="2.4"/><circle cx="133" cy="69" r="2.4"/>
+    </g>
+    <g transform="translate(145 15)" fill="none" stroke="#0b8398" stroke-width="2" stroke-linecap="round">
+      <path d="M0 8 A10 10 0 0 1 16 3"/><path d="M2 14 A17 17 0 0 1 27 5"/><path d="M5 21 A24 24 0 0 1 38 8"/>
+    </g>
+  </symbol>
+
+  <symbol id="sym-browser" viewBox="0 0 160 110">
+    <rect x="3" y="4" width="154" height="101" rx="7" fill="#fff" stroke="#abc1ca" stroke-width="1.6"/>
+    <rect x="3" y="4" width="154" height="18" rx="7" fill="#dbe9ee"/>
+    <rect x="3" y="14" width="154" height="8" fill="#dbe9ee"/>
+    <circle cx="15" cy="13" r="2.3" fill="#d86a62"/><circle cx="23" cy="13" r="2.3" fill="#e6b55c"/><circle cx="31" cy="13" r="2.3" fill="#6cb06f"/>
+    <rect x="42" y="9" width="100" height="8" rx="3" fill="#f8fcfd" stroke="#c5d7de" stroke-width=".7"/>
+    <rect x="10" y="29" width="140" height="67" rx="3" fill="url(#browserGrad)"/>
+    <rect x="16" y="35" width="31" height="33" rx="2" fill="#0d3b47"/>
+    <path d="M20 55 h23 M20 60 h16" stroke="#7cd7e4" stroke-width="1.3"/>
+    <rect x="53" y="35" width="90" height="22" rx="2" fill="#0a2d39"/>
+    <path d="M58 46 L68 46 L73 38 L79 54 L85 42 L91 50 L97 45 L104 46 L110 44 L117 46 L125 46" fill="none" stroke="#f0b24d" stroke-width="1.4"/>
+    <rect x="53" y="63" width="42" height="27" rx="2" fill="#0d3b47"/><rect x="100" y="63" width="43" height="27" rx="2" fill="#0d3b47"/>
+    <text x="72" y="79" fill="#a9e1e9" font-family="DejaVu Sans, sans-serif" font-size="5.5" text-anchor="middle">ShackCore</text>
+    <path d="M106 76 h28 M106 82 h20" stroke="#5b9aa8" stroke-width="1"/>
+  </symbol>
+
+  <symbol id="sym-desktop" viewBox="0 0 150 130">
+    <rect x="32" y="10" width="86" height="108" rx="9" fill="#26353e" stroke="#0b181f" stroke-width="2"/>
+    <rect x="44" y="20" width="62" height="7" rx="2" fill="#13242c"/><rect x="44" y="32" width="62" height="7" rx="2" fill="#13242c"/>
+    <circle cx="100" cy="48" r="3" fill="#f5a623"/>
+    <rect x="44" y="61" width="62" height="35" rx="3" fill="#111f27"/>
+    <g fill="none" stroke="#4e6773" stroke-width="1.2"><path d="M49 68 h52"/><path d="M49 76 h52"/><path d="M49 84 h36"/></g>
+    <rect x="47" y="106" width="56" height="4" rx="2" fill="#0d1a21"/>
+  </symbol>
+</svg>
+
+<div class="page">
+  <header class="masthead">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 24h6l3-10 4 20 5-30 5 40 5-30 4 20 3-10h6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><strong>ShackCore-Headless</strong><small>Ficha de funcionamento</small></div>
+    </div>
+    <div class="doc-meta"><b>Version 1.0.37</b><span>Dezembro 2026 · F1FQN</span></div>
+  </header>
+
+  <section class="headline">
+    <div>
+      <p class="kicker">Compreender o sistema</p>
+      <h1>O servidor fica junto ao rádio.<br><span>O navegador vai onde você quiser.</span></h1>
+    </div>
+    <p class="lead">O ShackCore-Headless transforma um mini-PC NUC ou um Raspberry Pi — compacto, silencioso e de baixo consumo, sem ecrã nem teclado — num servidor de estação. Controla o ICOM por USB (CAT/CI-V + áudio) e disponibiliza a estação num navegador: na mesma máquina, na rede local ou através da Internet.</p>
+  </section>
+
+  <div class="modes">
+    <article class="mode">
+      <div class="mode-head"><span class="num">01</span><h2>Versão PC standalone</h2></div>
+      <p class="mode-desc">O servidor ShackCore e o navegador estão no mesmo mini-PC. O NUC controla o ICOM por USB; não é necessária outra máquina.</p>
+      <div class="urls">
+        <div class="url-chip"><span>Navegador local</span><code>https://&lt;IP-do-PC&gt;:7388</code></div>
+      </div>
+      <div class="mode-diagram">
+        <div class="device radio-device">
+          <svg class="dev-icon" viewBox="0 0 200 125" aria-hidden="true"><use href="#sym-radio"/></svg>
+          <div class="dev-label"><strong>ICOM</strong><small>CAT/CI-V + audio USB</small></div>
+        </div>
+        <div class="link"><span>USB</span><span class="arrow">→</span></div>
+        <div class="same-pc">
+          <span class="same-tag">Mesmo PC</span>
+          <div class="device nuc-device">
+            <svg class="dev-icon" viewBox="0 0 180 110" aria-hidden="true"><use href="#sym-nuc"/></svg>
+            <div class="dev-label"><strong>Servidor</strong><small>mini-PC NUC</small></div>
+          </div>
+          <div class="device browser-device">
+            <svg class="dev-icon" viewBox="0 0 160 110" aria-hidden="true"><use href="#sym-browser"/></svg>
+            <div class="dev-label"><strong>Navegador</strong><small>mesma máquina</small></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="mode">
+      <div class="mode-head"><span class="num">02</span><h2>Versão cliente-servidor</h2></div>
+      <p class="mode-desc">O servidor fica junto ao rádio. O navegador está noutro PC, num tablet ou num smartphone Android/iOS, na mesma rede.</p>
+      <div class="urls">
+        <div class="url-chip"><span>PC Linux</span><code>https://&lt;IP-do-servidor&gt;:7388</code></div>
+        <div class="url-chip url-rpi"><span>Raspberry Pi · URL invariável</span><code>https://shackcore.local:7388</code></div>
+      </div>
+      <div class="mode-diagram">
+        <div class="device radio-device">
+          <svg class="dev-icon" viewBox="0 0 200 125" aria-hidden="true"><use href="#sym-radio"/></svg>
+          <div class="dev-label"><strong>ICOM</strong><small>CAT/CI-V + audio USB</small></div>
+        </div>
+        <div class="link"><span>USB</span><span class="arrow">→</span></div>
+        <div class="choice">
+          <div class="device mini-server">
+            <svg class="dev-icon" viewBox="0 0 180 110" aria-hidden="true"><use href="#sym-nuc"/></svg>
+            <div class="dev-label"><strong>NUC Linux</strong></div>
+          </div>
+          <span class="or">ou</span>
+          <div class="device mini-server">
+            <svg class="dev-icon" viewBox="0 0 190 125" aria-hidden="true"><use href="#sym-rpi"/></svg>
+            <div class="dev-label"><strong>Raspberry Pi</strong></div>
+          </div>
+          <div class="choice-label">Servidor ShackCore</div>
+        </div>
+        <div class="link"><span>LAN</span><span class="arrow">→</span></div>
+        <div class="device network-device">
+          <svg class="dev-icon" viewBox="0 0 190 110" aria-hidden="true"><use href="#sym-cloud"/></svg>
+          <div class="dev-label"><strong>LAN / Wi-Fi</strong><small>mesma rede</small></div>
+        </div>
+        <div class="link"><span>Wi-Fi</span><span class="arrow">→</span></div>
+        <div class="clients">
+          <div class="device client-laptop">
+            <svg class="dev-icon" viewBox="0 0 190 125" aria-hidden="true"><use href="#sym-laptop"/></svg>
+            <div class="dev-label"><strong>PC cliente</strong><small>qualquer SO</small></div>
+          </div>
+          <div class="client-pair">
+            <div class="pair-row">
+              <div class="device client-phone">
+                <svg class="dev-icon" viewBox="0 0 70 125" aria-hidden="true"><use href="#sym-phone"/></svg>
+                <div class="dev-label"><strong>Smartphone</strong></div>
+              </div>
+              <div class="device client-tablet">
+                <svg class="dev-icon" viewBox="0 0 100 130" aria-hidden="true"><use href="#sym-tablet"/></svg>
+                <div class="dev-label"><strong>Tablet</strong></div>
+              </div>
+            </div>
+            <div class="pair-label">Android / iOS · navegador</div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="mode">
+      <div class="mode-head"><span class="num">03</span><h2>Versão via Internet</h2></div>
+      <p class="mode-desc">O mesmo princípio do cliente-servidor, mas o navegador está remoto. O router redirige a porta HTTPS para o servidor (NAT/PAT); usa-se o IP público do router ou um nome de domínio, seguido da porta.</p>
+      <div class="urls">
+        <div class="url-chip url-public"><span>Endereço</span><code>https://&lt;IP-público&gt;:&lt;port&gt;<br>ou https://&lt;domínio&gt;:&lt;port&gt;</code></div>
+      </div>
+      <div class="mode-diagram">
+        <div class="device radio-device">
+          <svg class="dev-icon" viewBox="0 0 200 125" aria-hidden="true"><use href="#sym-radio"/></svg>
+          <div class="dev-label"><strong>ICOM</strong><small>CAT/CI-V + audio USB</small></div>
+        </div>
+        <div class="link"><span>USB</span><span class="arrow">→</span></div>
+        <div class="choice">
+          <div class="device mini-server">
+            <svg class="dev-icon" viewBox="0 0 180 110" aria-hidden="true"><use href="#sym-nuc"/></svg>
+            <div class="dev-label"><strong>NUC Linux</strong></div>
+          </div>
+          <span class="or">ou</span>
+          <div class="device mini-server">
+            <svg class="dev-icon" viewBox="0 0 190 125" aria-hidden="true"><use href="#sym-rpi"/></svg>
+            <div class="dev-label"><strong>Raspberry Pi</strong></div>
+          </div>
+          <div class="choice-label">Servidor ShackCore</div>
+        </div>
+        <div class="link"><span>LAN</span><span class="arrow">→</span></div>
+        <div class="device router-device">
+          <svg class="dev-icon" viewBox="0 0 190 125" aria-hidden="true"><use href="#sym-router"/></svg>
+          <div class="dev-label"><strong>Router</strong><small>NAT/PAT · TCP 7388</small></div>
+        </div>
+        <div class="link"><span>WAN</span><span class="arrow">→</span></div>
+        <div class="device network-device">
+          <svg class="dev-icon" viewBox="0 0 190 110" aria-hidden="true"><use href="#sym-cloud"/></svg>
+          <div class="dev-label"><strong>Internet / 5G</strong><small>acesso remoto</small></div>
+        </div>
+        <div class="link"><span>Net</span><span class="arrow">→</span></div>
+        <div class="clients">
+          <div class="device client-laptop">
+            <svg class="dev-icon" viewBox="0 0 190 125" aria-hidden="true"><use href="#sym-laptop"/></svg>
+            <div class="dev-label"><strong>PC remoto</strong><small>qualquer SO</small></div>
+          </div>
+          <div class="client-pair">
+            <div class="pair-row">
+              <div class="device client-phone">
+                <svg class="dev-icon" viewBox="0 0 70 125" aria-hidden="true"><use href="#sym-phone"/></svg>
+                <div class="dev-label"><strong>Smartphone</strong></div>
+              </div>
+              <div class="device client-tablet">
+                <svg class="dev-icon" viewBox="0 0 100 130" aria-hidden="true"><use href="#sym-tablet"/></svg>
+                <div class="dev-label"><strong>Tablet</strong></div>
+              </div>
+            </div>
+            <div class="pair-label">Android / iOS · 4G / 5G / Wi-Fi</div>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <footer class="pagefoot">
+    <span><b>Porta HTTPS predefinida: 7388.</b> A porta HTTP 7300 redirige para 7388. No acesso à Internet, abra uma porta UDP apenas se um fluxo específico o exigir. Certificado autoassinado: aceite o aviso uma vez.</span>
+    <span>Ficha 1/1 · ShackCore-Headless 1.0.37 · F1FQN</span>
+  </footer>
+</div>
+</body>
+</html>

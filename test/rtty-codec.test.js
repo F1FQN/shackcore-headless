@@ -45,3 +45,14 @@ test('RTTY : côté LSB sous 10 MHz et USB au-dessus', () => {
   assert.equal(sidebandForFreq(10_000_000), 'USB');
   assert.equal(sidebandForFreq(14_080_000), 'USB');
 });
+
+test('RTTY : les profils Flat/Flutter/Selective/Spread/Auto décodent', () => {
+  const { RTTY_PROFILES } = require('../public/rtty-codec');
+  for (const profile of Object.keys(RTTY_PROFILES)) {
+    let out = '';
+    const dec = new RttyDecoder({ sampleRate: 48000, profile, onChar: (c) => { out += c; } });
+    const audio = generateAudio('CQ TEST 73').samples;
+    for (let i = 0; i < audio.length; i += 512) dec.pushSamples(audio.subarray(i, Math.min(audio.length, i + 512)));
+    assert.equal(out.replace(/[\r\n]+$/, ''), 'CQ TEST 73', profile);
+  }
+});

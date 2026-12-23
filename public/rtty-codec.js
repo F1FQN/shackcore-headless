@@ -164,6 +164,20 @@
     return Math.sqrt(real * real + imag * imag) / n;
   }
 
+  // Profils de réception inspirés des modes de 2Tone. Le mode AUTO active
+  // la normalisation séparée mark/space, utile en fading sélectif.
+  const RTTY_PROFILES = {
+    flat:      { label: 'FLAT',      windowMs: 10, stepMs: 2, stable: 3, noiseFactor: 3.5, normalize: false },
+    flutter:   { label: 'FLUTTER',   windowMs: 6,  stepMs: 1, stable: 2, noiseFactor: 3.0, normalize: false },
+    selective: { label: 'SELECTIVE', windowMs: 12, stepMs: 2, stable: 3, noiseFactor: 3.5, normalize: true },
+    spread:    { label: 'SPREAD',    windowMs: 18, stepMs: 2, stable: 4, noiseFactor: 2.8, normalize: true },
+    auto:      { label: 'AUTO',      windowMs: 12, stepMs: 2, stable: 3, noiseFactor: 3.2, normalize: true },
+  };
+  function normalizeProfile(value) {
+    const key = String(value || 'flat').toLowerCase();
+    return RTTY_PROFILES[key] ? key : 'flat';
+  }
+
   class RttyDecoder {
     constructor(opts = {}) {
       this.sampleRate = Number(opts.sampleRate) || 48000;
@@ -173,8 +187,13 @@
       this.spaceHz = this.baseSpaceHz;
       this.baud = Number(opts.baud) || 45.45;
       this.bitMs = 1000 / this.baud;
-      this.windowMs = Number(opts.windowMs) || 10;
-      this.stepMs = Number(opts.stepMs) || 2;
+      this.profile = normalizeProfile(opts.profile);
+      const profile = RTTY_PROFILES[this.profile];
+      this.windowMs = Number(opts.windowMs) || profile.windowMs;
+      this.stepMs = Number(opts.stepMs) || profile.stepMs;
+      this._profileStable = profile.stable;
+      this._profileNoiseFactor = profile.noiseFactor;
+      this._profileNormalize = profile.normalize;
       this.reversed = !!opts.reverse;
       this.onChar = typeof opts.onChar === 'function' ? opts.onChar : () => {};
       this.onTune = typeof opts.onTune === 'function' ? opts.onTune : () => {};
@@ -188,6 +207,8 @@
       this._clockMs = 0;
       this._noise = 0.0005;
       this._peak = 0;
+      this._markFloor = 0.001;
+      this._spaceFloor = 0.001;
       this._stableLine = 1;
       this._pendingLine = 1;
       this._pendingCount = 0;
@@ -217,12 +238,32 @@
       this.reset();
     }
 
+    setProfile(value) {
+      const key = normalizeProfile(value);
+      if (key === this.profile) return this.profile;
+      const profile = RTTY_PROFILES[key];
+      this.profile = key;
+      this.windowMs = profile.windowMs;
+      this.stepMs = profile.stepMs;
+      this._profileStable = profile.stable;
+      this._profileNoiseFactor = profile.noiseFactor;
+      this._profileNormalize = profile.normalize;
+      this._windowSamples = Math.max(64, Math.round(this.sampleRate * this.windowMs / 1000));
+      this._stepSamples = Math.max(8, Math.round(this.sampleRate * this.stepMs / 1000));
+      this._ring = new Float32Array(this._windowSamples);
+      this._tuneRingLen = Math.max(this._windowSamples, Math.round(this.sampleRate * 0.035));
+      this._tuneRing = new Float32Array(this._tuneRingLen);
+      this.reset();
+      return this.profile;
+    }
+
     reset() {
       this._ring.fill(0);
       this._tuneRing.fill(0);
       this._ringPos = 0; this._ringFilled = 0; this._stepFill = 0;
       this._tunePos = 0; this._tuneFilled = 0;
       this._clockMs = 0; this._noise = 0.0005; this._peak = 0;
+      this._markFloor = 0.001; this._spaceFloor = 0.001;
       this._stableLine = 1; this._pendingLine = 1; this._pendingCount = 0;
       this._frame = null; this._shift = 'LTRS'; this._lastEmit = 0;
       this._lastTune = 0; this._tuneOffset = 0; this._tuneConfidence = 0;
@@ -262,18 +303,22 @@
       const markMag = goertzel(win, this.sampleRate, this.reversed ? this.spaceHz : this.markHz);
       const spaceMag = goertzel(win, this.sampleRate, this.reversed ? this.markHz : this.spaceHz);
       const level = Math.max(markMag, spaceMag);
-      const threshold = Math.max(this._noise * 3.5, 0.0018);
+      const threshold = Math.max(this._noise * this._profileNoiseFactor, 0.0018);
       const signal = level > threshold;
       if (signal) {
         this._peak = Math.max(level, this._peak * 0.995);
-        const raw = markMag >= spaceMag ? 1 : 0;
+        const markScore = this._profileNormalize ? markMag / Math.max(this._markFloor, 1e-6) : markMag;
+        const spaceScore = this._profileNormalize ? spaceMag / Math.max(this._spaceFloor, 1e-6) : spaceMag;
+        this._markFloor = Math.min(markMag, this._markFloor * 1.002 + 0.00002);
+        this._spaceFloor = Math.min(spaceMag, this._spaceFloor * 1.002 + 0.00002);
+        const raw = markScore >= spaceScore ? 1 : 0;
         if (raw === this._stableLine) {
           this._pendingLine = raw;
           this._pendingCount = 0;
         } else {
           if (this._pendingLine === raw) this._pendingCount += 1;
           else { this._pendingLine = raw; this._pendingCount = 1; }
-          if (this._pendingCount >= 3) {
+          if (this._pendingCount >= this._profileStable) {
             this._stableLine = raw;
             this._pendingCount = 0;
             this._onLineChange(raw);
@@ -282,6 +327,8 @@
       } else {
         this._noise = this._noise * 0.95 + level * 0.05;
         if (this._peak > 0) this._noise = Math.min(this._noise, this._peak / 7);
+        this._markFloor = Math.min(markMag, this._markFloor * 1.002 + 0.00002);
+        this._spaceFloor = Math.min(spaceMag, this._spaceFloor * 1.002 + 0.00002);
       }
       this._decodeFrame();
       this._maybeTune();
@@ -390,6 +437,7 @@
 
   return {
     RttyDecoder, generateAudio, encodeBaudot, decodeCode, demodulatedText, sidebandForFreq,
+    RTTY_PROFILES, normalizeProfile,
     bitsForCodes, BAUDOT_TABLE, FIGS, LTRS,
   };
 });

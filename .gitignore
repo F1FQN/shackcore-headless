@@ -21,3 +21,6 @@ rx-test.*
 *.pdf
 desktop/runtime/
 .screens-*/
+
+# Dossiers de travail locaux
+var/

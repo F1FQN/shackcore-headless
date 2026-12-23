@@ -20,6 +20,14 @@ ARM64 Trixie pour RPi234 et RPi5 et intègrent l’AppImage
 `ShackCore_Headless_1.0.36_arm64.AppImage` (ou la variante
 `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` pour l’image RPi5).
 
+## Mise à jour applicative 1.0.37
+
+Les images SD BASE ne sont pas reconstruites pour la version 1.0.37. Elles
+restent basées sur l’AppImage 1.0.36 et installent automatiquement l’AppImage
+ARM64 1.0.37 au démarrage via `shackcore-update`. Pour une installation neuve,
+il suffit donc de graver l’image BASE actuelle puis de laisser la mise à jour
+s’effectuer.
+
 ## Livraison de cette version
 
 - image RPi234 : `ShackCore_RPi234_ARMv8_BASE.img.xz` (623 Mio) ;

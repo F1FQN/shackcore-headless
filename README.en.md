@@ -4,7 +4,7 @@
 
 Designed by **Patrick (F1FQN)** with assistance from **DeepSeek Flash** AI.
 
-**Documented version: 1.0.36** · **License: AGPL-3.0-only** · **Server: Linux x86_64 (single AppImage)** · **Clients: web browsers**
+**Documented version: 1.0.37** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
 
 ## Overview
 
@@ -19,6 +19,11 @@ The software supports local control, remote control on the local network and rem
 - optional remote SWL mode: reception only, transmission disabled;
 - audio management (microphone, speaker or headset) for LSB, USB, AM and FM modes;
 - decoding of CW, RTTY, SSTV, JS8, RADE V1, RADE V2 and MERCURY, plus access to FreeDV Reporter (more modes will be added);
+- local QSO log with prefill, ADIF import/export and per-mode macros;
+- RTTY: decoder profiles, secondary decoder and continuous AFC;
+- SSTV: server-side auto-save, automatic slant correction and persistent preference;
+- JS8: simultaneous server reception of all five submodes;
+- RADE V2 on USB on all bands, QSO logging from FreeDV Reporter, and filters/preamp/attenuator driven by direct CI-V;
 - clear, intuitive, essentials-first interface with presets for selected modes;
 - MP3 audio recording;
 - WAV and MP3 audio-message player/launcher;
@@ -33,7 +38,6 @@ The software supports local control, remote control on the local network and rem
 
 - CAT / CI-V control over Ethernet is an experimental option awaiting tester feedback;
 - not designed for contest traffic or contest management;
-- no logbook;
 - no propagation forecasts, weather, ephemerides or horoscopes (humor);
 - no mapping;
 - no antenna-switching control;
@@ -87,14 +91,14 @@ Power on the transceiver. Leave it in standby or switched off according to your 
 From a terminal:
 
 ```bash
-cd /path/to/ShackCore_Headless_1.0.36
-chmod +x ShackCore_Headless_1.0.36.AppImage
-./ShackCore_Headless_1.0.36.AppImage
+cd /path/to/ShackCore_Headless_1.0.37
+chmod +x ShackCore_Headless_1.0.37.AppImage
+./ShackCore_Headless_1.0.37.AppImage
 ```
 
 The AppImage can also be launched from the graphical desktop. Double-clicking it automatically opens a terminal window.
 
-The package also includes the portable launcher `ShackCore_Headless_1.0.36`, useful when FUSE is unavailable.
+The package also includes the portable launcher `ShackCore_Headless_1.0.37`, useful when FUSE is unavailable.
 
 ### 3. Follow the interactive setup
 

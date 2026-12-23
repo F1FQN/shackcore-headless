@@ -104,6 +104,7 @@
           </span>
           </div>
           <button class="top-button" data-open-console title="Console CAT">CAT</button>
+          <button class="top-button" id="journalBtn" data-open-journal title="Journal QSO et macros">QSO</button>
           <button class="top-button" data-open-settings="audio" title="Gestion audio">AUDIO</button>
           <button class="top-button primary" data-open-settings="conn" title="Réglages et connexion">MENU</button>
           <button class="top-button icon" id="fullscreenBtn" title="Plein écran" aria-label="Plein écran">
@@ -127,12 +128,29 @@
               <i class="led" id="powerLed"></i>
             </button>
 
-            <div class="filter-matrix" aria-label="Filtres et fonctions">
-              <div class="filter-matrix-title">FILTRES</div>
+            <div class="filter-matrix" aria-label="Filtres et amplification">
+              <div class="filter-matrix-title">FILTRES &amp; AMP</div>
               <div class="filter-grid">
-                <button class="fn-key filter-choice" data-action="setFilter" data-value="1" id="filter1"><i class="led"></i><span class="fn-main">FILTRE 1</span></button>
-                <button class="fn-key filter-choice" data-action="setFilter" data-value="2" id="filter2"><i class="led"></i><span class="fn-main">FILTRE 2</span></button>
-                <button class="fn-key filter-choice" data-action="setFilter" data-value="3" id="filter3"><i class="led"></i><span class="fn-main">FILTRE 3</span></button>
+                <button class="fn-key filter-choice cycle-key" data-action="cycleFilter" id="fnFilter" title="FILTRE 1 actif — cliquer pour passer au filtre suivant">
+                  <span class="cycle-label" id="fnFilterLabel">FILTRE 1</span>
+                  <span class="cycle-leds" aria-hidden="true">
+                    <i class="cycle-led on" data-filter-led="1"></i>
+                    <i class="cycle-led" data-filter-led="2"></i>
+                    <i class="cycle-led" data-filter-led="3"></i>
+                  </span>
+                </button>
+                <button class="fn-key cycle-key" data-action="cyclePreamp" id="fnPreamp" title="P.AMP OFF actif — cliquer pour passer à P.AMP1">
+                  <span class="cycle-label" id="fnPreampLabel">P.AMP OFF</span>
+                  <span class="cycle-leds" aria-hidden="true">
+                    <i class="cycle-led on" data-preamp-led="0"></i>
+                    <i class="cycle-led" data-preamp-led="1"></i>
+                    <i class="cycle-led" data-preamp-led="2"></i>
+                  </span>
+                </button>
+                <button class="fn-key att-key" data-action="toggleAtt" id="fnAtt" title="ATT OFF — cliquer pour activer l’atténuateur">
+                  <span class="att-label" id="fnAttLabel">ATT OFF</span>
+                  <i class="att-led" id="fnAttLed" aria-hidden="true"></i>
+                </button>
                 <button class="fn-key" data-action="openPbt" id="fnPbt"><i class="led"></i><span class="fn-main">PBT</span><span class="fn-sub">TWIN</span></button>
                 <button class="fn-key" data-action="toggleFunc" data-func="NB" id="fnNb"><i class="led"></i><span class="fn-main">NB</span><span class="fn-sub">BLANKER</span></button>
                 <button class="fn-key" data-action="toggleFunc" data-func="NR" id="fnNr"><i class="led"></i><span class="fn-main">NR</span><span class="fn-sub">DSP</span></button>
@@ -995,7 +1013,7 @@
     <header class="cw-head">
       <div class="cw-head-title">
         <span class="cw-kicker">MODE MORSE</span>
-        <div class="cw-title-row"><h2 id="cwTitle">MODE CW</h2><button class="cw-help" data-mode-help="cw" type="button" title="Aide MODE CW">AIDE</button></div>
+        <div class="cw-title-row"><h2 id="cwTitle">MODE CW</h2><button class="cw-help" data-mode-help="cw" type="button" title="Aide MODE CW">AIDE</button><button class="cw-help" data-open-journal type="button" title="Journal QSO et macros">QSO</button></div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
         <div class="meter-head">
@@ -1072,6 +1090,7 @@
           <h3>ÉMISSION CW</h3>
           <span id="cwTxState">PRÊT</span>
         </div>
+        <div class="macro-row" id="cwMacros" aria-label="Macros CW"></div>
         <textarea id="cwMessage" class="cw-message" maxlength="300" spellcheck="false" placeholder="CQ CQ DE ..."></textarea>
         <div class="cw-tx-controls">
           <label for="cwWpmSelect">VITESSE</label>
@@ -1106,7 +1125,7 @@
     <header class="cw-head">
       <div class="cw-head-title">
         <span class="cw-kicker">MODE RTTY · AFSK</span>
-        <div class="cw-title-row"><h2 id="rttyTitle">MODE RTTY</h2><button class="cw-help" data-mode-help="rtty" type="button" title="Aide MODE RTTY">AIDE</button></div>
+        <div class="cw-title-row"><h2 id="rttyTitle">MODE RTTY</h2><button class="cw-help" data-mode-help="rtty" type="button" title="Aide MODE RTTY">AIDE</button><button class="cw-help" data-open-journal type="button" title="Journal QSO et macros">QSO</button></div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
         <div class="meter-head">
@@ -1143,6 +1162,7 @@
           <b id="rttyTuneOffset">— Hz</b>
           <span id="rttyTuneHint">SIGNAL FAIBLE</span>
           <button class="cw-auto" id="rttyAuto" type="button" title="Centrage automatique du VFO">AUTO</button>
+          <button class="cw-auto" id="rttyAfc" type="button" title="AFC continu : suivre la dérive du VFO">AFC</button>
         </div>
         <div class="cw-tune-track" aria-hidden="true">
           <i class="cw-tune-center"></i>
@@ -1167,13 +1187,33 @@
             <button id="rttyClear" class="cw-mini">EFFACER</button>
           </span>
         </div>
+        <div class="rtty-profile-row">
+          <label for="rttyProfile">PROFIL</label>
+          <select id="rttyProfile" title="Profil de démodulation RTTY">
+            <option value="auto">AUTO</option>
+            <option value="flat">FLAT</option>
+            <option value="flutter">FLUTTER</option>
+            <option value="selective">SELECTIVE</option>
+            <option value="spread">SPREAD</option>
+          </select>
+          <span id="rttyProfileHint">DOUBLE DÉCODEUR ACTIF</span>
+          <label class="rtty-check"><input id="rttyCallAlert" type="checkbox"> ALERTE CALL</label>
+        </div>
         <pre class="cw-decoded" id="rttyDecoded" aria-live="polite"></pre>
+        <div class="rtty-alt-card" id="rttyAltWrap" hidden>
+          <div class="rtty-alt-head">
+            <span>SECOURS · <b id="rttyAltProfile">SELECTIVE</b></span>
+            <button class="cw-mini" id="rttyAltCopy" type="button">COPIER</button>
+          </div>
+          <pre class="rtty-alt-decoded" id="rttyAltDecoded" aria-live="off"></pre>
+        </div>
         <div class="cw-decode-status">
           <span id="rttyLine" class="cw-state">MARK</span>
           <span id="rttyOffset">0 Hz</span>
           <span id="rttyBaud">45.45 Bd</span>
           <span id="rttyAudioState">AUDIO RX INACTIF</span>
           <span id="rttySidebandState">USB</span>
+          <button id="rttyCall" class="cw-mini" type="button" data-open-journal title="Ouvrir le journal avec le dernier indicatif RTTY">CALL —</button>
         </div>
       </section>
 
@@ -1182,6 +1222,7 @@
           <h3>ÉMISSION RTTY</h3>
           <span id="rttyTxState">PRÊT</span>
         </div>
+        <div class="macro-row" id="rttyMacros" aria-label="Macros RTTY"></div>
         <textarea id="rttyMessage" class="cw-message" maxlength="300" spellcheck="false" placeholder="CQ CQ DE ..."></textarea>
         <div class="cw-tx-controls">
           <label for="rttySideband">SENS</label>
@@ -1226,7 +1267,7 @@
     <header class="cw-head">
       <div class="cw-head-title">
         <span class="cw-kicker">MODE IMAGE · AFSK</span>
-        <div class="cw-title-row"><h2 id="sstvTitle">MODE SSTV</h2><button class="cw-help" data-mode-help="sstv" type="button" title="Aide MODE SSTV">AIDE</button></div>
+        <div class="cw-title-row"><h2 id="sstvTitle">MODE SSTV</h2><button class="cw-help" data-mode-help="sstv" type="button" title="Aide MODE SSTV">AIDE</button><button class="cw-help" data-open-journal type="button" title="Journal QSO et macros">QSO</button></div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
         <div class="meter-head">
@@ -1320,7 +1361,7 @@
     <header class="cw-head">
       <div class="cw-head-title">
         <span class="cw-kicker">MODE NUMÉRIQUE · 8-FSK</span>
-        <div class="cw-title-row"><h2 id="js8Title">MODE JS8</h2><button class="cw-help" data-mode-help="js8" type="button" title="Aide MODE JS8">AIDE</button></div>
+        <div class="cw-title-row"><h2 id="js8Title">MODE JS8</h2><button class="cw-help" data-mode-help="js8" type="button" title="Aide MODE JS8">AIDE</button><button class="cw-help" data-open-journal type="button" title="Journal QSO et macros">QSO</button></div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
         <div class="meter-head">
@@ -1410,6 +1451,7 @@
             <b id="js8Target">@ALLCALL</b>
             <button id="js8TargetClear" class="cw-mini">TOUS</button>
           </div>
+          <div class="macro-row" id="js8Macros" aria-label="Macros JS8"></div>
           <textarea id="js8Text" maxlength="1200" placeholder="Message JS8…"></textarea>
           <div class="cw-tx-actions">
             <button class="cw-send" id="js8Send">ENVOYER</button>
@@ -1453,6 +1495,7 @@
         <div class="cw-title-row">
           <h2 id="mercuryTitle">MERCURY</h2>
           <button class="cw-help" data-mode-help="mercury" type="button" title="Aide Mercury">AIDE</button>
+          <button class="cw-help" data-open-journal type="button" title="Journal QSO et macros">QSO</button>
         </div>
       </div>
       <div class="cw-freq-block">
@@ -1520,6 +1563,7 @@
             <button class="cw-mini" id="mercuryCq" type="button">CQ</button>
           </div>
           <label for="mercuryText">MESSAGE</label>
+          <div class="macro-row" id="mercuryMacros" aria-label="Macros Mercury"></div>
           <textarea id="mercuryText" maxlength="8000" placeholder="Message à transmettre en ARQ…" spellcheck="false"></textarea>
           <div class="cw-tx-actions">
             <button class="cw-send" id="mercurySend" type="button">ENVOYER</button>
@@ -1553,6 +1597,7 @@
           <h2 id="radeTitle">FreeDV RADEv1</h2>
           <button class="cw-help" id="radeSwitch" type="button" title="Passer en FreeDV RADEv2">PASSER EN RADEv2</button>
           <button class="cw-help" id="radeHelp" type="button" title="Aide FreeDV RADEv1">AIDE</button>
+          <button class="cw-help" data-open-journal type="button" title="Journal QSO et macros">QSO</button>
         </div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
@@ -1740,13 +1785,13 @@
         <ul>
           <li><b>RADE V1</b> : 30 porteuses, pilotes, environ 2,1 kHz occupés, seuil d’acquisition d’environ −3 dB en AWGN.</li>
           <li><b>RADE V2</b> : 14 porteuses, aucune pilote, environ 820 Hz occupés, seuil d’environ −5 dB en AWGN, synchronisation neuronale et détection de fin d’émission par la parcimonie du canal.</li>
-          <li>Les deux modes utilisent le même canal DATA USB-D / LSB-D et les mêmes commandes CAT.</li>
+          <li>RADE V1 utilise DATA LSB-D sous 10 MHz (USB-D sur 60 m et au-dessus) ; RADE V2 utilise DATA USB-D sur toutes les bandes, conformément à la recommandation FreeDV.</li>
         </ul>
       </section>
       <section>
         <h3>Mise en route rapide</h3>
         <ol>
-          <li>Choisir une <b>bande</b> et une <b>fréquence d’appel</b> (par défaut 40 m : 7,177 MHz en LSB).</li>
+          <li>Choisir une <b>bande</b> et une <b>fréquence d’appel</b> (par défaut 40 m : 7,177 MHz, en LSB pour RADE V1 et en USB pour RADE V2).</li>
           <li>Appuyer sur <b>ACTIVER RADE</b> : le bouton devient rouge <b>RADE ACTIF</b>.</li>
           <li>Régler le <b>GAIN MIC</b> pour obtenir une enveloppe régulière, sans crête excessive.</li>
           <li>Maintenir <b>PTT</b> (ou la barre d’espace) pour parler ; relâcher pour recevoir.</li>
@@ -1833,12 +1878,12 @@
     </div>
     <div class="reporter-table-wrap">
       <table class="reporter-table">
-        <thead><tr><th>INDICATIF</th><th>QRA</th><th>MHz</th><th>MODE</th><th>ÉTAT</th><th>SNR</th><th>RX</th><th>MESSAGE</th><th>VERSION</th><th>MAJ</th></tr></thead>
-        <tbody id="reporterRows"><tr><td colspan="10" class="reporter-empty">Chargement du tableau FreeDV Reporter…</td></tr></tbody>
+        <thead><tr><th>INDICATIF</th><th>QRA</th><th>MHz</th><th>MODE</th><th>ÉTAT</th><th>SNR</th><th>RX</th><th>MESSAGE</th><th>VERSION</th><th>MAJ</th><th>QSO</th></tr></thead>
+        <tbody id="reporterRows"><tr><td colspan="11" class="reporter-empty">Chargement du tableau FreeDV Reporter…</td></tr></tbody>
       </table>
     </div>
     <footer class="cw-foot">
-      <span>Source : qso.freedv.org · vue lecture seule</span>
+      <span>Source : qso.freedv.org · consultation ; LOG crée un QSO local</span>
       <span>SNR = dernier rapport reçu ; compatibilité RADE V1 avec marge</span>
     </footer>
   </section>
@@ -1949,6 +1994,72 @@
     </div>
   </div>
 </div>
+<div class="modal" id="qsoModal" hidden>
+  <div class="modal-card qso-card" role="dialog" aria-modal="true" aria-labelledby="qsoTitle">
+    <header class="modal-head">
+      <div class="modal-head-title">
+        <div class="modal-kicker">EXPLOITATION</div>
+        <h2 id="qsoTitle">JOURNAL &amp; MACROS</h2>
+      </div>
+      <div class="modal-head-right">
+        <span class="modal-status" id="qsoModalStatus">—</span>
+        <button class="modal-close" id="qsoClose" aria-label="Fermer">✕</button>
+      </div>
+    </header>
+    <div class="qso-tabs" role="tablist" aria-label="Journal et macros">
+      <button type="button" class="active" data-qso-tab="journal" role="tab" aria-selected="true">JOURNAL QSO</button>
+      <button type="button" data-qso-tab="macros" role="tab" aria-selected="false">MACROS</button>
+    </div>
+    <div class="qso-panel" id="qsoJournalPanel">
+      <div class="qso-layout">
+        <form id="qsoForm" class="qso-form" autocomplete="off">
+          <div class="qso-grid">
+            <label class="field">INDICATIF<input id="qsoCall" maxlength="20" autocapitalize="characters" spellcheck="false" required></label>
+            <label class="field">DATE / HEURE UTC<input id="qsoUtc" type="datetime-local"></label>
+            <label class="field">BANDE<input id="qsoBand" maxlength="12" placeholder="20m"></label>
+            <label class="field">FRÉQUENCE (MHz)<input id="qsoFreq" type="number" min="0.03" max="74.8" step="0.001" inputmode="decimal"></label>
+            <label class="field">MODE<input id="qsoMode" maxlength="16" placeholder="CW"></label>
+            <label class="field">RST ENVOYÉ<input id="qsoRstSent" maxlength="12" placeholder="599"></label>
+            <label class="field">RST REÇU<input id="qsoRstRcvd" maxlength="12" placeholder="599"></label>
+            <label class="field">QRA<input id="qsoGrid" maxlength="12" autocapitalize="characters" spellcheck="false"></label>
+            <label class="field qso-name">NOM<input id="qsoName" maxlength="60"></label>
+            <label class="field qso-notes">NOTES<textarea id="qsoNotes" maxlength="2000" rows="3"></textarea></label>
+          </div>
+          <div class="qso-form-actions">
+            <button class="btn primary" type="submit" id="qsoSave">ENREGISTRER</button>
+            <button class="btn" type="button" id="qsoNew">NOUVEAU</button>
+            <span class="qso-edit-state" id="qsoEditState"></span>
+          </div>
+        </form>
+        <section class="qso-list-panel" aria-label="QSO enregistrés">
+          <div class="qso-list-toolbar">
+            <input id="qsoSearch" type="search" placeholder="Rechercher un indicatif, un mode…" aria-label="Rechercher dans le journal">
+            <button class="cw-mini" id="qsoExport" type="button" title="Exporter le journal au format ADIF">ADIF</button>
+            <button class="cw-mini" id="qsoImportBtn" type="button" title="Importer un fichier ADIF">IMPORTER</button>
+            <input id="qsoImportFile" type="file" accept=".adi,.adif,.txt,text/plain" hidden>
+          </div>
+          <div class="qso-list" id="qsoList"></div>
+        </section>
+      </div>
+    </div>
+    <div class="qso-panel" id="qsoMacroPanel" hidden>
+      <div class="qso-macro-toolbar">
+        <label for="macroMode">MODE</label>
+        <select id="macroMode">
+          <option value="cw">CW</option>
+          <option value="rtty">RTTY</option>
+          <option value="js8">JS8</option>
+          <option value="mercury">MERCURY</option>
+        </select>
+        <button class="cw-mini" id="macroAdd" type="button">AJOUTER</button>
+        <button class="btn primary" id="macroSave" type="button">ENREGISTRER LES MACROS</button>
+        <span class="qso-macro-status" id="macroStatus"></span>
+      </div>
+      <div class="macro-editor" id="macroEditor"></div>
+      <p class="macro-help">Variables : <code>{CALL}</code> mon indicatif, <code>{TO}</code> correspondant, <code>{QRA}</code> mon QRA, <code>{FREQ}</code> fréquence MHz, <code>{MODE}</code>, <code>{UTC}</code>, <code>{DATE}</code>, <code>{NAME}</code> opérateur, <code>{SERIAL}</code>. Les macros insèrent le texte dans la zone d’émission du mode concerné.</p>
+    </div>
+  </div>
+</div>
 <audio id="audioSink" playsinline autoplay aria-hidden="true"></audio>
 <audio id="audioTxSink" playsinline autoplay aria-hidden="true"></audio>
 <audio id="rttyTxSink" playsinline autoplay aria-hidden="true"></audio>
@@ -1964,6 +2075,6 @@
 <script src="i18n.it.js"></script>
 <script src="i18n.pt.js"></script>
 <script src="auth-i18n.js"></script>
-<script src="app.js?v=1.0.36"></script>
+<script src="app.js?v=1.0.37"></script>
 </body>
 </html>

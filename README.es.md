@@ -4,7 +4,7 @@
 
 Diseñado por **Patrick (F1FQN)** con la asistencia de la IA **DeepSeek Flash**.
 
-**Versión documentada: 1.0.36** · **Licencia: AGPL-3.0-only** · **Servidor: Linux x86_64 (AppImage único)** · **Clientes: navegadores web**
+**Versión documentada: 1.0.37** · **Licencia: AGPL-3.0-only** · **Servidor: Linux x86_64 y Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Presentación
 
@@ -19,6 +19,11 @@ El software permite el control local, el control remoto en la red local y el con
 - modo SWL remoto opcional: solo recepción, emisión desactivada;
 - gestión de audio (micrófono, altavoz o auriculares) para los modos LSB, USB, AM y FM;
 - decodificación de los modos CW, RTTY, SSTV, JS8, RADE V1, RADE V2 y MERCURY, además de consulta de FreeDV Reporter (se añadirán más modos);
+- cuaderno QSO local con relleno automático, importación/exportación ADIF y macros por modo;
+- RTTY: perfiles de demodulación, segundo decodificador y AFC continuo;
+- SSTV: autoguardado en el servidor, corrección automática de inclinación y preferencia persistente;
+- JS8: recepción simultánea en el servidor de los cinco submodos;
+- RADE V2 en USB en todas las bandas, registro QSO desde FreeDV Reporter y filtros/preamplificador/atenuador por CI-V directo;
 - interfaz clara, intuitiva y centrada en lo esencial, con ajustes predefinidos para algunos modos;
 - grabación de audio en formato MP3;
 - reproductor y lanzador de mensajes de audio WAV y MP3;
@@ -33,7 +38,6 @@ El software permite el control local, el control remoto en la red local y el con
 
 - control CAT / CI-V por Ethernet: opción experimental a la espera de comentarios de probadores;
 - no está diseñado para tráfico de concurso ni gestión de concursos;
-- sin libro de contactos (logbook);
 - sin previsiones de propagación, meteorología, efemérides ni horóscopo (humor);
 - sin cartografía;
 - sin control de conmutación de antenas;
@@ -87,14 +91,14 @@ Encienda el transceptor. Déjelo en espera o apagado según su procedimiento hab
 Desde una terminal:
 
 ```bash
-cd /ruta/a/ShackCore_Headless_1.0.36
-chmod +x ShackCore_Headless_1.0.36.AppImage
-./ShackCore_Headless_1.0.36.AppImage
+cd /ruta/a/ShackCore_Headless_1.0.37
+chmod +x ShackCore_Headless_1.0.37.AppImage
+./ShackCore_Headless_1.0.37.AppImage
 ```
 
 El AppImage también puede iniciarse desde el entorno gráfico. Al hacer doble clic se abre automáticamente una ventana de terminal.
 
-El paquete incluye además el lanzador portátil `ShackCore_Headless_1.0.36`, útil cuando FUSE no está disponible.
+El paquete incluye además el lanzador portátil `ShackCore_Headless_1.0.37`, útil cuando FUSE no está disponible.
 
 ### 3. Seguir el asistente interactivo
 

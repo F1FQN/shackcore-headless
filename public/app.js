@@ -377,6 +377,7 @@
       switchingUntil: 0, lastSignalAt: 0, lastStationSweep: 0, lastHbAt: 0, serverRx: false, serverTimer: null, serverSeq: 0, inbox: [], inboxUnread: 0, inboxTimer: null,
     },
     mercury: { open: false, timer: null, status: null, busy: false, error: '', started: false },
+    qso: { open: false, tab: 'journal', entries: [], editingId: '', search: '', loaded: false, loading: false, macroDraft: null, macroMode: 'cw' },
     recorder: { recording: false, busy: false, mediaRecorder: null, dest: null, source: null, chunks: [], mime: '', startedAt: 0, saveHandle: null },
     diffusion: { running: false, busy: false, name: '', error: '', timer: null },
     cqOpen: false,
@@ -402,8 +403,8 @@
     rtty: {
       open: false, decoder: null, band: null, sideband: 'USB', reverse: false, filter: 1, switchingUntil: 0, returnCtx: null,
       lastSpectrum: 0, lastTune: null, tuneAt: 0, messageInit: false, messageCall: '', txPending: false,
-      auto: { active: false, timer: null, dir: 1, checked: false, pending: null, steps: 0, busy: false, lastFreq: null, lastFreqAt: 0, lastSignalAt: 0, commandAt: 0 },
-      needsFilter: false, deepWorker: null, useDeep: false, centerHz: 800, serverRx: false, serverTimer: null, serverText: '',
+      auto: { active: false, continuous: false, timer: null, dir: 1, checked: false, pending: null, steps: 0, busy: false, lastFreq: null, lastFreqAt: 0, lastSignalAt: 0, commandAt: 0 },
+      needsFilter: false, deepWorker: null, useDeep: false, centerHz: 800, profile: 'auto', altDecoder: null, altText: '', lastCall: '', lastAlertAt: 0, alert: false, serverRx: false, serverTimer: null, serverText: '',
       tx: { active: false, ctx: null, source: null, sink: null, mediaDest: null, timer: null },
     },
     sstv: {
@@ -411,7 +412,7 @@
       sideband: 'USB', filter: 1, switchingUntil: 0, sourceImage: null, rxImage: null,
       rx: { chunks: [], length: 0, sampleRate: 48000, lastSignalAt: 0, started: false, timer: null, decoding: false },
       tx: { active: false, ctx: null, source: null, sink: null, mediaDest: null, timer: null },
-      autoSave: false, autoSaveDir: '', autoSaveBusy: false, autoSaveSaved: 0, slantPx: 0, rxOriginal: null, cwId: true,
+      autoSave: false, autoSaveDir: '', autoSaveBusy: false, autoSaveSaved: 0, lastSavedSeq: 0, slantPx: 0, rxOriginal: null, cwId: true,
       serverRx: false, serverTimer: null, serverSeq: 0, serverRows: 0, saveNoticeUntil: 0,
     },
     lastVoice: null,
@@ -634,8 +635,13 @@
           rgb,
           mode: rx.image.mode,
           name: rx.image.mode,
+          autoSlant: rx.image.autoSlant,
           complete: true,
         });
+      }
+      if (Number.isFinite(Number(rx.autoSaveSaved))) {
+        state.sstv.autoSaveSaved = Number(rx.autoSaveSaved) || 0;
+        updateSstvAutoSaveUi();
       }
     } catch (err) {
       console.debug('[SSTV serveur]', err.message);
@@ -699,6 +705,7 @@
     refreshAudioTap();
     resizeSstvSpectrum();
     void startSstvServerRx();
+    if (state.sstv.autoSave) void syncSstvAutoSaveServer(true);
     await cmd('setMode', { value: state.sstv.sideband }, { silent: true });
     await cmd('setFreq', { value: freq, autoSideband: false }, { silent: true });
     await cmd('setFilter', { value: 1 }, { silent: true });
@@ -720,7 +727,13 @@
     if (restore) void restoreModeProfile().then(() => applyDefaultProfile());
     state.sstv.decoder?.reset();
     if (state.sstv.rx.watch) { clearInterval(state.sstv.rx.watch); state.sstv.rx.watch = null; }
-    stopSstvServerRx();
+    if (state.sstv.autoSave) {
+      if (state.sstv.serverTimer) { clearInterval(state.sstv.serverTimer); state.sstv.serverTimer = null; }
+      state.sstv.serverRx = false;
+      state.sstv.serverSeq = 0;
+    } else {
+      stopSstvServerRx();
+    }
     stopSstvAudioFallback();
     resetSstvRxBuffer();
     state.sstv.returnCtx = null;
@@ -1131,11 +1144,12 @@
     const canvas = $('#sstvRxCanvas');
     if (!canvas) return;
     state.sstv.rxOriginal = img;
-    state.sstv.slantPx = 0;
-    const slider = $('#sstvSlant'); if (slider) slider.value = '0';
-    const out = $('#sstvSlantOut'); if (out) out.textContent = '0 px';
+    const hasAuto = Object.prototype.hasOwnProperty.call(img, 'autoSlant');
+    const slant = clamp(Number(img.autoSlant) || 0, -80, 80);
+    state.sstv.slantPx = slant;
+    const slider = $('#sstvSlant'); if (slider) slider.value = String(slant);
+    const out = $('#sstvSlantOut'); if (out) out.textContent = `${slant} px${hasAuto ? ' · AUTO' : ''}`;
     renderSstvReceivedImage();
-    if (complete && state.sstv.autoSave) autoSaveSstvImage(state.sstv.rxImage);
     setText('sstvRxState', complete ? ('REÇU · ' + img.name) : ('IMAGE INCOMPLÈTE · ' + img.name));
     setText('sstvRxMode', img.name);
     setText('sstvProgress', complete ? '100 %' : '…');
@@ -1194,14 +1208,40 @@
     updateSstvAutoSaveUi();
   }
 
+  async function syncSstvAutoSaveServer(enabled) {
+    try {
+      const data = await api('/api/sstv/autosave', { enabled: !!enabled });
+      if (data?.sstv) {
+        state.sstv.autoSaveSaved = Number(data.sstv.autoSaveSaved) || 0;
+        if (data.sstv.error) state.sstv.autoSaveError = data.sstv.error;
+        else state.sstv.autoSaveError = '';
+        state.config = {
+          ...(state.config || {}),
+          ui: { ...(state.config?.ui || {}), sstvAutoSave: !!enabled },
+        };
+        updateSstvAutoSaveUi();
+      }
+      return data?.sstv;
+    } catch (err) {
+      state.sstv.autoSaveError = err.message;
+      return null;
+    }
+  }
+
   async function setSstvAutoSave(on) {
-    state.sstv.autoSave = !!on;
-    try { localStorage.setItem('shackcore.sstvAutoSave', state.sstv.autoSave ? '1' : '0'); } catch (_) {}
+    const next = !!on;
+    state.sstv.autoSave = next;
+    try { localStorage.setItem('shackcore.sstvAutoSave', next ? '1' : '0'); } catch (_) {}
     updateSstvAutoSaveUi();
-    if (state.sstv.autoSave) {
+    if (next) {
       await refreshSstvAutoSaveDir();
       if (!state.sstv.autoSaveDir) {
         toast('Dossier SSTV indisponible côté serveur.', 'error', 4500);
+        return;
+      }
+      const status = await syncSstvAutoSaveServer(true);
+      if (!status) {
+        toast('Sauvegarde automatique SSTV : serveur indisponible.', 'error', 4500);
         return;
       }
       try {
@@ -1210,8 +1250,9 @@
           sstvWakeLock.addEventListener?.('release', () => { sstvWakeLock = null; });
         }
       } catch (_) {}
-      toast('Sauvegarde SSTV automatique activée.', 'info', 3000);
+      toast('Sauvegarde SSTV automatique activée (serveur).', 'info', 3000);
     } else {
+      await syncSstvAutoSaveServer(false);
       try { await sstvWakeLock?.release(); } catch (_) {}
       sstvWakeLock = null;
       toast('Sauvegarde SSTV automatique désactivée.', 'info', 2200);
@@ -1223,32 +1264,6 @@
     const pad = (n) => String(n).padStart(2, '0');
     const mode = String(rx?.name || rx?.mode || 'SSTV').replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40);
     return `sstv-${mode}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.png`;
-  }
-
-  function autoSaveSstvImage(rx = state.sstv.rxImage) {
-    if (!state.sstv.autoSave || !rx?.canvas || state.sstv.autoSaveBusy) return;
-    const canvas = rx.canvas;
-    state.sstv.autoSaveBusy = true;
-    canvas.toBlob(async (blob) => {
-      try {
-        if (!blob) throw new Error('PNG vide');
-        const name = sstvAutoFileName(rx);
-        const res = await fetch('/api/sstv/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'image/png', 'X-File-Name': encodeURIComponent(name), 'X-ShackCore-Tab': authTabId() },
-          body: blob,
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-        state.sstv.autoSaveSaved += 1;
-        updateSstvAutoSaveUi();
-        toast('Image SSTV sauvegardée : ' + data.name, 'info', 2600);
-      } catch (err) {
-        toast('Sauvegarde SSTV impossible : ' + err.message, 'error', 4500);
-      } finally {
-        state.sstv.autoSaveBusy = false;
-      }
-    }, 'image/png');
   }
 
   async function saveSstvImage() {
@@ -2204,10 +2219,7 @@
       state.js8.lastSlot = {}; state.js8.lastTxSlot = -1;
       if (!state.js8.txBusy) prepareJs8Audio();
       updateJs8Meta();
-      if (state.js8.submode !== 0) {
-        toast('Réception serveur JS8 : mode Normal uniquement. Les autres sous-modes ne sont pas décodés.', 'warn', 5000);
-        setText('js8Status', 'RX serveur : Normal uniquement — sous-mode TX ' + (JS8_SUBMODE_NAMES[state.js8.submode] || '?'));
-      }
+      setText('js8Status', 'RX serveur : tous les sous-modes — TX ' + (JS8_SUBMODE_NAMES[state.js8.submode] || '?') + '.');
     });
     $('#js8Offset')?.addEventListener('change', (e) => {
       state.js8.baseHz = clamp(Number(e.target.value) || 1500, 200, 2800);
@@ -2279,8 +2291,9 @@
   }
 
   function radeSidebandForBand(band, hz) {
-    // FreeDV suit la convention phonie (LSB < 10 MHz) sauf sur 60 m,
-    // explicitement en USB dans la liste des fréquences d'appel.
+    // RADE V2 utilise l'USB sur toutes les bandes (recommandation FreeDV).
+    // RADE V1 conserve la convention phonie, avec 60 m en USB.
+    if (state.rade.version === 'v2') return 'PKTUSB';
     if (band === '60m') return 'PKTUSB';
     return Number(hz) < 10_000_000 ? 'PKTLSB' : 'PKTUSB';
   }
@@ -4308,7 +4321,11 @@
         <p>Le <b>RTTY</b> est un mode téléscripteur historique : le texte est codé en <b>Baudot ITA2</b> (5 bits, start/stop) et transmis en <b>AFSK</b> par deux tonalités, mark et space. La norme courante est <b>45,45 bauds</b> avec un shift de <b>170 Hz</b>. Le poste émet l’AFSK par son CODEC USB ; le décodage est local.</p></section>
         <section><h3>Réglages</h3><dl>
           <dt>Bande / fréquence</dt><dd>Fréquences d’appel RTTY par bande ; le VFO se règle sur la fréquence du signal.</dd>
-          <dt>Spectre / tuning</dt><dd>Le marqueur mark/space doit être centré sur la cible (environ 2 210 Hz dans le canal). Le bouton AUTO centre le VFO.</dd>
+          <dt>Spectre / tuning</dt><dd>Le marqueur mark/space doit être centré sur la cible (environ 2 210 Hz dans le canal). Le bouton AUTO centre ponctuellement le VFO ; AFC suit la dérive en continu avec des corrections lentes.</dd>
+          <dt>PROFIL</dt><dd>FLAT, FLUTTER, SELECTIVE, SPREAD ou AUTO : choisit le traitement de démodulation adapté au fading. Le mode AUTO combine normalisation des deux tons et seuil adaptatif.</dd>
+          <dt>SECOURS</dt><dd>Un second décodeur, avec un profil différent, s’affiche sous le décodeur principal. Il sert de comparaison lorsque le fading sélectif perturbe un des deux tons.</dd>
+          <dt>CALL</dt><dd>Dernier indicatif repéré dans le texte décodé ; un clic ouvre le journal QSO avec les champs préremplis.</dd>
+          <dt>ALERTE CALL</dt><dd>Signale par un court bip et le clignotement du bouton CALL l’apparition d’un nouvel indicatif. Désactivée par défaut.</dd>
           <dt>SENS USB / LSB</dt><dd>Convention : LSB sous 10 MHz, USB au-dessus. Le sens doit correspondre à celui du correspondant.</dd>
           <dt>INVERSER</dt><dd>Inverse mark et space si le texte décodé est illisible alors que le signal est net.</dd>
           <dt>Message TX</dt><dd>Jusqu’à 300 caractères ; l’estimation de durée est affichée.</dd>
@@ -4318,6 +4335,7 @@
           <li>Accorder le signal, vérifier le sens et éventuellement inverser.</li>
           <li>Laisser le décodeur se stabiliser, puis lire les indicateurs de ligne et de tonalité.</li>
           <li>Appeler avec l’indicatif, attendre la réponse et adapter la vitesse si nécessaire.</li>
+          <li>Comparer le décodeur principal et le SECOURS, puis changer de PROFIL si nécessaire.</li>
           <li>Utiliser COPIER pour conserver un échange et EFFACER pour repartir proprement.</li>
         </ol></section>
         <section><h3>Bons réflexes</h3><ul>
@@ -4360,7 +4378,7 @@
         <section><h3>Qu’est-ce que JS8 ?</h3>
         <p><b>JS8</b> est un mode de messagerie HF dérivé de FT8, utilisant une modulation <b>8-FSK</b> et un codage <b>LDPC(174,87)</b>. Les transmissions sont synchronisées sur des <b>créneaux UTC</b>. JS8 permet des messages courts, des appels CQ, des heartbeats (HB) et des échanges dirigés, avec une cadence plus lente mais une meilleure sensibilité que la voix.</p></section>
         <section><h3>Réglages</h3><dl>
-          <dt>Mode</dt><dd>Normal 15 s, Fast 10 s, JS8 40 6 s, Slow 30 s, JS8 60 4 s. Le mode doit être commun aux stations ; Normal est le plus courant.</dd>
+          <dt>Mode</dt><dd>Normal 15 s, Fast 10 s, JS8 40 6 s, Slow 30 s, JS8 60 4 s. Le mode doit être commun aux stations ; Normal est le plus courant. Le serveur surveille les cinq sous-modes en réception ; seul le sous-mode choisi sert à l’émission.</dd>
           <dt>FIL1 / FIL2 / FIL3</dt><dd><b>FIL1</b>, le plus large, est sélectionné par défaut conformément aux recommandations JS8 (environ 3 kHz). Les filtres plus étroits peuvent être utiles en présence de stations proches.</dd>
           <dt>Offset</dt><dd>Fréquence audio d’émission, par défaut 1500 Hz. Elle doit rester dans le canal USB et être libre.</dd>
           <dt>Indicatif / QRA</dt><dd>Utilisés pour l’identification et les réponses automatiques.</dd>
@@ -4616,7 +4634,7 @@
     box.textContent = '';
     if (!rows.length) {
       const tr = document.createElement('tr');
-      const td = document.createElement('td'); td.colSpan = 10; td.className = 'reporter-empty';
+      const td = document.createElement('td'); td.colSpan = 11; td.className = 'reporter-empty';
       td.textContent = all.length ? 'Aucune station compatible avec ce seuil.' : 'Aucune station reçue.';
       tr.appendChild(td); box.appendChild(tr); return;
     }
@@ -4649,6 +4667,19 @@
       const age = st.lastUpdate ? Math.max(0, Math.round((now - st.lastUpdate) / 1000)) : null;
       upd.textContent = age === null ? '—' : age < 60 ? `${age} s` : `${Math.round(age / 60)} min`;
       cells.push(upd);
+      const qsoCell = document.createElement('td');
+      if (st.callsign) {
+        const qso = document.createElement('button');
+        qso.type = 'button';
+        qso.className = 'cw-mini reporter-qso';
+        qso.textContent = 'LOG';
+        qso.dataset.call = st.callsign;
+        qso.dataset.grid = st.grid || '';
+        qso.dataset.freq = st.freqMHz ? String(st.freqMHz) : '';
+        qso.title = `Ouvrir le journal QSO pour ${st.callsign}`;
+        qsoCell.appendChild(qso);
+      }
+      cells.push(qsoCell);
       tr.append(...cells); box.appendChild(tr);
     }
   }
@@ -4716,6 +4747,22 @@
     toast(`${call || 'Station'} · ${Number(mhz).toFixed(4)} MHz sur ${wantedVersion === 'v2' ? 'RADEv2' : 'RADEv1'}`, 'info', 2800);
   }
 
+  function openReporterQso(button) {
+    const freq = Number(button?.dataset?.freq) || 0;
+    const hz = freq ? Math.round(freq * 1e6) : Number(state.snapshot?.radio?.freq) || 0;
+    const call = String(button?.dataset?.call || '').toUpperCase();
+    if (!call) return;
+    void openQsoModal('journal', {
+      call,
+      grid: String(button?.dataset?.grid || '').toUpperCase(),
+      freq: freq || null,
+      band: hz ? bandForFrequency(hz) : '',
+      mode: state.rade.version === 'v2' ? 'RADEv2' : 'RADEv1',
+      rstSent: '59',
+      rstRcvd: '59',
+    });
+  }
+
   function bindReporterWindow() {
     const overlay = $('#reporterOverlay');
     if (!overlay) return;
@@ -4728,6 +4775,8 @@
     });
     $('#reporterRefresh')?.addEventListener('click', refreshReporter);
     $('#reporterRows')?.addEventListener('click', (e) => {
+      const qso = e.target.closest('.reporter-qso');
+      if (qso) { e.stopPropagation(); openReporterQso(qso); return; }
       const cell = e.target.closest('.reporter-target');
       if (cell) gotoReporterStation(cell);
     });
@@ -4813,6 +4862,70 @@
     return Number(hz) < 10_000_000 ? 'LSB' : 'USB';
   }
 
+  function rttyAltProfileFor(profile) {
+    return String(profile || '').toLowerCase() === 'selective' ? 'flat' : 'selective';
+  }
+
+  function rttyProfileLabel(profile) {
+    return window.RttyCodec?.RTTY_PROFILES?.[profile]?.label || String(profile || '').toUpperCase() || 'AUTO';
+  }
+
+  function updateRttyProfileUi() {
+    const select = $('#rttyProfile');
+    if (select) select.value = state.rtty.profile || 'auto';
+    setText('rttyProfileHint', `SECOURS ${rttyProfileLabel(rttyAltProfileFor(state.rtty.profile))}`);
+  }
+
+  function updateRttyAltDisplay(text, profile = rttyAltProfileFor(state.rtty.profile)) {
+    const wrap = $('#rttyAltWrap');
+    const el = $('#rttyAltDecoded');
+    const label = $('#rttyAltProfile');
+    if (label) label.textContent = rttyProfileLabel(profile);
+    if (el) {
+      el.textContent = text || '';
+      el.scrollTop = el.scrollHeight;
+    }
+    if (wrap) wrap.hidden = !text;
+  }
+
+  function rttyCallBeep() {
+    try {
+      const ctx = state.audio.ctx;
+      if (!ctx) return;
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.value = 0.04;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } catch (_) {}
+  }
+
+  function updateRttyCallDisplay(text) {
+    const previous = state.rtty.lastCall;
+    const call = guessCallFromText(text);
+    const button = $('#rttyCall');
+    state.rtty.lastCall = call;
+    if (call && call !== previous && state.rtty.alert && state.rtty.open
+        && Date.now() - (state.rtty.lastAlertAt || 0) > 10000) {
+      state.rtty.lastAlertAt = Date.now();
+      toast(`RTTY · indicatif ${call}`, 'info', 2400);
+      rttyCallBeep();
+      if (button) {
+        button.classList.add('alert');
+        setTimeout(() => button.classList.remove('alert'), 1800);
+      }
+    }
+    if (!button) return;
+    button.textContent = call ? `CALL ${call}` : 'CALL —';
+    button.classList.toggle('has-call', !!call);
+    button.title = call ? `Ouvrir le journal avec ${call}` : 'Ouvrir le journal RTTY';
+  }
+
   const BAND_LIMITS = {
     '160m': [1_800_000, 2_000_000], '80m': [3_500_000, 4_000_000],
     '60m': [5_351_500, 5_366_500], '40m': [7_000_000, 7_300_000],
@@ -4862,6 +4975,28 @@
     $('#rttyMessage')?.addEventListener('input', updateRttyComposer);
     $$('#rttyFilter button').forEach((b) => b.addEventListener('click', () => setRttyFilter(Number(b.dataset.rttyFilter))));
     $('#rttyAuto')?.addEventListener('click', toggleRttyAuto);
+    $('#rttyAfc')?.addEventListener('click', toggleRttyAfc);
+    $('#rttyProfile')?.addEventListener('change', (e) => setRttyProfile(e.target.value));
+    $('#rttyAltCopy')?.addEventListener('click', async () => {
+      const text = $('#rttyAltDecoded')?.textContent || '';
+      if (!text) return;
+      try { await navigator.clipboard.writeText(text); toast('Décodage RTTY de secours copié', 'info', 1400); }
+      catch (_) { toast('Copie du texte impossible', 'warn', 2200); }
+    });
+    try {
+      const savedProfile = localStorage.getItem('shackcore.rttyProfile');
+      if (savedProfile) state.rtty.profile = window.RttyCodec?.normalizeProfile?.(savedProfile) || state.rtty.profile;
+      state.rtty.alert = localStorage.getItem('shackcore.rttyCallAlert') === '1';
+    } catch (_) {}
+    const alertBox = $('#rttyCallAlert');
+    if (alertBox) {
+      alertBox.checked = !!state.rtty.alert;
+      alertBox.addEventListener('change', () => {
+        state.rtty.alert = !!alertBox.checked;
+        try { localStorage.setItem('shackcore.rttyCallAlert', state.rtty.alert ? '1' : '0'); } catch (_) {}
+      });
+    }
+    updateRttyProfileUi();
     $('#rttySideband')?.addEventListener('change', (e) => setRttySideband(e.target.value));
     $('#rttyReverse')?.addEventListener('change', (e) => setRttyReverse(e.target.checked));
     $('#rttyCenter')?.addEventListener('change', (e) => setRttyCenter(Number(e.target.value)));
@@ -4885,12 +5020,17 @@
   function ensureRttyDecoder() {
     if (!window.RttyCodec) return null;
     const sr = Number(state.audio.ctx?.sampleRate) || 48000;
-    if (state.rtty.decoder && state.rtty.decoder.sampleRate === sr) return state.rtty.decoder;
+    if (state.rtty.decoder && state.rtty.decoder.sampleRate === sr) {
+      state.rtty.decoder.setProfile?.(state.rtty.profile || 'auto');
+      state.rtty.altDecoder?.setProfile?.(rttyAltProfileFor(state.rtty.profile));
+      return state.rtty.decoder;
+    }
     state.rtty.decoder = new window.RttyCodec.RttyDecoder({
       sampleRate: sr,
       markHz: state.rtty.centerHz + 85,
       spaceHz: state.rtty.centerHz - 85,
       reverse: state.rtty.reverse,
+      profile: state.rtty.profile || 'auto',
       onChar: (ch) => {
         if (state.rtty.useDeep) return;
         if (ch === '\r') return;
@@ -4905,6 +5045,18 @@
         if (lineEl) lineEl.classList.toggle('active', !!st.signal);
       },
     });
+    state.rtty.altDecoder = new window.RttyCodec.RttyDecoder({
+      sampleRate: sr,
+      markHz: state.rtty.centerHz + 85,
+      spaceHz: state.rtty.centerHz - 85,
+      reverse: state.rtty.reverse,
+      profile: rttyAltProfileFor(state.rtty.profile),
+      onChar: (ch) => {
+        if (ch === '\r') return;
+        state.rtty.altText = (state.rtty.altText + ch).slice(-6000);
+        updateRttyAltDisplay(state.rtty.altText, rttyAltProfileFor(state.rtty.profile));
+      },
+    });
     return state.rtty.decoder;
   }
 
@@ -4915,6 +5067,7 @@
     if (value.length > 6000) value = value.slice(value.length - 6000);
     el.textContent = value;
     el.scrollTop = el.scrollHeight;
+    updateRttyCallDisplay(value);
   }
 
   async function stopRttyServerRx() {
@@ -4939,6 +5092,13 @@
         state.rtty.serverText = rx.text;
         const el = $('#rttyDecoded');
         if (el) { el.textContent = rx.text; el.scrollTop = el.scrollHeight; }
+        updateRttyCallDisplay(rx.text);
+      }
+      updateRttyAltDisplay(rx.altText || '', rx.altProfile || rttyAltProfileFor(state.rtty.profile));
+      if (rx.tune) {
+        state.rtty.lastTune = rx.tune;
+        state.rtty.tuneAt = performance.now();
+        updateRttyTune(rx.tune);
       }
       setText('rttyLine', rx.line || 'MARK');
       setText('rttyOffset', `${Math.round(rx.offsetHz || 0)} Hz`);
@@ -4952,7 +5112,7 @@
     state.rtty.serverRx = true;
     state.rtty.serverText = '';
     try {
-      const data = await api('/api/rtty/rx/start', { reverse: !!state.rtty.reverse, centerHz: state.rtty.centerHz });
+      const data = await api('/api/rtty/rx/start', { reverse: !!state.rtty.reverse, centerHz: state.rtty.centerHz, profile: state.rtty.profile || 'auto' });
       if (data?.rtty?.error) {
         state.rtty.serverRx = false;
         setText('rttyAudioState', 'RTTY RX SERVEUR : ' + data.rtty.error);
@@ -5002,6 +5162,9 @@
     if (center) center.value = String(state.rtty.centerHz);
     ensureRttyDecoder();
     state.rtty.decoder?.reset();
+    state.rtty.altDecoder?.reset();
+    state.rtty.altText = '';
+    updateRttyAltDisplay('');
     void startRttyServerRx();
     startDeepRtty();
     refreshAudioTap();
@@ -5032,6 +5195,10 @@
     document.body.classList.remove('cw-open');
     refreshAudioTap();
     state.rtty.decoder?.reset();
+    state.rtty.altDecoder?.reset();
+    state.rtty.altText = '';
+    state.rtty.lastCall = '';
+    updateRttyAltDisplay('');
     stopDeepRtty();
     state.rtty.returnCtx = null;
     if (restore) { void restoreModeProfile().then(() => applyDefaultProfile()); restoreVoiceContext(ctx).catch(() => {}); }
@@ -5050,6 +5217,7 @@
       const side = $('#rttySideband'); if (side) side.value = mode;
       const rev = $('#rttyReverse'); if (rev) rev.checked = state.rtty.reverse;
       state.rtty.decoder?.setReverse(state.rtty.reverse);
+      state.rtty.altDecoder?.setReverse(state.rtty.reverse);
       if (state.rtty.serverRx) api('/api/rtty/rx/reverse', { reverse: state.rtty.reverse }).catch(() => {});
     }
     const band = currentBandName(S);
@@ -5106,6 +5274,7 @@
     state.rtty.reverse = sb === 'LSB';
     const rev = $('#rttyReverse'); if (rev) rev.checked = state.rtty.reverse;
     state.rtty.decoder?.setReverse(state.rtty.reverse);
+      state.rtty.altDecoder?.setReverse(state.rtty.reverse);
     if (state.rtty.serverRx) api('/api/rtty/rx/reverse', { reverse: state.rtty.reverse }).catch(() => {});
     configureDeepRtty();
     (async () => {
@@ -5136,6 +5305,22 @@
     }
   }
 
+  function setRttyProfile(value) {
+    const profile = window.RttyCodec?.normalizeProfile?.(value) || 'auto';
+    if (profile === state.rtty.profile) return;
+    state.rtty.profile = profile;
+    try { localStorage.setItem('shackcore.rttyProfile', profile); } catch (_) {}
+    state.rtty.decoder?.setProfile?.(profile);
+    state.rtty.altDecoder?.setProfile?.(rttyAltProfileFor(profile));
+    state.rtty.altText = '';
+    updateRttyAltDisplay('', rttyAltProfileFor(profile));
+    if (state.rtty.serverRx) {
+      api('/api/rtty/rx/profile', { profile }).catch((err) => toast('Profil RTTY : ' + err.message, 'error', 3000));
+    }
+    updateRttyProfileUi();
+    setText('rttyTxStatus', `Profil RTTY ${rttyProfileLabel(profile)} · secours ${rttyProfileLabel(rttyAltProfileFor(profile))}`);
+  }
+
   function setRttyCenter(value) {
     const hz = Math.max(300, Math.min(2800, Math.round((Number(value) || 800) / 10) * 10));
     state.rtty.centerHz = hz;
@@ -5151,6 +5336,7 @@
       input.value = String(hz);
     }
     state.rtty.decoder?.setTones?.(hz + 85, hz - 85);
+    state.rtty.altDecoder?.setTones?.(hz + 85, hz - 85);
     if (state.rtty.serverRx) {
       api('/api/rtty/rx/center', { centerHz: hz }).catch(() => {});
     }
@@ -5160,6 +5346,7 @@
   function setRttyReverse(value) {
     state.rtty.reverse = !!value;
     state.rtty.decoder?.setReverse(state.rtty.reverse);
+      state.rtty.altDecoder?.setReverse(state.rtty.reverse);
     if (state.rtty.serverRx) api('/api/rtty/rx/reverse', { reverse: state.rtty.reverse }).catch(() => {});
     configureDeepRtty();
   }
@@ -5188,7 +5375,9 @@
     offEl.className = abs <= 25 ? 'center' : abs > 150 ? 'far' : 'off';
     setText('rttyTuneDetected', `TON ${Math.round(Number(t.centerHz || RTTY_CENTER_HZ))} Hz`);
     if (abs <= 25) {
-      setText('rttyTuneHint', 'CENTRÉ · DÉCODAGE OPTIMAL');
+      setText('rttyTuneHint', state.rtty.auto.active && state.rtty.auto.continuous
+        ? 'AFC · CENTRÉ'
+        : 'CENTRÉ · DÉCODAGE OPTIMAL');
       setRttyArrows('center');
       return;
     }
@@ -5196,7 +5385,7 @@
     const up = offset * dir > 0;
     setRttyArrows(up ? 'up' : 'down');
     setText('rttyTuneHint', state.rtty.auto.active
-      ? 'AUTO · CENTRAGE EN COURS'
+      ? (state.rtty.auto.continuous ? 'AFC · CENTRAGE CONTINU' : 'AUTO · CENTRAGE EN COURS')
       : 'CENTREZ LA JAUGE AVEC LE VFO');
   }
 
@@ -5330,6 +5519,7 @@
     const rev = $('#rttyReverse');
     if (rev) rev.checked = state.rtty.reverse;
     state.rtty.decoder?.setReverse(state.rtty.reverse);
+      state.rtty.altDecoder?.setReverse(state.rtty.reverse);
     updateRttyMeta();
     await cmd('setMode', { value: side }, { silent: true });
     await cmd('setFreq', { value: hz, autoSideband: false }, { silent: true });
@@ -5405,19 +5595,29 @@
   function updateRttyAutoUi() {
     const a = state.rtty.auto;
     const b = $('#rttyAuto');
-    if (!b) return;
-    b.classList.toggle('active', !!a.active);
-    b.textContent = a.active ? 'AUTO ●' : 'AUTO';
-    b.title = a.active ? 'Arrêter le centrage automatique' : 'Centrer automatiquement le VFO';
+    const afc = $('#rttyAfc');
+    const continuous = !!(a.active && a.continuous);
+    if (b) {
+      b.classList.toggle('active', !!a.active && !continuous);
+      b.textContent = a.active && !continuous ? 'AUTO ●' : 'AUTO';
+      b.title = a.active && !continuous ? 'Arrêter le centrage automatique' : 'Centrer automatiquement le VFO';
+    }
+    if (afc) {
+      afc.classList.toggle('active', continuous);
+      afc.textContent = continuous ? 'AFC ●' : 'AFC';
+      afc.title = continuous ? 'Arrêter l’AFC continu' : 'Suivre en continu la dérive du VFO';
+    }
   }
 
-  function startRttyAuto() {
+  function startRttyAuto(continuous = false) {
     if (!state.rtty.open) {
       toast('Activez d’abord la fenêtre RTTY', 'warn');
       return;
     }
     const a = state.rtty.auto;
+    if (a.timer) clearInterval(a.timer);
     a.active = true;
+    a.continuous = !!continuous;
     a.dir = rttyVfoDir();
     a.checked = false;
     a.pending = null;
@@ -5427,20 +5627,22 @@
     a.lastFreqAt = Date.now();
     a.lastSignalAt = Date.now();
     a.pending = null;
-    if (a.timer) clearInterval(a.timer);
     a.timer = setInterval(rttyAutoTick, 650);
     updateRttyAutoUi();
     updateRttyTune(state.rtty.lastTune || { active: false });
-    toast('Auto-centrage RTTY activé — corrections par pas de 10 Hz', 'info', 2400);
+    toast(continuous
+      ? 'AFC RTTY continu activé — suivi lent de la dérive'
+      : 'Auto-centrage RTTY activé — corrections par pas de 10 Hz', 'info', 2400);
     rttyAutoTick();
   }
 
   function stopRttyAuto(message) {
     const a = state.rtty.auto;
-    if (!a.active && !a.timer) return;
+    if (!a.active && !a.timer && !a.continuous) return;
     if (a.timer) clearInterval(a.timer);
     a.timer = null;
     a.active = false;
+    a.continuous = false;
     a.busy = false;
     a.pending = null;
     updateRttyAutoUi();
@@ -5449,8 +5651,13 @@
   }
 
   function toggleRttyAuto() {
-    if (state.rtty.auto.active) stopRttyAuto('Auto-centrage RTTY arrêté');
-    else startRttyAuto();
+    if (state.rtty.auto.active && !state.rtty.auto.continuous) stopRttyAuto('Auto-centrage RTTY arrêté');
+    else startRttyAuto(false);
+  }
+
+  function toggleRttyAfc() {
+    if (state.rtty.auto.active && state.rtty.auto.continuous) stopRttyAuto('AFC RTTY arrêté');
+    else startRttyAuto(true);
   }
 
   async function rttyAutoTick() {
@@ -5464,17 +5671,27 @@
     }
     const t = state.rtty.lastTune;
     if (!t || !t.active || !(t.confidence > 0)) {
-      if (Date.now() - a.lastSignalAt > 8000) stopRttyAuto('Auto-centrage RTTY arrêté : signal perdu');
-      else updateRttyTune(t || { active: false });
+      if (!a.continuous && Date.now() - a.lastSignalAt > 8000) {
+        stopRttyAuto('Auto-centrage RTTY arrêté : signal perdu');
+      } else {
+        updateRttyTune(t || { active: false });
+      }
       return;
     }
     a.lastSignalAt = Date.now();
     const offset = Math.round(Number(t.offsetHz) || 0);
     if (Math.abs(offset) <= 25) {
-      stopRttyAuto('VFO RTTY centré');
+      if (a.continuous) {
+        a.pending = null;
+        a.checked = false;
+        a.steps = 0;
+        updateRttyAutoUi();
+      } else {
+        stopRttyAuto('VFO RTTY centré');
+      }
       return;
     }
-    if (a.steps >= 20) {
+    if (!a.continuous && a.steps >= 20) {
       stopRttyAuto('Auto-centrage RTTY arrêté : limite atteinte');
       return;
     }
@@ -5484,7 +5701,7 @@
       a.pending = null;
       a.checked = true;
     }
-    const step = clamp(Math.round(Math.abs(offset) * 0.7), 10, 90);
+    const step = clamp(Math.round(Math.abs(offset) * (a.continuous ? 0.4 : 0.7)), 10, a.continuous ? 35 : 90);
     const base = a.lastFreq && Date.now() - a.lastFreqAt < 1500 ? a.lastFreq : Number(S.radio.freq);
     const nextFreq = Math.round((base + a.dir * step) / 10) * 10;
     if (!Number.isFinite(nextFreq) || nextFreq < 30000) {
@@ -5689,6 +5906,524 @@
       }
       st.messageCall = call;
     }
+  }
+
+  // ------------------------------------------------------ journal & macros
+  const MACRO_MODES = ['cw', 'rtty', 'js8', 'mercury'];
+  const MACRO_BARS = { cw: 'cwMacros', rtty: 'rttyMacros', js8: 'js8Macros', mercury: 'mercuryMacros' };
+  const MACRO_INPUTS = { cw: 'cwMessage', rtty: 'rttyMessage', js8: 'js8Text', mercury: 'mercuryText' };
+
+  function journalModeLabel() {
+    if (state.cw.open) return 'CW';
+    if (state.rtty.open) return 'RTTY';
+    if (state.js8.open) return 'JS8';
+    if (state.rade.open) return state.rade.version === 'v2' ? 'RADEv2' : 'RADEv1';
+    if (state.mercury.open) return 'MERCURY';
+    if (state.sstv.open) return 'SSTV';
+    return String(state.snapshot?.radio?.mode || 'USB');
+  }
+
+  function guessCallFromText(text) {
+    const myCall = cwCallSign();
+    const source = String(text || '').toUpperCase().replace(/[^A-Z0-9/\s-]+/g, ' ');
+    const pattern = /\b(?:[A-Z]{1,2}|[0-9][A-Z]{1,2})[0-9][A-Z0-9]{1,4}(?:\/[A-Z0-9]{1,4})?\b/g;
+    const ignore = new Set(['CQ', 'DE', 'K', 'TU', 'RST', 'UR', 'MY', 'NAME', 'QTH', 'QSL', 'TEST', 'KN', 'BK', 'SK', 'AGN', 'PSE']);
+    const matches = source.match(pattern) || [];
+    for (let i = matches.length - 1; i >= 0; i--) {
+      const call = matches[i];
+      if (!/[0-9]/.test(call) || !/[A-Z]/.test(call) || call === myCall || ignore.has(call)) continue;
+      return call;
+    }
+    return '';
+  }
+
+  function journalContext() {
+    const S = state.snapshot || {};
+    const freq = Number(S.radio?.freq) || 0;
+    const band = currentBandName(S);
+    let mode = journalModeLabel();
+    let call = '';
+    let rst = '';
+    let grid = '';
+    if (state.cw.open) {
+      call = guessCallFromText($('#cwDecoded')?.textContent || '');
+      rst = '599';
+    } else if (state.rtty.open) {
+      call = guessCallFromText($('#rttyDecoded')?.textContent || '');
+      rst = '599';
+    } else if (state.js8.open) {
+      const target = String(state.js8.target || '').toUpperCase();
+      if (target && !target.startsWith('@')) call = target;
+      else {
+        const stations = [...state.js8.stations.values()]
+          .filter((st) => st.call && !st.call.startsWith('@') && st.call !== cwCallSign())
+          .sort((a, b) => (b.last || 0) - (a.last || 0));
+        call = stations[0]?.call || '';
+      }
+    } else if (state.rade.open) {
+      call = String(state.rade.callsign || '').toUpperCase();
+      rst = '59';
+      const station = (state.reporter.stations || []).find((st) => String(st.callsign || '').toUpperCase() === call);
+      if (station?.grid) grid = station.grid;
+    } else if (state.mercury.open) {
+      call = String(state.mercury.status?.peer || '').toUpperCase();
+    } else if (state.sstv.open) {
+      mode = 'SSTV';
+    } else {
+      if (['CW', 'CWR', 'CW-R'].includes(mode)) rst = '599';
+      if (['RTTY', 'RTTYR'].includes(mode)) rst = '599';
+    }
+    return {
+      call, mode, band, grid,
+      freq: freq ? Math.round(freq / 10) / 100000 : null,
+      rstSent: rst,
+      rstRcvd: rst,
+    };
+  }
+
+  function qsoUtcNow() {
+    return new Date().toISOString().slice(0, 16);
+  }
+
+  function setQsoField(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.value = value ?? '';
+  }
+
+  function fillQsoForm(entry = {}) {
+    setQsoField('qsoCall', entry.call || '');
+    setQsoField('qsoUtc', entry.utc || qsoUtcNow());
+    setQsoField('qsoBand', entry.band || '');
+    setQsoField('qsoFreq', entry.freq ?? '');
+    setQsoField('qsoMode', entry.mode || '');
+    setQsoField('qsoRstSent', entry.rstSent || '');
+    setQsoField('qsoRstRcvd', entry.rstRcvd || '');
+    setQsoField('qsoGrid', entry.grid || '');
+    setQsoField('qsoName', entry.name || '');
+    setQsoField('qsoNotes', entry.notes || '');
+  }
+
+  function newQsoEntry() {
+    state.qso.editingId = '';
+    fillQsoForm(journalContext());
+    setText('qsoEditState', 'NOUVEAU QSO');
+  }
+
+  function readQsoForm() {
+    const freqRaw = String($('#qsoFreq')?.value || '').trim();
+    return {
+      id: state.qso.editingId || undefined,
+      call: String($('#qsoCall')?.value || '').trim().toUpperCase(),
+      utc: String($('#qsoUtc')?.value || '').trim() || qsoUtcNow(),
+      band: String($('#qsoBand')?.value || '').trim().toLowerCase(),
+      freq: freqRaw ? Number(freqRaw) : null,
+      mode: String($('#qsoMode')?.value || '').trim().toUpperCase(),
+      rstSent: String($('#qsoRstSent')?.value || '').trim().toUpperCase(),
+      rstRcvd: String($('#qsoRstRcvd')?.value || '').trim().toUpperCase(),
+      grid: String($('#qsoGrid')?.value || '').trim().toUpperCase(),
+      name: String($('#qsoName')?.value || '').trim(),
+      notes: String($('#qsoNotes')?.value || '').trim(),
+    };
+  }
+
+  function qsoDisplayDate(value) {
+    return String(value || '').replace('T', ' ') + ' UTC';
+  }
+
+  function renderQsoList() {
+    const box = $('#qsoList');
+    if (!box) return;
+    const term = String(state.qso.search || '').trim().toLowerCase();
+    const entries = state.qso.entries.filter((entry) => {
+      if (!term) return true;
+      return [entry.call, entry.band, entry.mode, entry.grid, entry.name, entry.notes, entry.utc]
+        .some((value) => String(value || '').toLowerCase().includes(term));
+    });
+    box.textContent = '';
+    if (!entries.length) {
+      const empty = document.createElement('div');
+      empty.className = 'qso-empty';
+      empty.textContent = state.qso.entries.length ? 'Aucun QSO ne correspond à la recherche.' : 'Journal vide. Enregistrez votre premier QSO.';
+      box.appendChild(empty);
+      return;
+    }
+    for (const entry of entries) {
+      const item = document.createElement('div');
+      item.className = 'qso-item';
+      item.dataset.id = entry.id;
+      const main = document.createElement('div');
+      main.className = 'qso-item-main';
+      const call = document.createElement('b');
+      call.className = 'qso-call';
+      call.textContent = entry.call || '—';
+      const meta = document.createElement('span');
+      meta.className = 'qso-meta';
+      const bits = [entry.band, entry.mode, entry.rstSent || entry.rstRcvd ? `RST ${entry.rstSent || '—'}/${entry.rstRcvd || '—'}` : ''].filter(Boolean);
+      meta.textContent = bits.join(' · ');
+      const time = document.createElement('span');
+      time.className = 'qso-time';
+      time.textContent = qsoDisplayDate(entry.utc);
+      main.append(call, meta, time);
+      item.appendChild(main);
+      if (entry.notes) {
+        const notes = document.createElement('div');
+        notes.className = 'qso-item-notes';
+        notes.textContent = entry.notes;
+        item.appendChild(notes);
+      }
+      const actions = document.createElement('div');
+      actions.className = 'qso-item-actions';
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'cw-mini';
+      edit.textContent = 'MODIFIER';
+      edit.addEventListener('click', () => {
+        state.qso.editingId = entry.id;
+        fillQsoForm(entry);
+        setText('qsoEditState', 'MODIFICATION · ' + entry.call);
+        $('#qsoJournalPanel')?.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'cw-mini';
+      remove.textContent = 'SUPPRIMER';
+      remove.addEventListener('click', async () => {
+        if (!window.confirm('Supprimer ce QSO du journal ?')) return;
+        try {
+          const data = await api('/api/qso-log/delete', { id: entry.id });
+          state.qso.entries = Array.isArray(data.entries) ? data.entries : state.qso.entries.filter((x) => x.id !== entry.id);
+          if (state.qso.editingId === entry.id) newQsoEntry();
+          renderQsoList();
+          setText('qsoModalStatus', `${state.qso.entries.length} QSO`);
+          toast('QSO supprimé.', 'info', 1800);
+        } catch (err) {
+          toast('Suppression impossible : ' + err.message, 'error', 3500);
+        }
+      });
+      actions.append(edit, remove);
+      item.appendChild(actions);
+      box.appendChild(item);
+    }
+  }
+
+  async function loadQsoLog() {
+    if (state.qso.loading) return;
+    state.qso.loading = true;
+    try {
+      const data = await api('/api/qso-log');
+      state.qso.entries = Array.isArray(data.entries) ? data.entries : [];
+      state.qso.loaded = true;
+      if (state.qso.open) renderQsoList();
+      setText('qsoModalStatus', `${state.qso.entries.length} QSO`);
+    } catch (err) {
+      setText('qsoModalStatus', 'JOURNAL INDISPONIBLE');
+      if (state.qso.open) toast('Journal QSO : ' + err.message, 'error', 3500);
+    } finally {
+      state.qso.loading = false;
+    }
+  }
+
+  function switchQsoTab(tab) {
+    const name = tab === 'macros' ? 'macros' : 'journal';
+    state.qso.tab = name;
+    $$('[data-qso-tab]').forEach((button) => {
+      const active = button.dataset.qsoTab === name;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    });
+    const journal = $('#qsoJournalPanel');
+    const macros = $('#qsoMacroPanel');
+    if (journal) journal.hidden = name !== 'journal';
+    if (macros) macros.hidden = name !== 'macros';
+  }
+
+  function cloneMacros(source = {}) {
+    const out = {};
+    for (const mode of MACRO_MODES) {
+      out[mode] = Array.isArray(source?.[mode]) ? source[mode].map((m) => ({ label: String(m?.label || ''), text: String(m?.text || '') })) : [];
+    }
+    return out;
+  }
+
+  function prepareMacroDraft() {
+    state.qso.macroDraft = cloneMacros(state.config?.macros || {});
+  }
+
+  function captureMacroDraft() {
+    if (!state.qso.macroDraft) prepareMacroDraft();
+    const mode = state.qso.macroMode;
+    const rows = $$('#macroEditor .macro-edit-row');
+    if (!rows.length && !state.qso.macroDraft[mode]?.length) return;
+    state.qso.macroDraft[mode] = rows.map((row) => ({
+      label: String(row.querySelector('.macro-label')?.value || '').trim(),
+      text: String(row.querySelector('.macro-text')?.value || '').trim(),
+    })).filter((m) => m.label || m.text);
+  }
+
+  function renderMacroEditor() {
+    const box = $('#macroEditor');
+    const mode = state.qso.macroMode;
+    if (!box) return;
+    if (!state.qso.macroDraft) prepareMacroDraft();
+    const list = state.qso.macroDraft[mode] || [];
+    box.textContent = '';
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'qso-empty';
+      empty.textContent = 'Aucune macro pour ce mode. Ajoutez-en une.';
+      box.appendChild(empty);
+    }
+    list.forEach((macro, index) => {
+      const row = document.createElement('div');
+      row.className = 'macro-edit-row';
+      const label = document.createElement('input');
+      label.className = 'macro-label';
+      label.maxLength = 16;
+      label.placeholder = 'Libellé';
+      label.value = macro.label || '';
+      const text = document.createElement('textarea');
+      text.className = 'macro-text';
+      text.maxLength = 500;
+      text.placeholder = 'Texte de la macro';
+      text.value = macro.text || '';
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'cw-mini';
+      remove.textContent = 'SUPPRIMER';
+      remove.addEventListener('click', () => {
+        captureMacroDraft();
+        state.qso.macroDraft[mode].splice(index, 1);
+        renderMacroEditor();
+      });
+      row.append(label, text, remove);
+      box.appendChild(row);
+    });
+    setText('macroStatus', '');
+  }
+
+  async function saveMacros() {
+    captureMacroDraft();
+    const macros = {};
+    for (const mode of MACRO_MODES) macros[mode] = state.qso.macroDraft[mode] || [];
+    try {
+      const data = await api('/api/config', { config: { macros } });
+      if (data?.config?.macros) {
+        state.config = { ...(state.config || {}), macros: data.config.macros };
+        state.qso.macroDraft = cloneMacros(data.config.macros);
+      } else {
+        state.config = { ...(state.config || {}), macros };
+      }
+      renderMacroBars();
+      renderMacroEditor();
+      setText('macroStatus', 'MACROS ENREGISTRÉES');
+      toast('Macros enregistrées.', 'info', 2200);
+    } catch (err) {
+      setText('macroStatus', 'ERREUR');
+      toast('Macros : ' + err.message, 'error', 3500);
+    }
+  }
+
+  function expandMacro(template) {
+    const now = new Date();
+    const ctx = journalContext();
+    const serial = String((state.qso.entries?.length || 0) + 1).padStart(3, '0');
+    const values = {
+      CALL: cwCallSign(),
+      TO: ctx.call || '',
+      QRA: String(state.config?.station?.qra || state.snapshot?.station?.qra || '').toUpperCase(),
+      GRID: String(state.config?.station?.qra || state.snapshot?.station?.qra || '').toUpperCase(),
+      FREQ: ctx.freq ? ctx.freq.toFixed(3) : '',
+      MODE: ctx.mode || '',
+      UTC: now.toISOString().slice(11, 16).replace(':', '') + 'Z',
+      DATE: now.toISOString().slice(0, 10),
+      NAME: String(state.config?.station?.operator || state.snapshot?.station?.operator || ''),
+      SERIAL: serial,
+    };
+    return String(template || '').replace(/\{([A-Z]+)\}/g, (match, key) => (key in values ? values[key] : match))
+      .replace(/[ \t]{2,}/g, ' ').trim();
+  }
+
+  function insertMacro(mode, template) {
+    const textarea = document.getElementById(MACRO_INPUTS[mode] || '');
+    if (!textarea) {
+      toast('Ouvrez d’abord la fenêtre du mode pour insérer la macro.', 'warn', 3000);
+      return;
+    }
+    const text = expandMacro(template);
+    if (!text) return;
+    const start = Number.isFinite(textarea.selectionStart) ? textarea.selectionStart : textarea.value.length;
+    const end = Number.isFinite(textarea.selectionEnd) ? textarea.selectionEnd : textarea.value.length;
+    let next = textarea.value.slice(0, start) + text + textarea.value.slice(end);
+    if (textarea.maxLength > 0) next = next.slice(0, textarea.maxLength);
+    textarea.value = next;
+    textarea.focus();
+    const caret = Math.min(next.length, start + text.length);
+    textarea.setSelectionRange(caret, caret);
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function renderMacroBars() {
+    for (const mode of MACRO_MODES) {
+      const box = document.getElementById(MACRO_BARS[mode]);
+      if (!box) continue;
+      const list = Array.isArray(state.config?.macros?.[mode]) ? state.config.macros[mode] : [];
+      box.textContent = '';
+      box.hidden = !list.length;
+      list.forEach((macro, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'macro-btn';
+        button.textContent = macro.label || `M${index + 1}`;
+        button.title = `${macro.text || ''}\n(insérer dans ${mode.toUpperCase()})`;
+        button.addEventListener('click', () => insertMacro(mode, macro.text || ''));
+        box.appendChild(button);
+      });
+    }
+  }
+
+  async function saveQso(ev) {
+    ev.preventDefault();
+    const entry = readQsoForm();
+    if (!entry.call) {
+      toast('Indicatif requis pour enregistrer le QSO.', 'warn', 2800);
+      $('#qsoCall')?.focus();
+      return;
+    }
+    try {
+      const data = await api('/api/qso-log', { entry });
+      state.qso.entries = Array.isArray(data.entries) ? data.entries : state.qso.entries;
+      state.qso.loaded = true;
+      state.qso.editingId = data.entry?.id || state.qso.editingId || '';
+      if (data.entry) fillQsoForm(data.entry);
+      renderQsoList();
+      setText('qsoModalStatus', `${state.qso.entries.length} QSO`);
+      setText('qsoEditState', 'QSO ENREGISTRÉ');
+      toast('QSO enregistré : ' + (data.entry?.call || entry.call), 'info', 2200);
+    } catch (err) {
+      toast('QSO : ' + err.message, 'error', 3500);
+    }
+  }
+
+  async function exportQsoAdif() {
+    try {
+      const res = await fetch('/api/qso-log/adif', { headers: { 'X-ShackCore-Tab': authTabId() }, cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ShackCore-QSO-${new Date().toISOString().slice(0, 10)}.adi`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      toast('Journal exporté en ADIF.', 'info', 2500);
+    } catch (err) {
+      toast('Export ADIF impossible : ' + err.message, 'error', 3500);
+    }
+  }
+
+  async function importQsoAdif(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = await api('/api/qso-log/import', { adif: text });
+      state.qso.entries = Array.isArray(data.entries) ? data.entries : state.qso.entries;
+      state.qso.loaded = true;
+      renderQsoList();
+      setText('qsoModalStatus', `${state.qso.entries.length} QSO`);
+      toast(`${Number(data.imported) || 0} QSO importé(s).`, 'info', 2800);
+    } catch (err) {
+      toast('Import ADIF impossible : ' + err.message, 'error', 3500);
+    }
+  }
+
+  async function openQsoModal(tab = 'journal', prefill = null) {
+    const modal = $('#qsoModal');
+    if (!modal) return;
+    state.qso.open = true;
+    modal.hidden = false;
+    switchQsoTab(tab);
+    if (prefill) {
+      state.qso.editingId = '';
+      fillQsoForm({ ...prefill, utc: prefill.utc || qsoUtcNow() });
+      setText('qsoEditState', 'NOUVEAU QSO');
+    } else {
+      newQsoEntry();
+    }
+    if (tab === 'macros') {
+      prepareMacroDraft();
+      renderMacroEditor();
+    }
+    if (!state.qso.loaded) await loadQsoLog();
+    else renderQsoList();
+  }
+
+  function closeQsoModal() {
+    const modal = $('#qsoModal');
+    if (modal) modal.hidden = true;
+    state.qso.open = false;
+  }
+
+  function bindJournal() {
+    $$('[data-open-journal]').forEach((button) => button.addEventListener('click', () => void openQsoModal('journal')));
+    $('#qsoClose')?.addEventListener('click', closeQsoModal);
+    const modal = $('#qsoModal');
+    modal?.addEventListener('click', (e) => { if (e.target === modal) closeQsoModal(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.qso.open) { e.stopPropagation(); closeQsoModal(); }
+    }, true);
+    $$('[data-qso-tab]').forEach((button) => button.addEventListener('click', () => {
+      switchQsoTab(button.dataset.qsoTab);
+      if (button.dataset.qsoTab === 'macros') {
+        if (!state.qso.macroDraft) prepareMacroDraft();
+        renderMacroEditor();
+      } else {
+        renderQsoList();
+      }
+    }));
+    $('#qsoForm')?.addEventListener('submit', saveQso);
+    $('#qsoNew')?.addEventListener('click', newQsoEntry);
+    $('#qsoSearch')?.addEventListener('input', (e) => {
+      state.qso.search = String(e.target.value || '');
+      renderQsoList();
+    });
+    $('#qsoList')?.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      const item = e.target.closest('.qso-item');
+      if (!item) return;
+      const entry = state.qso.entries.find((x) => x.id === item.dataset.id);
+      if (!entry) return;
+      state.qso.editingId = entry.id;
+      fillQsoForm(entry);
+      setText('qsoEditState', 'MODIFICATION · ' + entry.call);
+    });
+    $('#qsoExport')?.addEventListener('click', () => void exportQsoAdif());
+    $('#qsoImportBtn')?.addEventListener('click', () => $('#qsoImportFile')?.click());
+    $('#qsoImportFile')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      void importQsoAdif(file);
+    });
+    $('#macroMode')?.addEventListener('change', (e) => {
+      captureMacroDraft();
+      state.qso.macroMode = MACRO_MODES.includes(e.target.value) ? e.target.value : 'cw';
+      renderMacroEditor();
+    });
+    $('#macroAdd')?.addEventListener('click', () => {
+      captureMacroDraft();
+      const mode = state.qso.macroMode;
+      if (!state.qso.macroDraft) prepareMacroDraft();
+      if (!state.qso.macroDraft[mode]) state.qso.macroDraft[mode] = [];
+      if (state.qso.macroDraft[mode].length >= 12) {
+        toast('Maximum 12 macros par mode.', 'warn', 2500);
+        return;
+      }
+      state.qso.macroDraft[mode].push({ label: 'MACRO', text: '' });
+      renderMacroEditor();
+    });
+    $('#macroSave')?.addEventListener('click', () => void saveMacros());
+    renderMacroBars();
   }
 
   function bindCwWindow() {
@@ -5905,6 +6640,7 @@
             && (S.radio.mode === 'USB' || S.radio.mode === 'LSB')
             && !S.radio.ptt && !state.rtty.tx.active) {
           state.rtty.decoder.pushSamples(data);
+          state.rtty.altDecoder?.pushSamples(data);
           if (state.rtty.useDeep && state.rtty.deepWorker) {
             try {
               const copy = new Float32Array(data);
@@ -6986,6 +7722,9 @@
     disableGuestSelector('[data-action="tuneStart"], [data-action="toggleTuner"], #tuneKey, #atuKey');
     disableGuestSelector('[data-action="scan"], [data-action="toggleLock"]');
     disableGuestSelector('[data-action="openPbt"], [data-action="cycleAgc"], [data-action="cycleNotch"], [data-action="toggleFunc"]');
+    disableGuestSelector('#sstvAutoSave');
+    disableGuestSelector('#rttyProfile, #rttyCallAlert');
+    disableGuestSelector('[data-action="cyclePreamp"], [data-action="toggleAtt"]');
     disableGuestSelector('#fnPbt, #fnNb, #fnNr, #fnNotch, #fnAgc, #fnComp, #scanKey, #lockKey');
     disableGuestSelector('#potAf, #potPower, #potMic, #txPower, #txMic, #txComp, #txMon, #txVox, #txAntiVox, #txVoxDelay, #txKeyer, #txPitch');
     disableGuestSelector('#rxAgc, #rxPreamp, #rxAtt, #rxPbtIn, #rxPbtOut, #rxNb, #rxNr, #rxNotch');
@@ -7004,7 +7743,7 @@
       el.classList.remove('guest-disabled');
       el.removeAttribute('aria-disabled');
     }
-    disableGuestSelector('#catInput, #catFilter, [data-open-console], #catConsole button, #catConsole input');
+    disableGuestSelector('#catInput, #catFilter, [data-open-console], [data-open-journal], #catConsole button, #catConsole input');
     disableGuestSelector('.settings-tab-actions [data-open-console]');
 
     // Les panneaux de configuration serveur sont visibles mais inactifs.
@@ -7534,6 +8273,7 @@
     bindRttyWindow();
     bindSstvWindow();
     bindJs8Window();
+    bindJournal();
     loadRadeMessage();
     syncRadeMessage();
     restoreRadeCq();
@@ -7581,6 +8321,13 @@
       state.env = data.env;
       state.clientLocal = data.clientLocal !== false;
       state.config = data.env?.config || state.config;
+      if (state.config?.ui && typeof state.config.ui.sstvAutoSave === 'boolean') {
+        state.sstv.autoSave = state.config.ui.sstvAutoSave;
+        try { localStorage.setItem('shackcore.sstvAutoSave', state.sstv.autoSave ? '1' : '0'); } catch (_) {}
+        updateSstvAutoSaveUi();
+      }
+      renderMacroBars();
+      if (!isGuest() && !state.qso.loaded) void loadQsoLog();
       if (data.auth) state.auth.status = data.auth;
       state.auth.language = state.config?.language || state.auth.language;
       applyI18n(state.config?.language || 'fr');
@@ -8687,7 +9434,18 @@
       case 'toggleXit': if (ensurePower()) cmd('setFunc', { name: 'XIT', value: !S.radio.xitOn }); break;
       case 'toggleLock': if (ensurePower()) cmd('setFunc', { name: 'LOCK', value: !S.radio.locked }); break;
       case 'toggleFunc': if (ensurePower()) toggleFunc(el.dataset.func); break;
-      case 'cycleFilter': if (ensurePower()) cmd('setFilter', { value: (S.radio.filter % 3) + 1 }); break;
+      case 'cycleFilter': if (ensurePower()) {
+        const current = Number(S.radio.filter) || 1;
+        cmd('setFilter', { value: (current % 3) + 1 });
+      } break;
+      case 'cyclePreamp': if (ensurePower()) {
+        const current = Math.min(2, Math.max(0, Math.trunc(Number(S.radio.preamp)) || 0));
+        cmd('setLevel', { name: 'PREAMP', value: ((current + 1) % 3) * 10 });
+      } break;
+      case 'toggleAtt': if (ensurePower()) {
+        const next = Number(S.radio.att) > 0 ? 0 : 20;
+        cmd('setLevel', { name: 'ATT', value: next });
+      } break;
       case 'setFilter': if (ensurePower()) cmd('setFilter', { value: Number(el.dataset.value) }); break;
       case 'cycleAgc': if (ensurePower()) {
         const order = ['FAST', 'MID', 'SLOW'];
@@ -8891,12 +9649,60 @@
   }
 
   // --------------------------------------------------------------- touches
+  function renderFilterChoice(value) {
+    const filter = Math.min(3, Math.max(1, Math.trunc(Number(value)) || 1));
+    setText('fnFilterLabel', `FILTRE ${filter}`);
+    $$('#fnFilter .cycle-led').forEach((led) => {
+      led.classList.toggle('on', Number(led.dataset.filterLed) === filter);
+    });
+    const button = $('#fnFilter');
+    if (!button) return;
+    button.classList.add('active');
+    const next = (filter % 3) + 1;
+    const description = `FILTRE ${filter} actif — cliquer pour passer au filtre ${next}`;
+    button.title = description;
+    button.setAttribute('aria-label', description);
+  }
+
+  function renderPreampChoice(value) {
+    const preamp = Math.min(2, Math.max(0, Math.trunc(Number(value)) || 0));
+    setText('fnPreampLabel', preamp === 0 ? 'P.AMP OFF' : `P.AMP${preamp}`);
+    $$('#fnPreamp .cycle-led').forEach((led) => {
+      led.classList.toggle('on', Number(led.dataset.preampLed) === preamp);
+    });
+    const button = $('#fnPreamp');
+    if (!button) return;
+    const next = (preamp + 1) % 3;
+    const nextLabel = next === 0 ? 'P.AMP OFF' : `P.AMP${next}`;
+    const currentLabel = preamp === 0 ? 'P.AMP OFF' : `P.AMP${preamp}`;
+    const description = `${currentLabel} actif — cliquer pour passer à ${nextLabel}`;
+    button.title = description;
+    button.setAttribute('aria-label', description);
+  }
+
+  function renderAtt(on) {
+    const active = Number(on) > 0;
+    const label = active ? 'ATT ON' : 'ATT OFF';
+    setText('fnAttLabel', label);
+    $('#fnAttLed')?.classList.toggle('on', active);
+    const button = $('#fnAtt');
+    if (!button) return;
+    const description = active
+      ? 'ATT ON actif — cliquer pour désactiver l’atténuateur'
+      : 'ATT OFF actif — cliquer pour activer l’atténuateur';
+    button.title = description;
+    button.setAttribute('aria-label', description);
+    button.setAttribute('aria-pressed', String(active));
+  }
+
   function renderKeys(S) {
     const toggle = (sel, on) => { const el = $(sel); if (el) el.classList.toggle('on', !!on); };
     toggle('#fnNb', S.radio.nb);
     toggle('#fnNr', S.radio.nr);
     toggle('#fnComp', S.radio.comp);
-    for (let i = 1; i <= 3; i++) $('#filter' + i)?.classList.toggle('active', S.radio.filter === i);
+    renderFilterChoice(S.radio.filter);
+    renderPreampChoice(S.radio.preamp);
+    renderAtt(S.radio.att);
     const agcRaw = String(S.radio.agc || '').toUpperCase();
     const agcCode = agcRaw.startsWith('FAST') ? 'F'
       : agcRaw.startsWith('MID') ? 'M'
