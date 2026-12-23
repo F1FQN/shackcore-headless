@@ -1,0 +1,24 @@
+[Unit]
+Description=ShackCore Headless
+After=network-online.target shackcore-update.service shackcore-pulseaudio-system.service shackcore-hostname.service avahi-daemon.service
+Wants=network-online.target shackcore-update.service shackcore-pulseaudio-system.service
+ConditionPathExists=/home/shackcore/.config/shackcore-headless/config.json
+ConditionPathExists=/home/shackcore/.local/share/shackcore-headless/runtime/app/server.js
+
+[Service]
+Type=simple
+User=shackcore
+Group=shackcore
+SupplementaryGroups=audio dialout plugdev pulse-access
+WorkingDirectory=/home/shackcore/.local/share/shackcore-headless/runtime/app
+Environment=HOME=/home/shackcore
+Environment=PULSE_SERVER=unix:/run/pulse/native
+ExecStart=/usr/local/lib/shackcore/run-server
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+StandardOutput=append:/home/shackcore/.config/shackcore-headless/server.log
+StandardError=append:/home/shackcore/.config/shackcore-headless/server.log
+
+[Install]
+WantedBy=multi-user.target

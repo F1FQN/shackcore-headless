@@ -1,0 +1,362 @@
+#!/bin/bash
+# Premier login et configuration guidée de ShackCore.
+# Le script est lancé automatiquement une fois par /etc/profile.d, ou
+# manuellement avec la commande shackcore-setup.
+set -u
+export SHACKCORE_SKIP_ONBOARDING=1
+umask 022
+
+if [ "$(id -u)" -ne 1001 ]; then
+  echo "shackcore-setup must be run as the shackcore user." >&2
+  exit 1
+fi
+if [ ! -t 0 ] || [ ! -t 1 ]; then
+  echo "shackcore-setup requires an interactive terminal." >&2
+  exit 1
+fi
+
+WT=whiptail
+if ! command -v "$WT" >/dev/null 2>&1; then
+  echo "whiptail is required for the first-login assistant." >&2
+  exit 1
+fi
+
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export PULSE_SERVER="${PULSE_SERVER:-unix:/run/pulse/native}"
+
+TITLE="ShackCore"
+LANG_DIR="/usr/local/lib/shackcore/lang"
+MARKER="$HOME/.config/shackcore/onboarding.done"
+KEYBOARD_DONE="$HOME/.config/shackcore/console-keyboard.done"
+LANG_FILE="$HOME/.config/shackcore/language"
+CONFIG_FILE="$HOME/.config/shackcore-headless/config.json"
+FIRST_LOGIN="${SHACKCORE_FIRSTLOGIN:-0}"
+LANG_CODE=""
+
+declare -A MSG
+
+mkdir -p "$HOME/.config/shackcore"
+if command -v flock >/dev/null 2>&1; then
+  exec 9>"$HOME/.config/shackcore/onboarding.lock"
+  if ! flock -n 9; then
+    echo "A ShackCore setup session is already open. / Une session de configuration ShackCore est déjà ouverte." >&2
+    exit 0
+  fi
+fi
+
+clear_screen() {
+  if [ -n "${TERM:-}" ] && [ "$TERM" != "dumb" ]; then printf '\033[2J\033[H'; fi
+}
+
+say() {
+  printf '%b\n' "$1"
+}
+
+load_language() {
+  local code="$1"
+  case "$code" in
+    fr|en|es|it|pt) ;;
+    *) code="en" ;;
+  esac
+  if [ ! -f "$LANG_DIR/$code.sh" ]; then
+    code="en"
+  fi
+  # shellcheck disable=SC1090
+  . "$LANG_DIR/$code.sh"
+  LANG_CODE="$code"
+}
+
+language_menu() {
+  local choice
+  choice="$(whiptail --title "ShackCore" \
+    --menu "Choose the language / Choisissez la langue / Elija el idioma / Scegli la lingua / Escolha o idioma\n\nSelect the language used by the setup assistant." \
+    20 78 5 \
+    fr "Français" \
+    en "English" \
+    es "Español" \
+    it "Italiano" \
+    pt "Português" \
+    3>&1 1>&2 2>&3)" || return 1
+  case "$choice" in
+    fr|en|es|it|pt) LANG_CODE="$choice" ;;
+    *) return 1 ;;
+  esac
+}
+
+choose_language() {
+  local saved=""
+  if [ -n "${SHACKCORE_LANG:-}" ]; then
+    case "$SHACKCORE_LANG" in
+      fr|en|es|it|pt) LANG_CODE="$SHACKCORE_LANG" ;;
+    esac
+  fi
+  if [ -z "$LANG_CODE" ] && [ "$FIRST_LOGIN" != "1" ] && [ -f "$LANG_FILE" ]; then
+    saved="$(head -n 1 "$LANG_FILE" 2>/dev/null | tr -d '[:space:]')"
+    case "$saved" in
+      fr|en|es|it|pt) LANG_CODE="$saved" ;;
+    esac
+  fi
+  if [ -z "$LANG_CODE" ]; then
+    language_menu || return 1
+  fi
+  load_language "$LANG_CODE"
+  printf '%s\n' "$LANG_CODE" > "$LANG_FILE"
+  chmod 600 "$LANG_FILE" 2>/dev/null || true
+}
+
+msg() {
+  whiptail --title "$TITLE" --ok-button "${MSG[button_continue]}" --msgbox "$1" 22 78
+}
+
+final_msg() {
+  local text="$1" button="$2" hint="$3"
+  whiptail --title "$TITLE" --ok-button "$button" --msgbox "${text}\n\n${hint}" 22 78
+}
+
+yesno() {
+  whiptail --title "$TITLE" \
+    --yes-button "${MSG[button_yes]}" \
+    --no-button "${MSG[button_no]}" \
+    --yesno "$1" 20 78
+}
+
+sudo_ready() {
+  sudo -v
+}
+
+mark_keyboard_done() {
+  mkdir -p "$(dirname "$KEYBOARD_DONE")"
+  touch "$KEYBOARD_DONE"
+}
+
+keyboard_menu() {
+  local current_layout current_variant default_item output choice layout variant
+  current_layout="$(sed -n 's/^XKBLAYOUT="\(.*\)"/\1/p' /etc/default/keyboard 2>/dev/null | head -n 1)"
+  current_variant="$(sed -n 's/^XKBVARIANT="\(.*\)"/\1/p' /etc/default/keyboard 2>/dev/null | head -n 1)"
+  case "$current_layout/$current_variant" in
+    fr/latin9|fr/) default_item=fr ;;
+    us/*) default_item=us ;;
+    gb/*) default_item=gb ;;
+    de/*) default_item=de ;;
+    es/*) default_item=es ;;
+    it/*) default_item=it ;;
+    pt/*) default_item=pt ;;
+    nl/*) default_item=nl ;;
+    *) default_item=keep ;;
+  esac
+
+  output="$(whiptail --title "$TITLE" \
+    --menu "${MSG[keyboard_question]}" \
+    22 84 11 \
+    --default-item "$default_item" \
+    --cancel-button "${MSG[button_skip]}" \
+    fr "Français (France) - AZERTY latin9" \
+    us "English (US)" \
+    gb "English (UK)" \
+    de "Deutsch" \
+    es "Español" \
+    it "Italiano" \
+    pt "Português" \
+    nl "Nederlands" \
+    custom "${MSG[keyboard_custom]}" \
+    keep "${MSG[keyboard_keep]}" \
+    3>&1 1>&2 2>&3)" || return 0
+
+  case "$output" in
+    fr) layout=fr; variant=latin9 ;;
+    us) layout=us; variant= ;;
+    gb) layout=gb; variant= ;;
+    de) layout=de; variant= ;;
+    es) layout=es; variant= ;;
+    it) layout=it; variant= ;;
+    pt) layout=pt; variant= ;;
+    nl) layout=nl; variant= ;;
+    custom)
+      clear_screen
+      say "${MSG[keyboard_intro_terminal]}"
+      if sudo dpkg-reconfigure keyboard-configuration; then
+        sudo setupcon >/dev/null 2>&1 || true
+      fi
+      current_layout="$(sed -n 's/^XKBLAYOUT="\(.*\)"/\1/p' /etc/default/keyboard 2>/dev/null | head -n 1)"
+      current_variant="$(sed -n 's/^XKBVARIANT="\(.*\)"/\1/p' /etc/default/keyboard 2>/dev/null | head -n 1)"
+      done_msg="${MSG[keyboard_done]//@LAYOUT@/${current_layout:-?}}"
+      done_msg="${done_msg//@VARIANT@/${current_variant:-standard}}"
+      msg "$done_msg"
+      mark_keyboard_done
+      return 0
+      ;;
+    keep|"") mark_keyboard_done; return 0 ;;
+    *) return 0 ;;
+  esac
+
+  if ! sudo_ready; then
+    msg "${MSG[keyboard_fail]}"
+    return 0
+  fi
+  {
+    printf '%s\n' "keyboard-configuration keyboard-configuration/modelcode string pc105"
+    printf '%s\n' "keyboard-configuration keyboard-configuration/layoutcode string $layout"
+    printf '%s\n' "keyboard-configuration keyboard-configuration/variantcode string $variant"
+  } | sudo debconf-set-selections
+  if ! sudo env DEBIAN_FRONTEND=noninteractive dpkg-reconfigure -f noninteractive keyboard-configuration >/dev/null 2>&1; then
+    printf 'XKBMODEL="pc105"\nXKBLAYOUT="%s"\nXKBVARIANT="%s"\nXKBOPTIONS=""\nBACKSPACE="guess"\n' "$layout" "$variant" | sudo tee /etc/default/keyboard >/dev/null
+  fi
+  sudo setupcon >/dev/null 2>&1 || true
+  done_msg="${MSG[keyboard_done]//@LAYOUT@/$layout}"
+  done_msg="${done_msg//@VARIANT@/${variant:-standard}}"
+  msg "$done_msg"
+  mark_keyboard_done
+}
+
+password_menu() {
+  if yesno "${MSG[password_question]}"; then
+    clear_screen
+    say "${MSG[password_intro]}"
+    echo
+    if passwd; then
+      sudo -k 2>/dev/null || true
+      msg "${MSG[password_changed]}"
+    else
+      msg "${MSG[password_failed]}"
+    fi
+  fi
+}
+
+configured() {
+  [ -f "$CONFIG_FILE" ] && grep -qE '"setupComplete"[[:space:]]*:[[:space:]]*true' "$CONFIG_FILE"
+}
+
+start_service() {
+  local old_pid=""
+  if ! systemctl is-active --quiet shackcore-headless.service; then
+    old_pid="$(cat "$HOME/.config/shackcore-headless/server.pid" 2>/dev/null || true)"
+    /usr/local/bin/shackcore-headless --stop >/dev/null 2>&1 || true
+    if [ -n "$old_pid" ]; then
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        kill -0 "$old_pid" 2>/dev/null || break
+        sleep 1
+      done
+    fi
+  fi
+  # Droit sudo limité et sans mot de passe pour ce service (voir sudoers).
+  if ! sudo -n /usr/bin/systemctl restart shackcore-headless.service; then
+    msg "${MSG[service_failed]}"
+    return 1
+  fi
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+    if systemctl is-active --quiet shackcore-headless.service; then
+      return 0
+    fi
+    sleep 1
+  done
+  msg "${MSG[service_unresponsive]}"
+  return 1
+}
+
+update_menu() {
+  local choice rc
+  while true; do
+    choice="$(whiptail --title "${MSG[update_title]}" \
+      --ok-button "${MSG[button_continue]}" \
+      --cancel-button "${MSG[button_cancel]}" \
+      --menu "${MSG[update_menu_text]}" \
+      20 84 4 \
+      check "${MSG[update_opt_check]}" \
+      manual "${MSG[update_opt_manual]}" \
+      done "${MSG[update_opt_done]}" \
+      3>&1 1>&2 2>&3)" || return 0
+    case "$choice" in
+      check)
+        clear_screen
+        say "${MSG[update_checking]}"
+        echo
+        sudo -n /usr/local/sbin/shackcore-update --install-latest
+        rc=$?
+        echo
+        case "$rc" in
+          0) msg "${MSG[update_success]}" ;;
+          10) msg "${MSG[update_up_to_date]}" ;;
+          11) msg "${MSG[update_no_arm64]}" ;;
+          *) msg "${MSG[update_failed]}" ;;
+        esac
+        ;;
+      manual)
+        msg "${MSG[manual_info]}"
+        ;;
+      done|"")
+        return 0
+        ;;
+    esac
+  done
+}
+
+# Le premier login demande toujours la langue. Un lancement manuel réutilise
+# le choix enregistré (SHACKCORE_LANG permet de le forcer).
+choose_language || exit 0
+
+clear_screen
+msg "${MSG[welcome]}"
+
+if [ "$FIRST_LOGIN" != "1" ] || [ ! -e "$KEYBOARD_DONE" ]; then
+  keyboard_menu
+fi
+password_menu
+
+if configured; then
+  if yesno "${MSG[already_configured]}"; then
+    start_service
+  fi
+else
+  if yesno "${MSG[install_question]}"; then
+    clear_screen
+    say "${MSG[install_intro]}"
+    echo
+    if [ ! -f "$CONFIG_FILE" ]; then
+      mkdir -p "$(dirname "$CONFIG_FILE")"
+      umask 077
+      printf '{\n  "language": "%s",\n  "setupComplete": false\n}\n' "$LANG_CODE" > "$CONFIG_FILE"
+      umask 022
+      chmod 600 "$CONFIG_FILE" 2>/dev/null || true
+    fi
+    if /usr/local/bin/shackcore-headless; then
+      if configured; then
+        start_service
+      else
+        msg "${MSG[install_incomplete]}"
+      fi
+    else
+      msg "${MSG[install_failed]}"
+    fi
+  else
+    msg "${MSG[no_install]}"
+  fi
+fi
+
+mkdir -p "$(dirname "$MARKER")"
+touch "$MARKER"
+
+if configured; then
+  update_menu
+fi
+
+HOST="$(hostname 2>/dev/null || echo shackcore)"
+clear_screen
+if configured && systemctl is-active --quiet shackcore-headless.service; then
+  final_text="${MSG[final_success]//@HOST@/$HOST}"
+  final_kind=success
+elif configured; then
+  final_text="${MSG[final_inactive]//@HOST@/$HOST}"
+  final_kind=inactive
+else
+  final_text="${MSG[final_unconfigured]//@HOST@/$HOST}"
+  final_kind=unconfigured
+fi
+if [ "$FIRST_LOGIN" = "1" ]; then
+  final_button="${MSG[final_button_close]}"
+  final_hint="${MSG[final_hint_close]}"
+else
+  final_button="${MSG[final_button_continue]}"
+  final_hint="${MSG[final_hint_continue]}"
+fi
+final_msg "$final_text" "$final_button" "$final_hint"

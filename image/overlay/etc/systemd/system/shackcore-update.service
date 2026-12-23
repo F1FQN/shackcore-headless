@@ -1,0 +1,15 @@
+[Unit]
+Description=ShackCore AppImage verification and update
+After=local-fs.target
+Before=shackcore-headless.service
+ConditionPathExists=/opt/shackcore
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/shackcore-update --boot
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

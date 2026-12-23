@@ -1,0 +1,5 @@
+# Administration de l'image ShackCore : mot de passe requis pour tout,
+# sauf pour les operations de service et la mise a jour automatique
+# explicitement autorisees ci-dessous (sans mot de passe).
+shackcore ALL=(ALL:ALL) ALL
+shackcore ALL=(root) NOPASSWD: /usr/bin/systemctl start shackcore-headless.service, /usr/bin/systemctl restart shackcore-headless.service, /usr/bin/systemctl start shackcore-pulseaudio-system.service, /usr/bin/systemctl restart shackcore-pulseaudio-system.service, /usr/local/sbin/shackcore-update --install-latest

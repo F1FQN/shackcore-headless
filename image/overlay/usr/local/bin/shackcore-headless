@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+APP="$(find /opt/shackcore -maxdepth 1 -type f -name 'ShackCore_Headless_*_arm64.AppImage' -print 2>/dev/null | sort -V | tail -n 1)"
+if [ -z "$APP" ] || [ ! -x "$APP" ]; then
+  echo "ShackCore Headless AppImage introuvable dans /opt/shackcore." >&2
+  exit 1
+fi
+exec "$APP" "$@"

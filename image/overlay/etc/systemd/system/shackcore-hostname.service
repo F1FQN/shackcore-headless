@@ -1,0 +1,13 @@
+[Unit]
+Description=ShackCore hostname from boot media
+After=local-fs.target
+RequiresMountsFor=/boot/firmware
+Before=network-pre.target dropbear.service avahi-daemon.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/shackcore/apply-hostname
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -960,6 +960,12 @@ L’AppImage ARM64 da sola è destinata a chi vuole installare ShackCore sul pro
        ssh shackcore@shackcore.local
 
    La password iniziale è **shackcore**. Il primo accesso propone la scelta della lingua (francese, inglese, spagnolo, italiano, portoghese), la tastiera della console, il cambio della password e l’installazione interattiva di ShackCore.
+
+   Se alla Raspberry Pi è collegata una tastiera fisica, prima del prompt di
+   login compare sulla console un menu di scelta della disposizione; si naviga
+   con le frecce e Invio. L’immagine usa AZERTY per impostazione predefinita: per
+   una tastiera QWERTY scegliere US o GB. SSH resta il metodo consigliato perché
+   usa la tastiera del computer client.
 4. Una volta configurato, aprite:
 
        https://shackcore.local:7388/

@@ -1,0 +1,35 @@
+#!/bin/bash
+# Applique le nom d'hôte mDNS de la carte. Le fichier est déposé sur la
+# partition de démarrage pour pouvoir personnaliser chaque exemplaire avant
+# le premier démarrage, sans reconstruire l'image.
+set -u
+
+HOSTFILE=/boot/firmware/shackcore-hostname
+new=""
+
+if [ -r "$HOSTFILE" ]; then
+  new="$(tr -d '\r' < "$HOSTFILE" \
+    | sed -e 's/#.*//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
+    | sed -n '/^[^[:space:]]/p' | head -n 1)"
+fi
+
+if [ -z "$new" ]; then
+  new="$(cat /etc/hostname 2>/dev/null || true)"
+fi
+new="${new%.local}"
+
+if ! [[ "$new" =~ ^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$ ]]; then
+  if [ -n "${new:-}" ]; then
+    echo "ShackCore: nom d'hôte invalide dans $HOSTFILE (${new}), utilisation de shackcore." >&2
+  fi
+  new="shackcore"
+fi
+
+hostname "$new" 2>/dev/null || true
+printf '%s\n' "$new" > /etc/hostname
+
+if grep -q '^127\.0\.1\.1' /etc/hosts 2>/dev/null; then
+  sed -i -E "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t$new/" /etc/hosts
+else
+  printf '\n127.0.1.1\t%s\n' "$new" >> /etc/hosts
+fi

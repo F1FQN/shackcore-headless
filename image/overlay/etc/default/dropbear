@@ -1,0 +1,6 @@
+# Dropbear de l'image ShackCore.
+# -R : génère des clés d'hôte uniques au premier démarrage.
+# -w : interdit la connexion SSH directe de root.
+DROPBEAR_PORT=22
+DROPBEAR_RECEIVE_WINDOW=65536
+DROPBEAR_EXTRA_ARGS="-R -w"

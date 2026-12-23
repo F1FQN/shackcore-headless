@@ -1,0 +1,6 @@
+# Nom d'hôte mDNS de cette Raspberry Pi, sans le suffixe .local.
+#
+# Par défaut : shackcore.
+# Pour plusieurs ShackCore sur le même réseau, donnez à chaque carte un nom
+# unique avant le premier démarrage, par exemple shackcore-1, shackcore-2, ...
+shackcore

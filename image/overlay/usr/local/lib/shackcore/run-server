@@ -1,0 +1,76 @@
+#!/bin/bash
+# Démarre le serveur ShackCore installé par l'AppImage, sans nouvelle
+# validation CAT. Le service systemd gère le redémarrage.
+set -u
+
+HOME="${HOME:-/home/shackcore}"
+CONFIG_DIR="$HOME/.config/shackcore-headless"
+RUNTIME="$HOME/.local/share/shackcore-headless/runtime"
+APP="$RUNTIME/app"
+CONFIG="$CONFIG_DIR/config.json"
+TLS_DIR="$CONFIG_DIR/tls"
+CERT="$TLS_DIR/shackcore-cert.pem"
+KEY="$TLS_DIR/shackcore-key.pem"
+HOSTNAME="$(hostname 2>/dev/null || echo shackcore)"
+
+if [ ! -x "$RUNTIME/node" ] || [ ! -f "$APP/server.js" ]; then
+  echo "ShackCore: runtime absent; lancez d'abord l'installation via shackcore-setup." >&2
+  exit 0
+fi
+if [ ! -f "$CONFIG" ] || ! grep -qE '"setupComplete"[[:space:]]*:[[:space:]]*true' "$CONFIG"; then
+  echo "ShackCore: configuration complète absente; lancez shackcore-setup." >&2
+  exit 0
+fi
+
+mkdir -p "$CONFIG_DIR" "$TLS_DIR"
+
+need_cert=0
+if [ ! -s "$CERT" ] || [ ! -s "$KEY" ]; then
+  need_cert=1
+elif ! openssl x509 -in "$CERT" -noout -checkhost "${HOSTNAME}.local" >/dev/null 2>&1; then
+  need_cert=1
+elif ! openssl x509 -in "$CERT" -noout -checkend 0 >/dev/null 2>&1; then
+  need_cert=1
+fi
+
+if [ "$need_cert" -eq 1 ]; then
+  LAN_IP="$(ip -4 -o addr show scope global 2>/dev/null | awk '{sub(/\/.*/, "", $4); print $4; exit}' || true)"
+  SAN="DNS:localhost,DNS:${HOSTNAME},DNS:${HOSTNAME}.local,IP:127.0.0.1"
+  [ -n "$LAN_IP" ] && SAN="$SAN,IP:$LAN_IP"
+  (
+    umask 077
+    openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 3650 \
+      -keyout "$KEY.tmp" -out "$CERT.tmp" \
+      -subj "/CN=${HOSTNAME}" \
+      -addext "subjectAltName=${SAN}" >/dev/null 2>&1
+    chmod 600 "$KEY.tmp" "$KEY" 2>/dev/null || true
+    chmod 644 "$CERT.tmp" "$CERT" 2>/dev/null || true
+    mv -f "$KEY.tmp" "$KEY"
+    mv -f "$CERT.tmp" "$CERT"
+  ) || {
+    rm -f "$KEY.tmp" "$CERT.tmp"
+    echo "ShackCore: création du certificat HTTPS impossible." >&2
+    exit 1
+  }
+fi
+chmod 600 "$KEY" 2>/dev/null || true
+chmod 644 "$CERT" 2>/dev/null || true
+
+export HOME
+export PULSE_SERVER="unix:/run/pulse/native"
+export PORT=7300
+export HOST=0.0.0.0
+export SHACKCORE_CONFIG="$CONFIG"
+export SHACKCORE_HEADLESS=1
+export SHACKCORE_HTTPS_PORT=7388
+export SHACKCORE_TLS_CERT="$CERT"
+export SHACKCORE_TLS_KEY="$KEY"
+export PATH="$RUNTIME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+export LD_LIBRARY_PATH="$RUNTIME/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+
+VERSION="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$APP/package.json" 2>/dev/null | head -n 1)"
+[ -n "$VERSION" ] && export SHACKCORE_VERSION="$VERSION"
+
+echo "$$" > "$CONFIG_DIR/server.pid"
+cd "$APP" || exit 1
+exec "$RUNTIME/node" "$APP/server.js"

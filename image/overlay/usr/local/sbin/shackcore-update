@@ -1,0 +1,650 @@
+#!/bin/bash
+# Gestion des mises à jour ShackCore de l'image Raspberry Pi.
+#
+# Modes :
+#   --boot            traite les AppImage déposées et vérifie l'installation
+#   --install-latest  télécharge et installe une mise à jour ARM64 depuis le site
+#   --check           vérifie la disponibilité d'une mise à jour ARM64
+#   --status          affiche l'état courant
+#
+# L'AppImage doit toujours être une AppImage ARM64 (e_machine = 183).
+# Les versions x86_64 sont refusées : le site publiant actuellement l'AppImage
+# x86_64 ne doit jamais être installée sur la Raspberry Pi.
+set -u
+umask 022
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+LC_ALL=C
+
+OPT_DIR="${SHACKCORE_OPT_DIR:-/opt/shackcore}"
+STAGING_DIR="${SHACKCORE_STAGING_DIR:-/home/shackcore/updates}"
+RUNTIME_DIR="${SHACKCORE_RUNTIME_DIR:-/home/shackcore/.local/share/shackcore-headless/runtime}"
+CONFIG_FILE="${SHACKCORE_CONFIG_FILE:-/home/shackcore/.config/shackcore-headless/config.json}"
+STATE_DIR="${SHACKCORE_STATE_DIR:-/var/lib/shackcore}"
+STATE_FILE="$STATE_DIR/current-appimage"
+BACKUP_DIR="${SHACKCORE_BACKUP_DIR:-/var/backups/shackcore}"
+LOG="${SHACKCORE_UPDATE_LOG:-/var/log/shackcore-update.log}"
+LANG_FILE="${SHACKCORE_LANG_FILE:-/home/shackcore/.config/shackcore/language}"
+LANG_DIR="/usr/local/lib/shackcore/lang"
+SITE_URL="${SHACKCORE_SITE_URL:-https://shackcore.eu}"
+LOCK_FILE="${SHACKCORE_LOCK_FILE:-/run/lock/shackcore-update.lock}"
+RESULT_FILE="$STAGING_DIR/LAST-RESULT.txt"
+
+declare -A MSG
+
+log() {
+  local msg
+  msg="$(date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || date) $*"
+  printf '%s\n' "$msg" >> "$LOG" 2>/dev/null || true
+}
+
+is_configured() {
+  [ -f "$CONFIG_FILE" ] && grep -qE '"setupComplete"[[:space:]]*:[[:space:]]*true' "$CONFIG_FILE"
+}
+
+say_key() {
+  local key="$1" text=""
+  if [ -n "${MSG[$key]+x}" ]; then
+    text="${MSG[$key]}"
+  else
+    text="$key"
+  fi
+  if [ $# -gt 1 ]; then
+    text="${text//@VERSION@/$2}"
+  fi
+  printf '%b\n' "$text"
+}
+
+load_language() {
+  local code=""
+  if [ -r "$LANG_FILE" ]; then
+    code="$(head -n 1 "$LANG_FILE" 2>/dev/null | tr -d '[:space:]')"
+  fi
+  case "$code" in
+    fr|en|es|it|pt) ;;
+    *) return 0 ;;
+  esac
+  if [ -r "$LANG_DIR/$code.sh" ]; then
+    # Fichier root fourni par l'image ; le code de langue utilisateur est
+    # validé ci-dessus avant tout chargement.
+    # shellcheck disable=SC1090
+    . "$LANG_DIR/$code.sh"
+  fi
+}
+
+require_root() {
+  if [ "$(id -u)" != "0" ]; then
+    echo "shackcore-update $1 requires root." >&2
+    exit 13
+  fi
+}
+
+is_arm64() {
+  local file="$1" machine
+  [ -f "$file" ] || return 1
+  machine="$(od -An -tu2 -j18 -N2 "$file" 2>/dev/null | tr -d ' ')"
+  [ "$machine" = "183" ]
+}
+
+app_version() {
+  basename "$1" 2>/dev/null | sed -n 's/^ShackCore_Headless_v\{0,1\}\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p'
+}
+
+app_sha() {
+  sha256sum "$1" 2>/dev/null | awk '{print $1}'
+}
+
+version_gt() {
+  [ -n "$1" ] && [ -n "$2" ] && [ "$1" != "$2" ] || return 1
+  [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | tail -n 1)" = "$1" ]
+}
+
+newest_appimage() {
+  local best="" bestver="" f v
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    is_arm64 "$f" || continue
+    v="$(app_version "$f")"
+    [ -n "$v" ] || continue
+    if [ -z "$best" ] || version_gt "$v" "$bestver" \
+       || { [ "$v" = "$bestver" ] && [[ "$f" > "$best" ]]; }; then
+      best="$f"
+      bestver="$v"
+    fi
+  done < <(find "$OPT_DIR" -maxdepth 1 -type f -name 'ShackCore_Headless_*.AppImage' -print 2>/dev/null | sort -V)
+  printf '%s\n' "$best"
+}
+
+normalize_opt_files() {
+  local f v target
+  [ -d "$OPT_DIR" ] || return 0
+  while IFS= read -r f; do
+    is_arm64 "$f" || continue
+    v="$(app_version "$f")"
+    [ -n "$v" ] || continue
+    target="$OPT_DIR/ShackCore_Headless_${v}_arm64.AppImage"
+    [ "$f" = "$target" ] && continue
+    if [ -e "$target" ]; then
+      if [ "$(app_sha "$f")" = "$(app_sha "$target")" ]; then
+        rm -f "$f"
+      fi
+      continue
+    fi
+    if mv -f "$f" "$target"; then
+      chmod 755 "$target" 2>/dev/null || true
+      log "normalized AppImage name: $target"
+    fi
+  done < <(find "$OPT_DIR" -maxdepth 1 -type f -name 'ShackCore_Headless_*.AppImage' -print 2>/dev/null)
+}
+
+newest_staged() {
+  local best="" bestver="" f v
+  [ -d "$STAGING_DIR" ] || return 0
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    is_arm64 "$f" || continue
+    v="$(app_version "$f")"
+    [ -n "$v" ] || continue
+    if [ -z "$best" ] || version_gt "$v" "$bestver" \
+       || { [ "$v" = "$bestver" ] && [[ "$f" > "$best" ]]; }; then
+      best="$f"
+      bestver="$v"
+    fi
+  done < <(find "$STAGING_DIR" -maxdepth 1 -type f -iname '*.appimage' -print 2>/dev/null | sort -V)
+  printf '%s\n' "$best"
+}
+
+state_path() {
+  sed -n '1p' "$STATE_FILE" 2>/dev/null || true
+}
+
+state_sha() {
+  sed -n '2p' "$STATE_FILE" 2>/dev/null || true
+}
+
+state_write() {
+  local path="$1" sha="$2"
+  mkdir -p "$STATE_DIR"
+  printf '%s\n%s\n' "$path" "$sha" > "$STATE_FILE.tmp" && mv -f "$STATE_FILE.tmp" "$STATE_FILE"
+  chmod 644 "$STATE_FILE" 2>/dev/null || true
+}
+
+runtime_version() {
+  sed -n '1s/:.*//p' "$RUNTIME_DIR/.version" 2>/dev/null || true
+}
+
+runtime_current() {
+  [ -x "$RUNTIME_DIR/node" ] && [ -f "$RUNTIME_DIR/app/server.js" ]
+}
+
+find_old_app_for_runtime() {
+  local saved rv f
+  saved="$(state_path)"
+  if [ -n "$saved" ] && [ -f "$saved" ]; then
+    printf '%s\n' "$saved"
+    return 0
+  fi
+  rv="$(runtime_version)"
+  if [ -n "$rv" ]; then
+    while IFS= read -r f; do
+      [ -f "$f" ] || continue
+      is_arm64 "$f" || continue
+      if [ "$(app_version "$f")" = "$rv" ]; then
+        printf '%s\n' "$f"
+        return 0
+      fi
+    done < <(find "$OPT_DIR" -maxdepth 1 -type f -name 'ShackCore_Headless_*.AppImage' -print 2>/dev/null | sort -V)
+  fi
+  return 0
+}
+
+prune_backups() {
+  [ -d "$BACKUP_DIR" ] || return 0
+  find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' 2>/dev/null \
+    | sort -rn \
+    | tail -n +3 \
+    | while read -r _ts dir; do
+        [ -n "$dir" ] && rm -rf "$dir"
+      done
+}
+
+backup_current() {
+  local app="${1:-}" dest stamp
+  [ -d "$RUNTIME_DIR" ] || [ -n "$app" ] || return 0
+  mkdir -p "$BACKUP_DIR" || return 1
+  stamp="$(date '+%Y%m%d-%H%M%S' 2>/dev/null || echo now)"
+  dest="$BACKUP_DIR/$stamp-$$"
+  mkdir -p "$dest" || return 1
+  if [ -n "$app" ] && [ -f "$app" ]; then
+    cp -a "$app" "$dest/" || return 1
+  fi
+  if [ -d "$RUNTIME_DIR" ]; then
+    cp -a "$RUNTIME_DIR" "$dest/runtime" || return 1
+  fi
+  if [ -n "$app" ] && [ -f "$app" ]; then
+    app_version "$app" > "$dest/VERSION" 2>/dev/null || true
+  fi
+  log "backup created: $dest"
+  prune_backups
+  return 0
+}
+
+install_appimage() {
+  local source="$1" version="$2" sha="$3" target tmp
+  target="$OPT_DIR/ShackCore_Headless_${version}_arm64.AppImage"
+  tmp="$OPT_DIR/.shackcore-incoming.$$"
+  mkdir -p "$OPT_DIR"
+  cp "$source" "$tmp" || return 1
+  chmod 755 "$tmp" || return 1
+  chown root:root "$tmp" 2>/dev/null || true
+  mv -f "$tmp" "$target" || return 1
+  # Vérification finale de l'architecture, après copie.
+  is_arm64 "$target" || return 1
+  [ "$(app_sha "$target")" = "$sha" ] || return 1
+  log "installed AppImage: $target (version $version, sha256 $sha)"
+  return 0
+}
+
+extract_runtime() {
+  local app="$1" tmp src new
+  tmp="$(mktemp -d /var/tmp/shackcore-update.XXXXXX)" || return 1
+  chown shackcore:shackcore "$tmp" 2>/dev/null || true
+  log "extracting runtime from $app"
+  if ! runuser -u shackcore -- env HOME=/home/shackcore PATH="$PATH" \
+      bash -c 'cd "$1" && "$2" --appimage-extract' _ "$tmp" "$app" \
+      >>"$LOG" 2>&1; then
+    log "runtime extraction failed"
+    rm -rf "$tmp"
+    return 1
+  fi
+  src="$tmp/squashfs-root"
+  if [ ! -x "$src/usr/bin/node" ] || [ ! -f "$src/usr/share/shackcore/server.js" ]; then
+    log "unexpected AppImage layout: node/server.js missing"
+    rm -rf "$tmp"
+    return 1
+  fi
+  new="$tmp/runtime"
+  mkdir -p "$new/app" "$new/bin" "$new/lib" || { rm -rf "$tmp"; return 1; }
+  cp -a "$src/usr/bin/node" "$new/node" || { rm -rf "$tmp"; return 1; }
+  cp -a "$src/usr/lib/." "$new/lib/" || { rm -rf "$tmp"; return 1; }
+  [ -f "$src/usr/bin/rigctl" ] && cp -a "$src/usr/bin/rigctl" "$new/bin/rigctl"
+  [ -f "$src/usr/bin/rigctld" ] && cp -a "$src/usr/bin/rigctld" "$new/bin/rigctld"
+  cp -a "$src/usr/share/shackcore/server.js" "$src/usr/share/shackcore/package.json" "$new/app/" || { rm -rf "$tmp"; return 1; }
+  cp -a "$src/usr/share/shackcore/lib" "$src/usr/share/shackcore/public" "$src/usr/share/shackcore/vendor" "$new/app/" || { rm -rf "$tmp"; return 1; }
+  chmod 755 "$new/node" 2>/dev/null || true
+  [ -f "$new/bin/rigctl" ] && chmod 755 "$new/bin/rigctl" 2>/dev/null || true
+  [ -f "$new/bin/rigctld" ] && chmod 755 "$new/bin/rigctld" 2>/dev/null || true
+  [ -f "$new/app/vendor/mercury/mercury" ] && chmod 755 "$new/app/vendor/mercury/mercury" 2>/dev/null || true
+  chown -R shackcore:shackcore "$new" || { rm -rf "$tmp"; return 1; }
+  rm -rf "$RUNTIME_DIR.new"
+  mv "$new" "$RUNTIME_DIR.new" || { rm -rf "$tmp"; return 1; }
+  rm -rf "$RUNTIME_DIR"
+  mv "$RUNTIME_DIR.new" "$RUNTIME_DIR" || { rm -rf "$tmp"; return 1; }
+  rm -rf "$tmp"
+  log "runtime replaced"
+  return 0
+}
+
+sync_runtime() {
+  local app="$1" version="$2" sha="$3" backup_done="${4:-1}" saved_sha rv old
+  if ! is_configured; then
+    log "configuration absent; runtime extraction deferred to installation"
+    return 0
+  fi
+  saved_sha="$(state_sha)"
+  if runtime_current && [ -n "$saved_sha" ] && [ "$saved_sha" = "$sha" ]; then
+    return 0
+  fi
+  rv="$(runtime_version)"
+  if runtime_current && [ -z "$saved_sha" ] && [ -n "$rv" ] && [ "$rv" = "$version" ]; then
+    state_write "$app" "$sha"
+    return 0
+  fi
+  if [ "$backup_done" != "1" ]; then
+    old="$(find_old_app_for_runtime)"
+    if ! backup_current "$old"; then
+      log "backup failed; runtime not changed"
+      return 1
+    fi
+  fi
+  extract_runtime "$app" || return 1
+  state_write "$app" "$sha"
+  return 0
+}
+
+write_result() {
+  local text="$1"
+  mkdir -p "$STAGING_DIR" 2>/dev/null || true
+  printf '%s %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || date)" "$text" >> "$RESULT_FILE" 2>/dev/null || true
+  chown shackcore:shackcore "$RESULT_FILE" 2>/dev/null || true
+  chmod 644 "$RESULT_FILE" 2>/dev/null || true
+}
+
+process_staging() {
+  local staged current current_version current_sha staged_version staged_sha target
+  staged="$(newest_staged)"
+  [ -n "$staged" ] || return 0
+  staged_version="$(app_version "$staged")"
+  staged_sha="$(app_sha "$staged")"
+  if [ -z "$staged_version" ] || [ -z "$staged_sha" ]; then
+    log "staged file rejected (no version or unreadable): $staged"
+    write_result "rejected: $staged (missing version)"
+    return 0
+  fi
+  # Somme de contrôle optionnelle, si un fichier .sha256 accompagne l'AppImage.
+  local sidecar="" expected=""
+  for sidecar in "$staged.sha256" "${staged%.*}.sha256"; do
+    if [ -f "$sidecar" ]; then
+      expected="$(awk '{print $1}' "$sidecar" | head -n 1)"
+      if [ -n "$expected" ] && [ "$expected" != "$staged_sha" ]; then
+        log "staged file rejected (sha256 mismatch): $staged"
+        write_result "rejected: $staged (sha256 mismatch)"
+        return 0
+      fi
+      break
+    fi
+  done
+  current="$(newest_appimage)"
+  current_version="$( [ -n "$current" ] && app_version "$current" || true)"
+  current_sha="$( [ -n "$current" ] && app_sha "$current" || true)"
+  if [ -n "$current" ]; then
+    if [ "$staged_version" = "$current_version" ] && [ "$staged_sha" = "$current_sha" ]; then
+      log "staged file already installed: $staged"
+      write_result "up-to-date: $staged"
+      rm -f "$staged"
+      return 0
+    fi
+    if ! version_gt "$staged_version" "$current_version" && [ "$staged_version" != "$current_version" ]; then
+      log "staged file older than current: $staged ($staged_version < $current_version)"
+      write_result "rejected: $staged (older than $current_version)"
+      return 0
+    fi
+  fi
+  if [ -n "$current" ]; then
+    if ! backup_current "$current"; then
+      log "backup failed; staged update not installed"
+      write_result "failed: backup before $staged"
+      return 1
+    fi
+  fi
+  if ! install_appimage "$staged" "$staged_version" "$staged_sha"; then
+    log "staged AppImage installation failed: $staged"
+    write_result "failed: install $staged"
+    return 1
+  fi
+  rm -f "$staged"
+  write_result "installed: $staged_version ($staged)"
+  BACKUP_DONE=1
+  return 0
+}
+
+do_boot() {
+  BACKUP_DONE=0
+  require_root --boot
+  mkdir -p "$OPT_DIR" "$STAGING_DIR" "$STATE_DIR" "$BACKUP_DIR"
+  normalize_opt_files
+  process_staging || return 1
+  local current current_version current_sha
+  current="$(newest_appimage)"
+  if [ -z "$current" ]; then
+    log "no ARM64 AppImage found in $OPT_DIR"
+    return 1
+  fi
+  current_version="$(app_version "$current")"
+  current_sha="$(app_sha "$current")"
+  chmod 755 "$current" 2>/dev/null || true
+  # Vérifie que la version est bien au bon endroit avant de la lancer.
+  if [ ! -x "$current" ] || ! is_arm64 "$current"; then
+    log "current AppImage invalid or not executable: $current"
+    return 1
+  fi
+  sync_runtime "$current" "$current_version" "$current_sha" "$BACKUP_DONE" || return 1
+  log "boot verification complete: $current"
+  return 0
+}
+
+parse_site_version() {
+  printf '%s' "$1" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1
+}
+
+parse_download_page_url() {
+  local manifest="$1" url=""
+  url="$(printf '%s' "$manifest" | sed -n 's/.*"downloadPages"[[:space:]]*:[[:space:]]*{.*"fr"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+  if [ -z "$url" ]; then
+    url="$SITE_URL/fr/telechargements"
+  fi
+  printf '%s\n' "$url"
+}
+
+# Affiche les candidats AppImage avec leurs métadonnées :
+# href|filename|sha256|arm64|x86_64
+parse_download_candidates() {
+  local page_file="$1"
+  perl -0777 -ne '
+    while (/<article class="download-card">(.*?)<\/article>/sg) {
+      my $b = $1;
+      my ($href) = $b =~ /href="([^"]+\.AppImage)"/;
+      next unless $href;
+      my ($file) = $href =~ m{([^/]+\.AppImage)$};
+      $file ||= $href;
+      my ($sha) = $b =~ /<code>([0-9a-fA-F]{64})<\/code>/;
+      $sha ||= "";
+      my $arm = (($b =~ /(ARM64|arm64|aarch64|AArch64)/) || ($file =~ /(arm64|aarch64)/i)) ? 1 : 0;
+      my $x86 = (($b =~ /(x86_64|amd64|AMD64)/) || ($file =~ /(x86_64|amd64)/i)) ? 1 : 0;
+      print "$href|$file|$sha|$arm|$x86\n";
+    }
+  ' "$page_file"
+}
+
+find_site_arm64_candidate() {
+  local manifest="$1" latest="$2" page_url page_file candidates href file sha arm x86 url
+  page_url="$(parse_download_page_url "$manifest")"
+  page_file="$(mktemp /var/tmp/shackcore-page.XXXXXX)" || return 1
+  if ! curl -fsSL --max-time 25 -o "$page_file" "$page_url"; then
+    rm -f "$page_file"
+    return 2
+  fi
+  candidates="$(parse_download_candidates "$page_file")"
+  rm -f "$page_file"
+  [ -n "$candidates" ] || return 2
+  while IFS='|' read -r href file sha arm x86; do
+    [ -n "$href" ] || continue
+    if [ "$(app_version "$file")" != "$latest" ]; then
+      continue
+    fi
+    if [ "$x86" = "1" ] && [ "$arm" != "1" ]; then
+      continue
+    fi
+    if [ "$arm" != "1" ] && [ "$x86" = "1" ]; then
+      continue
+    fi
+    if [ -z "$sha" ]; then
+      log "candidate without SHA-256: $href"
+      continue
+    fi
+    case "$href" in
+      http://*|https://*) url="$href" ;;
+      /*) url="$SITE_URL$href" ;;
+      *) url="$SITE_URL/$href" ;;
+    esac
+    # Sortie : URL|nom|sha256
+    printf '%s|%s|%s\n' "$url" "$file" "$sha"
+    return 0
+  done <<< "$candidates"
+  return 3
+}
+
+check_site_update() {
+  local manifest latest current current_ver page_rc
+  MANIFEST=""
+  MANIFEST="$(curl -fsSL --max-time 25 "$SITE_URL/api/version")" || return 2
+  latest="$(parse_site_version "$MANIFEST")"
+  [ -n "$latest" ] || return 2
+  SITE_LATEST="$latest"
+  current="$(newest_appimage)"
+  current_ver="$( [ -n "$current" ] && app_version "$current" || echo 0.0.0)"
+  CURRENT_VERSION="$current_ver"
+  if ! version_gt "$latest" "$current_ver"; then
+    return 10
+  fi
+  return 0
+}
+
+install_latest_from_site() {
+  local manifest latest candidate url file sha tmp current current_sha service_was_active=0 target
+  require_root --install-latest
+  load_language
+  mkdir -p "$OPT_DIR" "$STATE_DIR" "$BACKUP_DIR" /run/lock
+  exec 8>"$LOCK_FILE"
+  if ! flock -w 120 8; then
+    log "another update is running"
+    return 13
+  fi
+  manifest="$(curl -fsSL --max-time 25 "$SITE_URL/api/version")" || return 12
+  latest="$(parse_site_version "$manifest")"
+  [ -n "$latest" ] || return 12
+  current="$(newest_appimage)"
+  [ -n "$current" ] || {
+    log "no installed ARM64 AppImage"
+    return 13
+  }
+  if ! version_gt "$latest" "$(app_version "$current")"; then
+    log "already up to date (site $latest, installed $(app_version "$current"))"
+    return 10
+  fi
+  local page_rc
+  candidate="$(find_site_arm64_candidate "$manifest" "$latest")"
+  page_rc=$?
+  if [ "$page_rc" != "0" ]; then
+    case "$page_rc" in
+      1) return 12 ;;
+      2) return 12 ;;
+      *) log "no ARM64 AppImage for version $latest on $SITE_URL"; return 11 ;;
+    esac
+  fi
+  IFS='|' read -r url file sha <<< "$candidate"
+  [ -n "$url" ] && [ -n "$sha" ] || return 12
+  tmp="$(mktemp /var/tmp/shackcore-download.XXXXXX.AppImage)" || return 13
+  if ! say_key update_downloading "$latest"; then :; fi
+  if ! curl -fL --retry 2 --connect-timeout 20 --max-time 900 -o "$tmp" "$url"; then
+    rm -f "$tmp"
+    log "download failed: $url"
+    return 12
+  fi
+  if [ "$(app_sha "$tmp")" != "$sha" ]; then
+    rm -f "$tmp"
+    log "SHA-256 mismatch for download from $url"
+    return 12
+  fi
+  if [ "$(app_version "$file")" != "$latest" ] || ! is_arm64 "$tmp"; then
+    rm -f "$tmp"
+    log "download is not an ARM64 AppImage of version $latest"
+    return 12
+  fi
+  if ! say_key update_installing; then :; fi
+  if ! backup_current "$current"; then
+    rm -f "$tmp"
+    log "backup failed; automatic update aborted"
+    return 13
+  fi
+  if systemctl is-active --quiet shackcore-headless.service 2>/dev/null; then
+    service_was_active=1
+    if ! systemctl stop shackcore-headless.service; then
+      rm -f "$tmp"
+      log "could not stop service; automatic update aborted"
+      return 13
+    fi
+  fi
+  if ! install_appimage "$tmp" "$latest" "$sha"; then
+    rm -f "$tmp"
+    log "automatic AppImage installation failed"
+    [ "$service_was_active" = "1" ] && systemctl start shackcore-headless.service 2>/dev/null || true
+    return 13
+  fi
+  rm -f "$tmp"
+  target="$OPT_DIR/ShackCore_Headless_${latest}_arm64.AppImage"
+  if ! sync_runtime "$target" "$latest" "$sha" 1; then
+    log "runtime update failed after installing $target"
+    [ "$service_was_active" = "1" ] && systemctl start shackcore-headless.service 2>/dev/null || true
+    return 13
+  fi
+  if is_configured; then
+    if ! systemctl restart shackcore-headless.service; then
+      log "service restart failed"
+      return 13
+    fi
+  fi
+  log "automatic update installed: $latest"
+  return 0
+}
+
+do_check() {
+  load_language
+  local rc
+  MANIFEST="$(curl -fsSL --max-time 25 "$SITE_URL/api/version")" || return 12
+  SITE_LATEST="$(parse_site_version "$MANIFEST")"
+  [ -n "$SITE_LATEST" ] || return 12
+  CURRENT_VERSION="$(app_version "$(newest_appimage)")"
+  if ! version_gt "$SITE_LATEST" "$CURRENT_VERSION"; then
+    return 10
+  fi
+  find_site_arm64_candidate "$MANIFEST" "$SITE_LATEST" >/dev/null
+  case $? in
+    0) return 0 ;;
+    1|2) return 12 ;;
+    *) return 11 ;;
+  esac
+}
+
+do_status() {
+  local current current_version
+  current="$(newest_appimage)"
+  current_version="$( [ -n "$current" ] && app_version "$current" || echo none)"
+  printf 'Site               : %s\n' "$SITE_URL"
+  printf 'Current AppImage   : %s\n' "${current:-none}"
+  printf 'Current version    : %s\n' "$current_version"
+  printf 'Runtime version    : %s\n' "$(runtime_version || true)"
+  printf 'Runtime present    : %s\n' "$(runtime_current && echo yes || echo no)"
+  printf 'Configuration      : %s\n' "$( [ -f "$CONFIG_FILE" ] && echo present || echo absent)"
+  printf 'State file         : %s\n' "$( [ -f "$STATE_FILE" ] && echo present || echo absent)"
+  printf 'Pending files      : %s\n' "$(find "$STAGING_DIR" -maxdepth 1 -type f -iname '*.appimage' 2>/dev/null | wc -l)"
+  printf 'Backups            : %s\n' "$(find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)"
+  printf 'Log                : %s\n' "$LOG"
+}
+
+usage() {
+  cat <<'EOF'
+Usage: shackcore-update [--boot | --install-latest | --check | --status]
+
+  --boot            vérifie et installe les AppImage ARM64 déposées, avant le démarrage de ShackCore
+  --install-latest  vérifie shackcore.eu et installe automatiquement une mise à jour ARM64
+  --check           vérifie seulement si une mise à jour ARM64 est disponible
+  --status          affiche l'état de l'installation
+EOF
+}
+
+case "${1:---help}" in
+  --boot)
+    do_boot
+    exit $?
+    ;;
+  --install-latest)
+    install_latest_from_site
+    exit $?
+    ;;
+  --check)
+    do_check
+    exit $?
+    ;;
+  --status)
+    do_status
+    exit 0
+    ;;
+  --help|-h)
+    usage
+    exit 0
+    ;;
+  *)
+    usage >&2
+    exit 64
+    ;;
+esac

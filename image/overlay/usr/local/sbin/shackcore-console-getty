@@ -1,0 +1,93 @@
+#!/bin/bash
+# Wrapper getty pour la console : choix de la disposition du clavier
+# avant le tout premier login. Le SSH n'est pas concerné.
+set -u
+KEYBOARD_DONE="/home/shackcore/.config/shackcore/console-keyboard.done"
+KEYBOARD_FILE="/etc/default/keyboard"
+
+# Déjà configuré : lancer getty normalement.
+if [ -e "$KEYBOARD_DONE" ]; then
+  exec "$@"
+fi
+
+# Aucun clavier physique local : ne pas bloquer la console.
+if ! grep -qE '^H: Handlers=.*kbd' /proc/bus/input/devices 2>/dev/null; then
+  exec "$@"
+fi
+
+export TERM="${TERM:-linux}"
+
+current_layout="$(sed -n 's/^XKBLAYOUT="\(.*\)"/\1/p' "$KEYBOARD_FILE" 2>/dev/null | head -n 1)"
+current_variant="$(sed -n 's/^XKBVARIANT="\(.*\)"/\1/p' "$KEYBOARD_FILE" 2>/dev/null | head -n 1)"
+case "$current_layout/$current_variant" in
+  fr/latin9|fr/) default_item=fr ;;
+  us/*) default_item=us ;;
+  gb/*) default_item=gb ;;
+  de/*) default_item=de ;;
+  es/*) default_item=es ;;
+  it/*) default_item=it ;;
+  pt/*) default_item=pt ;;
+  nl/*) default_item=nl ;;
+  *) default_item=keep ;;
+esac
+
+mark_done() {
+  install -d -o shackcore -g shackcore -m 700 /home/shackcore/.config/shackcore 2>/dev/null || true
+  touch "$KEYBOARD_DONE" 2>/dev/null || true
+  chown shackcore:shackcore "$KEYBOARD_DONE" 2>/dev/null || true
+  chmod 600 "$KEYBOARD_DONE" 2>/dev/null || true
+}
+
+apply_layout() {
+  local layout="$1" variant="$2"
+  {
+    printf '%s\n' 'keyboard-configuration keyboard-configuration/modelcode string pc105'
+    printf '%s\n' "keyboard-configuration keyboard-configuration/layoutcode string $layout"
+    printf '%s\n' "keyboard-configuration keyboard-configuration/variantcode string $variant"
+  } | debconf-set-selections
+  if ! env DEBIAN_FRONTEND=noninteractive dpkg-reconfigure -f noninteractive keyboard-configuration >/dev/null 2>&1; then
+    printf 'XKBMODEL="pc105"\nXKBLAYOUT="%s"\nXKBVARIANT="%s"\nXKBOPTIONS=""\nBACKSPACE="guess"\n' "$layout" "$variant" > "$KEYBOARD_FILE"
+  fi
+  setupcon >/dev/null 2>&1 || true
+  mark_done
+}
+
+output="$(whiptail --title "ShackCore — console" \
+  --menu "Premier login recommandé en SSH :\n  ssh shackcore@shackcore.local  (mot de passe initial : shackcore)\n\nFirst login recommended over SSH:\n  ssh shackcore@shackcore.local  (initial password: shackcore)\n\nDisposition du clavier de la console / Console keyboard layout :" \
+  24 90 10 \
+  --default-item "$default_item" \
+  --cancel-button "Passer / Skip" \
+  fr "Français (France) - AZERTY latin9" \
+  us "English (US) - QWERTY" \
+  gb "English (UK) - QWERTY" \
+  de "Deutsch - QWERTZ" \
+  es "Español" \
+  it "Italiano" \
+  pt "Português" \
+  nl "Nederlands" \
+  custom "Autre configuration (Debian) / Custom" \
+  keep "Conserver / Keep current" \
+  3>&1 1>&2 2>&3)" || output=""
+
+case "$output" in
+  fr|latin9) apply_layout fr latin9 ;;
+  us) apply_layout us "" ;;
+  gb) apply_layout gb "" ;;
+  de) apply_layout de "" ;;
+  es) apply_layout es "" ;;
+  it) apply_layout it "" ;;
+  pt) apply_layout pt "" ;;
+  nl) apply_layout nl "" ;;
+  custom)
+    if dpkg-reconfigure keyboard-configuration; then
+      setupcon >/dev/null 2>&1 || true
+      mark_done
+    fi
+    ;;
+  keep)
+    mark_done
+    ;;
+  *) ;;
+esac
+
+exec "$@"
