@@ -49,7 +49,8 @@
 <li><a href="#depannage">Solución de problemas</a> <span class="toc-page">32</span></li>
 <li><a href="#securite">Perfiles de uso: operador y SWL</a> <span class="toc-page">34</span></li>
 <li><a href="#credits">Créditos y licencias</a> <span class="toc-page">38</span></li>
-<li><a href="#raspberry-pi">Anexo — Raspberry Pi, Windows y macOS</a> <span class="toc-page">39</span></li>
+<li><a href="#raspberry-pi">Instalación y configuración en Raspberry Pi</a> <span class="toc-page">39</span></li>
+<li><a href="#annexes">Anexo — Windows y macOS</a> <span class="toc-page">44</span></li>
 </ol>
 <h1 id="presentation">1. Presentación</h1>
 <h2 id="11-shackcore">1.1 ShackCore</h2>
@@ -1173,14 +1174,14 @@ Errores y sugerencias: <strong>radio.f1fqn@gmail.com</strong></p>
 <h2 id="133-licencia-de-proyecto">13.3 Licencia de proyecto</h2>
 <p>ShackCore se distribuye bajo <strong>AGPL-3.0-only</strong>. El código fuente correspondiente se proporciona con cada paquete.</p>
 <hr />
-<h1 id="raspberry-pi">14. Anexo — Raspberry Pi, Windows y macOS</h1>
-<p>ShackCore está disponible para PC Linux x86_64 y para Raspberry Pi. Las versiones de Windows y macOS están en desarrollo; sus secciones de descarga se activarán cuando estén disponibles.</p>
-<h2 id="imagenes-sd-base-y-appimage-arm64">Imágenes SD BASE y AppImage ARM64</h2>
+<h1 id="raspberry-pi">14. Instalación y configuración en Raspberry Pi</h1>
+<p>ShackCore está disponible para PC Linux x86_64 y para Raspberry Pi. Esta sección describe la instalación, el primer arranque y la configuración en Raspberry Pi. Las versiones Windows y macOS están en desarrollo (véase el anexo 15).</p>
+<h2 id="141-imagen-sd-base-lista-para-usar">14.1 Imagen SD BASE lista para usar</h2>
 <table>
 <thead>
 <tr>
 <th>Destino</th>
-<th>Imagen SD BASE para grabar</th>
+<th>Imagen SD BASE que grabar</th>
 <th>AppImage ARM64</th>
 </tr>
 </thead>
@@ -1197,36 +1198,54 @@ Errores y sugerencias: <strong>radio.f1fqn@gmail.com</strong></p>
 </tr>
 </tbody>
 </table>
-<p>Las imágenes SD BASE son imágenes de base, sin número de versión: no se reconstruyen en cada actualización y se actualizan automáticamente.</p>
-<p>Las imágenes <code>.img.xz</code> no deben descomprimirse: grábela directamente en una tarjeta SD con <a href="https://etcher.balena.io/">Balena Etcher</a>. Se recomienda una tarjeta de al menos 8 GB. La imagen RPi5 es específica del Raspberry Pi 5; la imagen RPi234 cubre Raspberry Pi 2 v1.2, 3, 4, Zero 2 W y placas CM compatibles.</p>
-<p>La AppImage ARM64 sola está pensada para quienes quieren instalar ShackCore en su propio sistema Raspberry Pi OS o DietPi ARM64 ya instalado; no contiene la imagen SD. Es la misma para ambas variantes; los nombres <code>arm64</code> y <code>arm64-pi5</code> son distintos para las estadísticas de descarga. Hamlib 5 y Node.js incluidos.</p>
-<h2 id="primer-arranque-en-raspberry-pi">Primer arranque en Raspberry Pi</h2>
+<p>La imagen SD BASE ya es funcional: contiene ShackCore 1.0.36, el runtime Node.js, Hamlib 5, el servicio de arranque y la actualización automática. No hay que instalar un sistema operativo ni copiar una AppImage manualmente. Después de grabar la imagen, la estación arranca y el asistente de primer inicio configura ShackCore.</p>
+<p>Las imágenes SD BASE son imágenes de base, sin número de versión: no se reconstruyen en cada actualización y se actualizan automáticamente al arrancar.</p>
+<p>No descomprima las imágenes <code>.img.xz</code>: grávelas directamente en una tarjeta SD con <a href="https://etcher.balena.io/">Balena Etcher</a>. Se recomienda una tarjeta de 8 GB como mínimo. La imagen RPi5 es específica para Raspberry Pi 5; la imagen RPi234 cubre Raspberry Pi 2 v1.2, 3, 4, Zero 2 W y las placas CM compatibles.</p>
+<p>La AppImage ARM64 sola está pensada para quienes quieren instalar ShackCore en su propio sistema Raspberry Pi OS o DietPi ARM64 ya instalado; no incluye la imagen SD. Es la misma para las dos variantes; los nombres de archivo <code>arm64</code> y <code>arm64-pi5</code> son distintos por las estadísticas de descarga. Hamlib 5 y Node.js están incluidos.</p>
+<h2 id="142-grabacion-y-arranque">14.2 Grabación y arranque</h2>
 <ol>
-<li>Grabe la imagen correspondiente a la placa con Balena Etcher.</li>
-<li>Conecte la Raspberry Pi a Ethernet e iníciela. El primer arranque amplía la partición.</li>
-<li>
-<p>Conéctese por SSH:</p>
-<p>ssh shackcore@shackcore.local</p>
-</li>
+<li>Grabar la imagen correspondiente a la placa con Balena Etcher.</li>
+<li>Conectar la Raspberry Pi a Ethernet y arrancarla. El primer arranque amplía la partición y puede tardar un minuto.</li>
+<li>Dejar que la Pi termine el arranque. A continuación será accesible por SSH y, una vez configurada, mediante su interfaz web.</li>
 </ol>
-<p>La contraseña inicial es <strong>shackcore</strong>. El primer inicio propone la elección del idioma (francés, inglés, español, italiano, portugués), el teclado de la consola, el cambio de contraseña y la instalación interactiva de ShackCore.</p>
-<p>Si se conecta un teclado físico a la Raspberry Pi, aparece un menú de
-   distribución del teclado en la consola <strong>antes</strong> del prompt de inicio de
-   sesión; se navega con las flechas y Enter. La imagen usa AZERTY por defecto:
-   para un teclado QWERTY, elija US o GB. SSH sigue siendo el método recomendado
-   porque utiliza el teclado del equipo cliente.
-4. Una vez configurado, abra:</p>
+<h2 id="143-primer-inicio-ssh-recomendado-consola-de-respaldo">14.3 Primer inicio: SSH recomendado, consola de respaldo</h2>
+<p>El primer inicio de sesión recomendado se hace por SSH desde un equipo de la misma red:</p>
+<pre><code>   ssh shackcore@shackcore.local
+</code></pre>
+<p>La contraseña inicial es <strong>shackcore</strong>; se recomienda encarecidamente cambiarla en el primer inicio de sesión. El teclado de la sesión SSH es el de su ordenador: la disposición configurada en la Raspberry Pi no lo modifica.</p>
+<p>Si se conecta un teclado físico a la Pi, aparece un menú de disposición del teclado <strong>antes</strong> del prompt de inicio de sesión. Se navega únicamente con las flechas y Enter. La imagen usa AZERTY por omisión; para un teclado QWERTY, elegir <strong>US</strong> o <strong>GB</strong>. El menú no aparece sin teclado y no afecta a la sesión SSH.</p>
+<p><img alt="Menú de disposición del teclado de la consola antes del inicio de sesión" src="img/rpi-keyboard-menu.png" /></p>
+<p>SSH sigue siendo el método recomendado porque evita cualquier ambigüedad de teclado. La consola sigue disponible como solución de respaldo.</p>
+<h2 id="144-asistente-de-primer-inicio">14.4 Asistente de primer inicio</h2>
+<p>El primer inicio de sesión lanza el asistente de configuración. Propone:</p>
+<ul>
+<li>la elección del idioma (francés, inglés, español, italiano, portugués);</li>
+<li>la disposición del teclado de la consola (no se vuelve a preguntar si ya se eligió en el menú previo al inicio de sesión);</li>
+<li>el cambio de la contraseña predeterminada;</li>
+<li>el inicio de la instalación interactiva de ShackCore.</li>
+</ul>
+<p><img alt="Asistente de primer inicio: elección del idioma" src="img/rpi-language-menu.png" /></p>
+<h2 id="145-configuracion-de-shackcore-en-raspberry-pi">14.5 Configuración de ShackCore en Raspberry Pi</h2>
+<p>La instalación interactiva solicita el modelo de equipo, el indicativo, el nombre o apellido, el país, la zona horaria, el QRA, el puerto USB/CAT y, opcionalmente, una contraseña de acceso remoto. Después valida el enlace USB/CAT, guarda la configuración e inicia el servicio en segundo plano.</p>
+<p><img alt="Asistente de configuración de ShackCore: idioma, modelo, estación, QRA y puerto USB" src="img/setup-1.png" /></p>
+<p><img alt="Contraseña remota, resumen, validación USB/CAT e inicio en segundo plano" src="img/setup-2.png" /></p>
+<p>Una vez configurado, el servicio se inicia automáticamente en cada arranque. Para relanzar el asistente:</p>
+<pre><code>   shackcore-setup
+</code></pre>
+<h2 id="146-actualizaciones-automaticas">14.6 Actualizaciones automáticas</h2>
+<p>La imagen BASE ya es funcional y gestiona sus actualizaciones: en el caso normal no es necesario conectarse a la Raspberry Pi para depositar una AppImage.</p>
+<p>Al arrancar, <code>shackcore-update.service</code> comprueba el manifiesto publicado en <code>https://shackcore.eu/api/version</code>. Si hay una versión ARM64 más reciente, se descarga, se comprueban su arquitectura, versión y suma SHA-256, se guarda la versión actual en <code>/var/backups/shackcore/</code> y después se instalan la nueva AppImage y su runtime antes de que arranque ShackCore. Una AppImage x86_64 se rechaza siempre.</p>
+<p>El menú final del asistente también permite comprobar e instalar una actualización. La actualización manual sigue siendo posible en un sistema sin conexión: copiar una AppImage ARM64 en <code>/home/shackcore/updates/</code> (SFTP/SCP) y reiniciar la Pi; <code>shackcore-update.service</code> la comprueba y la instala.</p>
+<h2 id="147-acceso-red-y-seguridad">14.7 Acceso, red y seguridad</h2>
+<p>Una vez configurado, abrir:</p>
 <pre><code>   https://shackcore.local:7388/
 </code></pre>
-<p>El certificado HTTPS es autofirmado: acepte el aviso una vez.
-5. El acceso SSH directo como root está desactivado. La administración se realiza con <code>sudo</code> (o <code>sudo -i</code>). Cada placa genera sus propias claves y su propio certificado.
-6. Para varias Raspberry Pi en la misma red, modifique <code>shackcore-hostname</code> en la partición de arranque antes del primer arranque.</p>
-<h2 id="actualizaciones">Actualizaciones</h2>
-<p>Al final del asistente, un menú permite comprobar e instalar automáticamente una actualización ARM64 desde shackcore.eu. La versión actual se guarda en <code>/var/backups/shackcore/</code> antes de la instalación.</p>
-<p>Actualización manual: copie la AppImage ARM64 en <code>/home/shackcore/updates/</code> (SFTP/SCP), o en <code>/opt/shackcore/</code> con <code>sudo</code>, y reinicie. Al arrancar, <code>shackcore-update.service</code> comprueba la arquitectura y la versión, guarda la versión actual, aplica <code>chmod 755</code> y sustituye el runtime antes de iniciar ShackCore.</p>
-<h2 id="documentacion-comun">Documentación común</h2>
+<p>El certificado HTTPS es auto-firmado: aceptar el aviso una vez. El inicio de sesión root por SSH está desactivado; la administración se hace con <code>sudo</code> (o <code>sudo -i</code>). Cada tarjeta genera sus propias claves SSH y su propio certificado.</p>
+<p>Para varias Raspberry Pi en la misma red, modificar <code>shackcore-hostname</code> en la partición de arranque antes del primer arranque.</p>
+<h1 id="annexes">15. Anexo — Windows y macOS</h1>
+<p>Las versiones Windows y macOS están en desarrollo; sus secciones de descarga se activarán cuando estén disponibles.</p>
 <p>Este manual es común a las versiones PC Linux x86_64 y Raspberry Pi. Los cinco idiomas (francés, inglés, español, italiano, portugués) están disponibles en la sección Descargas del sitio.</p>
-<p>La ficha de funcionamiento de ShackCore-Headless se adjunta al final de este manual.</p>
+<p>La ficha de funcionamiento de ShackCore-Headless se incluye al final de este manual.</p>
 </main>
 </body>
 </html>

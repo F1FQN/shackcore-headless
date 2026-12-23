@@ -23,9 +23,9 @@ ARM64 Trixie pour RPi234 et RPi5 et intègrent l’AppImage
 ## Livraison de cette version
 
 - image RPi234 : `ShackCore_RPi234_ARMv8_BASE.img.xz` (623 Mio) ;
-- SHA-256 RPi234 : `d6937ddc803a1b659ee1289af8f94ae23caedda17c5fdc0d65ab2151e1a1e8f6` ;
+- SHA-256 RPi234 : `95d7c0eb89b882abeaa11851c35a95578a223b16a8434f0353bfd9741b4e42cb` ;
 - image RPi5 : `ShackCore_RPi5_ARMv8_BASE.img.xz` (626 Mio) ;
-- SHA-256 RPi5 : `d068e321d6df4f177d35cb01d1948f975421ab0cd9a4281ccc7f37925f7259a8` ;
+- SHA-256 RPi5 : `22bef36c31ed0125c0e4e8dd686a1c03d2a3d8d3a44a74fe190228cada03ea09` ;
 - contrôle : comparer les sommes avec `SHA256SUMS` de la release ;
 - taille décompressée : 4 Gio.
 
@@ -100,12 +100,14 @@ lié à l’adresse DHCP.
 
 ### Automatique depuis shackcore.eu
 
-Le menu de fin d’installation (et la commande `sudo shackcore-update
---install-latest`) vérifie la dernière version publiée sur shackcore.eu. Si
-une AppImage **ARM64** est disponible, elle est téléchargée, son architecture,
-sa version et sa somme SHA-256 sont contrôlées, la version en cours (AppImage
-et runtime) est sauvegardée dans `/var/backups/shackcore/`, puis la nouvelle
-version est installée et ShackCore redémarre.
+Au démarrage, `shackcore-update.service` vérifie la dernière version publiée
+sur shackcore.eu et installe automatiquement l’AppImage **ARM64** si elle est
+plus récente. Le menu de fin d’installation et la commande `sudo
+shackcore-update --install-latest` permettent aussi de déclencher cette
+vérification. L’architecture, la version et la somme SHA-256 sont contrôlées,
+la version en cours (AppImage et runtime) est sauvegardée dans
+`/var/backups/shackcore/`, puis la nouvelle version est installée et ShackCore
+redémarre. Aucune AppImage n’est à déposer manuellement dans le cas normal.
 
 Le site publiant désormais les AppImages ARM64, la mise à jour automatique
 ARM64 est active. L’automatisme refuse toujours une AppImage x86_64 : il

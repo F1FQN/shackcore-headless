@@ -59,9 +59,11 @@ l'assistant de configuration :
 
 Mises à jour
 ------------
-L'assistant propose, à la fin, de vérifier et d'installer automatiquement
-une mise à jour ARM64 depuis shackcore.eu. La version en cours est
-sauvegardée dans /var/backups/shackcore/.
+Au démarrage, l'image vérifie shackcore.eu et installe automatiquement une
+AppImage ARM64 plus récente si elle existe. La version en cours est
+sauvegardée dans /var/backups/shackcore/. L'assistant propose aussi cette
+vérification à la fin de la configuration. Aucune AppImage n'est à déposer
+manuellement dans le cas normal.
 
 Mise à jour manuelle : déposez une AppImage ARM64 dans
 

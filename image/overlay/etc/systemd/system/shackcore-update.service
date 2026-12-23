@@ -1,13 +1,15 @@
 [Unit]
 Description=ShackCore AppImage verification and update
-After=local-fs.target
+After=local-fs.target network-online.target
+Wants=network-online.target
 Before=shackcore-headless.service
 ConditionPathExists=/opt/shackcore
 
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/shackcore-update --boot
-TimeoutStartSec=300
+ExecStartPost=-/usr/local/sbin/shackcore-update --install-latest
+TimeoutStartSec=600
 StandardOutput=journal
 StandardError=journal
 

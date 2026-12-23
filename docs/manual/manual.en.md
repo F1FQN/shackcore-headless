@@ -20,18 +20,18 @@ This manual describes **ShackCore 1.0.36**, remote-control software for transcei
 1. [Presentation](#presentation) <span class="toc-page">4</span>
 2. [Installation](#installation) <span class="toc-page">6</span>
 3. [Configuration in terminal](#configuration-terminal) <span class="toc-page">8</span>
-4. [Connection to station](#connection-station) <span class="toc-page">12</span>
-5. [HTTPS, network and audio](#https-network-audio) <span class="toc-page">14</span>
+4. [Connection to station](#connexion-poste) <span class="toc-page">12</span>
+5. [HTTPS, network and audio](#https-reseau-audio) <span class="toc-page">14</span>
 6. [Browser interface](#interface-navigateur) <span class="toc-page">17</span>
 7. [Working modes](#modes) <span class="toc-page">20</span>
-8. [Call frequencies](#frequencies) <span class="toc-page">27</span>
-9. [Settings, help and shortcuts](#settings-help) <span class="toc-page">29</span>
-10. [Files, shutdown and maintenance](#maintenance-files) <span class="toc-page">30</span>
-11. [Troubleshooting](#troubleshooting) <span class="toc-page">32</span>
+8. [Call frequencies](#frequences) <span class="toc-page">27</span>
+9. [Settings, help and shortcuts](#reglages-aide) <span class="toc-page">29</span>
+10. [Files, shutdown and maintenance](#fichiers-maintenance) <span class="toc-page">30</span>
+11. [Troubleshooting](#depannage) <span class="toc-page">32</span>
 12. [User profiles: operator and SWL](#securite) <span class="toc-page">33</span>
 13. [Credits and licenses](#credits) <span class="toc-page">37</span>
-14. [Annex — Raspberry Pi, Windows and macOS](#raspberry-pi) <span class="toc-page">38</span>
-
+14. [Installing and configuring on Raspberry Pi](#raspberry-pi) <span class="toc-page">38</span>
+15. [Annex — Windows and macOS](#annexes) <span class="toc-page">43</span>
 # 1. Presentation {#presentation}
 
 ## 1.1 ShackCore
@@ -606,7 +606,7 @@ When the modem is active, the station registers with:
 ShackCore 1.0.36 by <indicatif>
 ```
 
-# 8. {#frequences} Calling Frequencies
+# 8. Calling Frequencies {#frequences}
 
 ## 8.1 FreeDV / RADE
 
@@ -934,54 +934,90 @@ ShackCore is distributed under **AGPL-3.0-only**. The corresponding source code 
 
 ---
 
-# 14. Annex — Raspberry Pi, Windows and macOS {#raspberry-pi}
+# 14. Installing and configuring on Raspberry Pi {#raspberry-pi}
 
-ShackCore is available for Linux PCs (x86_64) and for Raspberry Pi. Windows and macOS versions are in development; their download sections will be enabled when available.
+ShackCore is available for Linux PCs (x86_64) and Raspberry Pi. This section describes installation, first boot and configuration on Raspberry Pi. Windows and macOS versions are under development (see annex 15).
 
-## BASE SD images and ARM64 AppImage
+## 14.1 Ready-to-use BASE SD image
 
 | Target | BASE SD image to flash | ARM64 AppImage |
 | --- | --- | --- |
 | Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, compatible CM | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64.AppImage` |
 | Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` |
 
-The BASE SD images are base images, without a version number: they are not rebuilt for each update and update automatically.
+The BASE SD image is already operational: it contains ShackCore 1.0.36, the Node.js runtime, Hamlib 5, the boot service and automatic updates. There is no operating system to install and no AppImage to copy manually. After flashing, the station boots and the first-login assistant configures ShackCore.
+
+The BASE SD images are base images, without a version number: they are not rebuilt for each update and update themselves automatically at boot.
 
 Do not extract the `.img.xz` images: flash them directly to an SD card with [Balena Etcher](https://etcher.balena.io/). An SD card of at least 8 GB is recommended. The RPi5 image is specific to the Raspberry Pi 5; the RPi234 image covers Raspberry Pi 2 v1.2, 3, 4, Zero 2 W and compatible CM boards.
 
 The standalone ARM64 AppImage is for those who want to install ShackCore on their own already-installed Raspberry Pi OS or DietPi ARM64 system; it does not contain the SD image. It is the same for both variants; the file names `arm64` and `arm64-pi5` are distinct for download statistics. Hamlib 5 and Node.js are included.
 
-## First boot on Raspberry Pi
+## 14.2 Flashing and booting
 
 1. Flash the image matching the board with Balena Etcher.
-2. Connect the Raspberry Pi to Ethernet and boot it. The first boot expands the partition.
-3. Log in over SSH:
+2. Connect the Raspberry Pi to Ethernet and boot it. The first boot expands the partition and may take a minute.
+3. Let the Pi finish booting. It is then reachable over SSH and, after configuration, through its web interface.
+
+## 14.3 First boot: SSH recommended, console fallback
+
+The recommended first login uses SSH from a computer on the same network:
 
        ssh shackcore@shackcore.local
 
-   The initial password is **shackcore**. The first login offers the language choice (French, English, Spanish, Italian, Portuguese), the console keyboard, the password change and the interactive ShackCore installation.
+The initial password is **shackcore**; replacing it at first login is strongly recommended. The SSH session uses your computer’s keyboard: the layout configured on the Raspberry Pi does not change it.
 
-   If a physical keyboard is connected to the Raspberry Pi, a keyboard-layout
-   menu appears on the console **before** the login prompt; it is navigated with
-   the arrow keys and Enter. The image defaults to AZERTY: for a QWERTY
-   keyboard, choose US or GB. SSH remains the recommended method because it
-   uses the client computer's keyboard.
-4. Once configured, open:
+If a physical keyboard is connected to the Pi, a keyboard-layout menu appears **before** the login prompt. It is navigated only with the arrow keys and Enter. The image defaults to AZERTY; for a QWERTY keyboard, choose **US** or **GB**. The menu does not appear without a keyboard and does not affect the SSH session.
+
+![Console keyboard-layout menu before login](img/rpi-keyboard-menu.png)
+
+SSH remains the recommended method because it avoids any keyboard ambiguity. The console remains available as a fallback.
+
+## 14.4 First-login assistant
+
+The first login launches the configuration assistant. It offers:
+
+- the language choice (French, English, Spanish, Italian, Portuguese);
+- the console keyboard layout (not requested again if it was already chosen in the pre-login menu);
+- changing the default password;
+- launching the interactive ShackCore installation.
+
+![First-login assistant: language selection](img/rpi-language-menu.png)
+
+## 14.5 Configuring ShackCore on Raspberry Pi
+
+The interactive installation asks for the radio model, callsign, first name or surname, country, time zone, QRA locator, USB/CAT port and, optionally, a remote-access password. It then validates the USB/CAT link, saves the configuration and starts the service in the background.
+
+![ShackCore configuration assistant: language, model, station, QRA and USB port](img/setup-1.png)
+
+![Remote password, summary, USB/CAT validation and background startup](img/setup-2.png)
+
+Once configured, the service starts automatically at every boot. To relaunch the assistant:
+
+       shackcore-setup
+
+## 14.6 Automatic updates
+
+The BASE image is already operational and manages its own updates: in the normal case there is no need to connect to the Raspberry Pi to drop an AppImage.
+
+At boot, `shackcore-update.service` checks the manifest published at `https://shackcore.eu/api/version`. If a newer ARM64 version is available, it is downloaded, its architecture, version and SHA-256 checksum are verified, the current version is backed up in `/var/backups/shackcore/`, then the new AppImage and its runtime are installed before ShackCore starts. An x86_64 AppImage is always refused.
+
+The end-of-assistant menu also offers to check for and install an update. A manual update remains possible for an offline system: copy an ARM64 AppImage to `/home/shackcore/updates/` (SFTP/SCP), then reboot the Pi; `shackcore-update.service` verifies and installs it.
+
+## 14.7 Access, network and security
+
+Once configured, open:
 
        https://shackcore.local:7388/
 
-   The HTTPS certificate is self-signed: accept the warning once.
-5. Direct root SSH is disabled. Administration uses `sudo` (or `sudo -i`). Each board generates its own keys and certificate.
-6. For several Raspberry Pi units on the same network, edit `shackcore-hostname` on the boot partition before first boot.
+The HTTPS certificate is self-signed: accept the warning once. Direct root SSH is disabled; administration uses `sudo` (or `sudo -i`). Each board generates its own SSH keys and certificate.
 
-## Updates
+For several Raspberry Pi units on the same network, edit `shackcore-hostname` on the boot partition before first boot.
 
-At the end of the assistant, a menu offers to check for and automatically install an ARM64 update from shackcore.eu. The current version is backed up in `/var/backups/shackcore/` before installation.
+# 15. Annex — Windows and macOS {#annexes}
 
-Manual update: copy the ARM64 AppImage into `/home/shackcore/updates/` (SFTP/SCP), or into `/opt/shackcore/` with `sudo`, then reboot. At boot, `shackcore-update.service` checks the architecture and version, backs up the current version, applies `chmod 755` and replaces the runtime before starting ShackCore.
+Windows and macOS versions are under development; their download sections will be enabled when available.
 
-## Common documentation
+This manual is common to the Linux PC x86_64 and Raspberry Pi versions. All five languages (French, English, Spanish, Italian, Portuguese) are available in the site’s Downloads section.
 
-This manual is common to the Linux PC x86_64 and Raspberry Pi versions. All five languages (French, English, Spanish, Italian, Portuguese) are available in the site's Downloads section.
-
-The ShackCore-Headless operation guide is included at the end of this manual.
+The ShackCore-Headless operation guide is attached at the end of this manual.

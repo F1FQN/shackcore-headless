@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Construit le manuel HTML puis le PDF A4 avec Chrome/Chromium (FR/EN/ES/IT/PT)."""
+"""Construit le manuel HTML puis le PDF A4 avec Chrome/Chromium (FR/EN/ES/IT/PT).
+
+Dépendances Python : markdown et PyMuPDF (voir tools/requirements-manual.txt).
+"""
 import pathlib
 import subprocess
 import sys
@@ -115,4 +118,7 @@ if SHEET.exists():
     merged.replace(OUT)
 else:
     print(f"Attention : fiche absente : {SHEET}", file=sys.stderr)
+# Ajoute les liens internes cliquables du sommaire et les signets PDF.
+post = ROOT / "tools" / "add-pdf-links.py"
+subprocess.run([sys.executable, str(post), str(OUT), LANG, str(SOURCE)], check=True)
 print(OUT)
