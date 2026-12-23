@@ -164,7 +164,6 @@ sauvegardée dans `/opt/shackcore/` et redémarrer ; le runtime est reconstruit
 | `shackcore` | `shackcore` (à changer) | Login SSH, administration via `sudo`, exécution de ShackCore |
 | `root` | verrouillé | Pas de login SSH direct ; `sudo` uniquement |
 | `dietpi` | verrouillé | Compte historique DietPi désactivé |
-| `frp` | verrouillé | Compte système du client frpc |
 
 ## Plusieurs Raspberry Pi sur le même réseau
 
@@ -181,8 +180,6 @@ partition de démarrage.
 - Avahi (`avahi-daemon`, `avahi-utils`, `libnss-mdns`) avec IPv4 uniquement ;
 - IPv6 désactivé au niveau du noyau et dans Avahi ;
 - PulseAudio en mode système, accessible par le groupe `pulse-access` ;
-- client FRP `frpc` 0.72.1 installé, service volontairement désactivé,
-  configuration vide dans `/etc/frp/frpc.toml` ;
 - AppImage ShackCore dans `/opt/shackcore/` ;
 - service `shackcore-headless.service` exécuté avec l’utilisateur
   `shackcore`, utilisant le runtime extrait par l’AppImage et un certificat
@@ -202,7 +199,6 @@ Sur la Raspberry Pi (ARM64, root), avec l’image de base DietPi et les
 - `/root/shackcore-image/dietpi-base.img` (image décompressée) ;
 - `/root/shackcore-image/image/` (ce dossier) ;
 - `/opt/shackcore/ShackCore_Headless_*_arm64.AppImage` ;
-- `/usr/local/bin/frpc`.
 
 Commande :
 
@@ -243,7 +239,7 @@ SHA-256.
 - Le login initial utilise `shackcore`, pas `root`. Le login root SSH est
   volontairement désactivé.
 - Le mot de passe initial `shackcore` est connu : le changer au premier login
-  et ne pas exposer SSH/FRP avant. L’assistant de premier login propose le
+  et ne pas exposer SSH avant. L’assistant de premier login propose le
   changement.
 - mDNS doit être disponible sur le poste client. Windows nécessite souvent
   Bonjour ; Linux avec Avahi/`nss-mdns` ou `systemd-resolved` avec
@@ -253,8 +249,6 @@ SHA-256.
   et cartes CM compatibles (ARMv8 64 bits), ainsi que pour Raspberry Pi 5.
 - Le certificat `.local` ne peut pas être signé par une autorité publique :
   l’avertissement de certificat auto-signé est normal.
-- Le client FRP est installé mais aucune configuration de tunnel n’est
-  fournie.
 - La mise à jour automatique ARM64 utilise l’AppImage ARM64 publiée sur
   shackcore.eu ; le site publie désormais les deux architectures.
 - La partition de démarrage FAT ne peut pas contenir l’AppImage de 121 Mo ;
