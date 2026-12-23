@@ -23,9 +23,9 @@ ARM64 Trixie pour RPi234 et RPi5 et intègrent l’AppImage
 ## Livraison de cette version
 
 - image RPi234 : `ShackCore_RPi234_ARMv8_BASE.img.xz` (623 Mio) ;
-- SHA-256 RPi234 : `95d7c0eb89b882abeaa11851c35a95578a223b16a8434f0353bfd9741b4e42cb` ;
+- SHA-256 RPi234 : `0575cbd76f75dc8b83981abc57427348e04d7486276eae1ae3cca4a42eae06df` ;
 - image RPi5 : `ShackCore_RPi5_ARMv8_BASE.img.xz` (626 Mio) ;
-- SHA-256 RPi5 : `22bef36c31ed0125c0e4e8dd686a1c03d2a3d8d3a44a74fe190228cada03ea09` ;
+- SHA-256 RPi5 : `0295715e28ea086816f876288d2f3f78e23ef879d64693dfc620d85b7473ec87` ;
 - contrôle : comparer les sommes avec `SHA256SUMS` de la release ;
 - taille décompressée : 4 Gio.
 

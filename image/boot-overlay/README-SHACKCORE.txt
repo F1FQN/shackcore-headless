@@ -91,11 +91,6 @@ cohabiter sur le même réseau, modifiez le fichier
 premier démarrage. Mettez par exemple shackcore-1, shackcore-2, etc.
 Le nom mDNS, le certificat HTTPS et l'adresse d'accès suivront ce nom.
 
-FRP
----
-Le client frpc 0.72.1 est installé dans /usr/local/bin/frpc. Son service est
-désactivé et /etc/frp/frpc.toml ne contient qu'un modèle à compléter.
-Configurez vos tunnels vous-même, puis activez le service frpc.
 
 Matériel
 --------
@@ -109,8 +104,7 @@ même pour les deux variantes ; les fichiers portent des noms distincts
 
 Sécurité
 --------
-Après le premier login, remplacez le mot de passe par défaut. Si vous
-exposez la machine via FRP, protégez aussi l'accès SSH et l'interface web.
+Après le premier login, remplacez le mot de passe par défaut. Protégez l'accès SSH et l'interface web.
 
 Aide
 ----
