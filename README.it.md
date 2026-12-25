@@ -4,7 +4,7 @@
 
 Progettato da **Patrick (F1FQN)** con l’assistenza dell’IA **DeepSeek Flash**.
 
-**Versione documentata: 1.0.37** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 e Raspberry Pi (AppImage unico)** · **Client: browser web**
+**Versione documentata: 1.0.38** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 e Raspberry Pi (AppImage unico)** · **Client: browser web**
 
 ## Presentazione
 
@@ -24,6 +24,10 @@ Il software consente il controllo locale, il controllo remoto sulla rete locale 
 - SSTV: salvataggio automatico sul server, correzione automatica dello slant e preferenza persistente;
 - JS8: ricezione simultanea sul server dei cinque sottomodi;
 - RADE V2 in USB su tutte le bande, registrazione QSO da FreeDV Reporter e filtri/preamplificatore/attenuatore via CI-V diretto;
+- finestre di modalità CW, RTTY, SSTV, JS8, Mercury e RADE integrate nello schermo del ricetrasmettitore, con strumenti LOG, MACROS e AIUTO flottanti;
+- griglia VFO da 100 Hz per impostazione predefinita, passo fine da 10 Hz con RIT/XIT o dopo la calibrazione automatica, e indicatori AGC F/M/S;
+- AIUTO delle modalità completo e tradotto in cinque lingue, con la documentazione dei pulsanti;
+- ripristino automatico del collegamento CAT dopo la riconnessione di rigctld, sessione SWL condivisa tra le schede e filtri SWL sbloccati;
 - interfaccia chiara, intuitiva e concentrata sull’essenziale, con impostazioni predefinite per alcuni modi;
 - registrazione audio in formato MP3;
 - lettore e lanciatore di messaggi audio WAV e MP3;
@@ -91,14 +95,14 @@ Accendere il ricetrasmettitore. Lasciarlo in standby o spento secondo la procedu
 Da un terminale:
 
 ```bash
-cd /percorso/ShackCore_Headless_1.0.37
-chmod +x ShackCore_Headless_1.0.37.AppImage
-./ShackCore_Headless_1.0.37.AppImage
+cd /percorso/ShackCore_Headless_1.0.38
+chmod +x ShackCore_Headless_1.0.38.AppImage
+./ShackCore_Headless_1.0.38.AppImage
 ```
 
 L’AppImage può essere avviata anche dall’interfaccia grafica. Un doppio clic apre automaticamente una finestra di terminale.
 
-Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.37`, utile quando FUSE non è disponibile.
+Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.38`, utile quando FUSE non è disponibile.
 
 ### 3. Seguire la procedura guidata
 

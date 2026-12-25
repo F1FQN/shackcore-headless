@@ -4,7 +4,7 @@ CAT control, USB audio and digital modes for Hamlib-compatible transceivers, wit
 
 - **Design**: Patrick F1FQN
 - **Contact**: radio.f1fqn@gmail.com
-- **Version**: 1.0.37
+- **Version**: 1.0.38
 - **License**: AGPL-3.0-only
 
 
@@ -13,10 +13,10 @@ CAT control, USB audio and digital modes for Hamlib-compatible transceivers, wit
 ## Install
 
 ```bash
-unzip ShackCore_Headless_1.0.37.zip
-cd ShackCore_Headless_1.0.37
-chmod +x ShackCore_Headless_1.0.37 ShackCore_Headless_1.0.37.AppImage
-./ShackCore_Headless_1.0.37
+unzip ShackCore_Headless_1.0.38.zip
+cd ShackCore_Headless_1.0.38
+chmod +x ShackCore_Headless_1.0.38 ShackCore_Headless_1.0.38.AppImage
+./ShackCore_Headless_1.0.38
 ```
 
 A double-click on the AppImage opens a terminal automatically. On first launch, choose **French** or **English** and enter the station profile. The USB/CAT link is validated before the server starts.
@@ -28,6 +28,7 @@ The portable launcher forces the no-FUSE mode. The AppImage can also be started 
 - Hamlib / `rigctld` CAT and CI-V USB;
 - browser interface: VFO, filters, memories, PTT, RF scope;
 - CW, RTTY, SSTV, JS8, Mercury 1.9.28, FreeDV RADE V1/V2, FreeDV Reporter;
+- embedded mode windows, 100 Hz VFO grid (10 Hz with RIT/XIT), AGC F/M/S LEDs and complete HELP in five languages;
 - MP3 audio recorder, WAV/MP3 broadcast, automatic SSTV image saving;
 - interface in five languages (FR, EN, ES, IT, PT), selected at first installation or in Settings;
 - self-signed HTTPS audio for LAN use;
@@ -37,8 +38,8 @@ The portable launcher forces the no-FUSE mode. The AppImage can also be started 
 ## Documentation
 
 ```text
-ShackCore_Headless_Manuel_1.0.37_FR.pdf
-ShackCore_Headless_Manual_1.0.37_EN.pdf
+ShackCore_Headless_Manuel_1.0.38_FR.pdf
+ShackCore_Headless_Manual_1.0.38_EN.pdf
 ```
 
 ## Updates and privacy
@@ -52,7 +53,7 @@ Privacy policy: https://shackcore.eu/en/privacy
 ## Stop
 
 ```bash
-./ShackCore_Headless_1.0.37.AppImage --stop
+./ShackCore_Headless_1.0.38.AppImage --stop
 ```
 
 ## Warranty and support / Garantía y soporte / Garanzia e supporto
