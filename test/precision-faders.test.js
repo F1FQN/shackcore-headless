@@ -25,7 +25,9 @@ test('le bloc RÉGLAGES reste compact avec des faders horizontaux', () => {
 test('le style A garde la hauteur de façade et ajoute des poignées usinées', () => {
   assert.match(css, /\.panel \{[^}]*height: 480px;/s);
   assert.match(css, /\.pot-matrix\.pot-matrix-a/);
-  assert.match(css, /\.pot-matrix-a \.pot-slider \{ height: 16px; \}/);
+  assert.match(css, /\.pot-matrix-a \.pot-slider \{ height: 14px; \}/);
+  assert.match(css, /\.pot-matrix-a \.pot-slider input\[type=range\]::-webkit-slider-runnable-track \{[^}]*height: 6px;/s);
+  assert.match(css, /\.pot-matrix-a \.pot-bar \{[^}]*height: 8px;/s);
   assert.match(css, /\.pot-matrix-a \.pot-slider input\[type=range\]::-webkit-slider-thumb/);
   assert.match(css, /repeating-linear-gradient\(90deg, var\(--pot-accent/);
 });

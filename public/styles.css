@@ -6410,7 +6410,7 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   background: #081216;
   text-shadow: 0 0 6px rgba(80,210,235,.22);
 }
-.pot-matrix-a .pot-grid { gap: 1px; }
+.pot-matrix-a .pot-grid { gap: 3px; }
 .pot-matrix-a .pot-row { gap: 0; }
 .pot-matrix-a .pot-head {
   height: 9px;
@@ -6433,10 +6433,10 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   gap: 8px;
 }
 .pot-matrix-a .pot-row.no-bar .pot-body { grid-template-columns: minmax(0, 1fr); }
-.pot-matrix-a .pot-slider { height: 16px; }
-.pot-matrix-a .pot-slider input[type=range] { display: block; height: 16px; }
+.pot-matrix-a .pot-slider { height: 14px; }
+.pot-matrix-a .pot-slider input[type=range] { display: block; height: 14px; }
 .pot-matrix-a .pot-slider input[type=range]::-webkit-slider-runnable-track {
-  height: 8px;
+  height: 6px;
   border: 1px solid #040b0e;
   border-radius: 2px;
   background:
@@ -6446,8 +6446,8 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 }
 .pot-matrix-a .pot-slider input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 17px;
-  height: 19px;
+  width: 15px;
+  height: 17px;
   margin-top: -5.5px;
   border-radius: 3px;
   border: 1px solid #030a0c;
@@ -6458,20 +6458,20 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   box-shadow: 0 2px 6px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(0,0,0,.45), 0 0 8px rgba(80,210,235,.12);
 }
 .pot-matrix-a .pot-slider input[type=range]::-moz-range-track {
-  height: 8px;
+  height: 6px;
   border: 1px solid #040b0e;
   border-radius: 2px;
   background: #07171c;
   box-shadow: inset 0 2px 3px rgba(0,0,0,.8);
 }
 .pot-matrix-a .pot-slider input[type=range]::-moz-range-progress {
-  height: 8px;
+  height: 6px;
   border-radius: 2px;
   background: var(--pot-accent, var(--cyan-2));
 }
 .pot-matrix-a .pot-slider input[type=range]::-moz-range-thumb {
-  width: 15px;
-  height: 18px;
+  width: 14px;
+  height: 16px;
   border-radius: 3px;
   border: 1px solid #030a0c;
   background: linear-gradient(180deg, #ecffff 0%, #b9cdd1 22%, #789197 48%, #31474e 76%, #132226 100%);
@@ -6479,7 +6479,7 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 }
 .pot-matrix-a .pot-bar {
   width: 46px;
-  height: 10px;
+  height: 8px;
   border: 1px solid #061115;
   border-radius: 2px;
   background: repeating-linear-gradient(90deg, #0b2229 0 4px, #041014 4px 5px);
@@ -6488,4 +6488,30 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 .pot-matrix-a .pot-bar i {
   background: repeating-linear-gradient(90deg, var(--pot-accent, var(--cyan-2)) 0 4px, transparent 4px 5px);
   box-shadow: 0 0 6px color-mix(in srgb, var(--pot-accent, #57e6ff) 30%, transparent);
+}
+
+/* ===================== RÉCEPTION JS8 ET QSY RADE AGRANDIS =====
+   En paysage, la fenêtre de mode reste intégrée à l'écran : on récupère la
+   hauteur sur les éléments secondaires pour donner la priorité au bloc de
+   réception JS8 et à la liste QSY RADE. En portrait, les règles existantes
+   conservent l'empilement et le défilement de la page. */
+@media (orientation: landscape) and (min-aspect-ratio: 1/1) {
+  .screen.mode-embedded > .cw-overlay .js8-window { overflow-y: hidden; }
+  .screen.mode-embedded > .cw-overlay .js8-window .cw-spectrum-card { flex-basis: 90px; }
+  .screen.mode-embedded > .cw-overlay .js8-window .js8-columns { flex: 1; min-height: 0; overflow: hidden; }
+  .screen.mode-embedded > .cw-overlay .js8-window .js8-log-card { flex: 1; min-height: 0; overflow: hidden; }
+  .screen.mode-embedded > .cw-overlay .js8-window .js8-side { overflow-y: auto; }
+
+  .screen.mode-embedded > .cw-overlay .rade-window .cw-head { gap: 8px; }
+  .screen.mode-embedded > .cw-overlay .rade-window .cw-head h2 { font-size: 22px; }
+  .screen.mode-embedded > .cw-overlay .rade-window .cw-smeter { flex-basis: 168px; width: 168px; padding: 0 4px; }
+  .screen.mode-embedded > .cw-overlay .rade-window .cw-smeter .meter-scale { display: none; }
+  .screen.mode-embedded > .cw-overlay .rade-window .cw-smeter .seg-meter { height: 10px; margin-top: 3px; }
+  .screen.mode-embedded > .cw-overlay .rade-window .cw-smeter .meter-readout { font-size: 18px; }
+  .screen.mode-embedded > .cw-overlay .rade-window .cw-foot { display: none; }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-tool-row { margin-bottom: 0; }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-info-card { gap: 6px; }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-freq-toolbar { gap: 4px; }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-freq-toolbar select,
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-custom-row input { height: 24px; font-size: 9px; }
 }

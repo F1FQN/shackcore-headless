@@ -2637,7 +2637,7 @@
     const name = v2 ? 'RADEv2' : 'RADEv1';
     setText('radeKicker', `VOIX NUMÉRIQUE · RADE ${v2 ? 'V2' : 'V1'}`);
     setText('radeTitle', `FreeDV ${name}`);
-    setText('radeFreqTitle', `FRÉQUENCES ${name.toUpperCase()}`);
+    setText('radeFreqTitle', `FRÉQUENCES QSY RADE ${v2 ? 'V2' : 'V1'}`);
     setText('radeFooterVersion', `RADE ${v2 ? 'V2' : 'V1'} · LPCNet/FARGAN · WebAssembly`);
     setText('radeHelpKicker', `GUIDE OPÉRATEUR · FREEDV RADE ${v2 ? 'V2' : 'V1'}`);
     setText('radeHelpTitle', `Aide FreeDV ${name}`);

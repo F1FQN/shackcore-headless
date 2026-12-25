@@ -1634,7 +1634,6 @@
         <span class="cw-kicker" id="radeKicker">VOIX NUMÉRIQUE · RADE V1</span>
         <div class="cw-title-row">
           <h2 id="radeTitle">FreeDV RADEv1</h2>
-          <button class="cw-help" id="radeSwitch" type="button" title="Passer en FreeDV RADEv2">PASSER EN RADEv2</button>
         </div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
@@ -1661,9 +1660,10 @@
     </header>
 
     <div class="cw-macro-tools rade-tool-row">
-      <div class="cw-row-actions" aria-label="LOG et aide">
+      <div class="cw-row-actions" aria-label="LOG, aide et version">
         <button class="cw-row-action" id="radeLogBtn" type="button" data-open-journal title="Ouvrir le LOG">LOG</button>
         <button class="cw-row-action" id="radeHelp" type="button" title="Aide FreeDV RADEv1">AIDE</button>
+        <button class="cw-row-action" id="radeSwitch" type="button" title="Passer en FreeDV RADEv2">PASSER EN RADEv2</button>
       </div>
     </div>
 
@@ -1684,25 +1684,6 @@
           <label for="radeMessage">MESSAGE FREEDV</label>
           <input id="radeMessage" type="text" maxlength="200" placeholder="Message affiché sur FreeDV Reporter">
           <button class="cw-mini rade-clear" id="radeMessageClear" type="button" title="Effacer le message FreeDV">CLEAR</button>
-        </div>
-        <div class="rade-gains" aria-label="Gains audio RADE">
-          <div class="rade-gains-title">GAINS AUDIO</div>
-          <div class="pot-row" style="--pot-accent:#ffb03a">
-            <div class="pot-head"><span>GAIN MIC</span><b id="radeMicValue">35 %</b></div>
-            <div class="pot-body">
-              <div class="pot-slider"><input type="range" id="radeMic" min="0" max="100" step="1" value="35" aria-label="Gain microphone RADE"></div>
-              <div class="pot-bar" title="Niveau microphone émis"><i id="radeBarMic"></i></div>
-            </div>
-            <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-          </div>
-          <div class="pot-row" style="--pot-accent:#b48cff">
-            <div class="pot-head"><span>GAIN AUDIO SORTIE</span><b id="radeOutValue">70 %</b></div>
-            <div class="pot-body">
-              <div class="pot-slider"><input type="range" id="radeOut" min="0" max="100" step="1" value="70" aria-label="Gain audio de sortie RADE"></div>
-              <div class="pot-bar" title="Niveau audio envoyé au PC"><i id="radeBarOut"></i></div>
-            </div>
-            <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-          </div>
         </div>
         <div class="rade-spectra" aria-label="Spectres FreeDV RADEv1 : waterfall, spectre et microphone">
           <section class="rade-spectrum" data-rade-spectrum="waterfall"
@@ -1755,7 +1736,7 @@
         </div>
       </section>
       <section class="rade-info-card rade-freq-card">
-        <div class="cw-card-head"><h3 id="radeFreqTitle">FRÉQUENCES RADEv1</h3><span id="radeRxState">APPEL / QSY</span></div>
+        <div class="cw-card-head"><h3 id="radeFreqTitle">FRÉQUENCES QSY RADE V1</h3><span id="radeRxState">APPEL / QSY</span></div>
         <div class="rade-freq-toolbar">
           <label for="radeBand">BANDE</label>
           <select id="radeBand"></select>
@@ -1837,7 +1818,7 @@
         <ol>
           <li>Choisir une <b>bande</b> et une <b>fréquence d’appel</b> (par défaut 40 m : 7,177 MHz, en LSB pour RADE V1 et en USB pour RADE V2).</li>
           <li>Appuyer sur <b>ACTIVER RADE</b> : le bouton devient rouge <b>RADE ACTIF</b>.</li>
-          <li>Régler le <b>GAIN MIC</b> pour obtenir une enveloppe régulière, sans crête excessive.</li>
+          <li>Régler le <b>GAIN MIC</b> dans le bloc <b>RÉGLAGES</b> de l’écran principal pour obtenir une enveloppe régulière, sans crête excessive.</li>
           <li>Maintenir <b>PTT</b> (ou la barre d’espace) pour parler ; relâcher pour recevoir.</li>
           <li>Au premier contact, vérifier la fréquence libre avec <b>ÉCOUTE ANALOGIQUE</b>.</li>
         </ol>
@@ -1849,8 +1830,7 @@
           <dt>Bande / fréquence</dt><dd>Les fréquences <b>APPEL</b> sont les canaux communautaires. Les entrées <b>QSY</b> à ±3, ±6 et ±9 kHz servent à libérer le canal principal. La fréquence libre permet d’entrer une valeur en MHz, kHz ou Hz.</dd>
           <dt>ALLER</dt><dd>Applique la fréquence libre saisie.</dd>
           <dt>Filtre FIL1 / FIL2 / FIL3</dt><dd><b>FIL1</b> est le filtre le plus large et est sélectionné par défaut, conformément à la documentation FreeDV (environ 3 kHz). FIL2 et FIL3 sont plus étroits.</dd>
-          <dt>GAIN MIC</dt><dd>Règle le niveau d’entrée microphone (MICGAIN CAT). L’enveloppe <b>FROM MIC</b> et la barre de niveau suivent ce réglage. Viser une modulation régulière, sans saturation.</dd>
-          <dt>GAIN AUDIO SORTIE</dt><dd>Règle le volume de la voix décodée envoyée au casque ou au haut-parleur du PC.</dd>
+          <dt>GAIN MIC / VOLUME PC</dt><dd>Ces deux réglages ne sont plus dans la fenêtre RADE : ils se font dans le bloc <b>RÉGLAGES</b> de l’écran principal, et le volume de sortie PC dans le panneau <b>AUDIO</b>.</dd>
           <dt>WATERFALL RX</dt><dd>Historique temps-fréquence du signal reçu, de 0 à 4 kHz. Une trace nette autour de 750–2200 Hz indique un signal RADE.</dd>
           <dt>SPECTRE RX</dt><dd>Spectre instantané de la bande reçue. La zone RADE 750–2200 Hz est mise en évidence.</dd>
           <dt>FROM MIC TX</dt><dd>Enveloppe de modulation du microphone et niveaux <b>RMS/crête</b> avant codage.</dd>
