@@ -377,7 +377,7 @@
       switchingUntil: 0, lastSignalAt: 0, lastStationSweep: 0, lastHbAt: 0, serverRx: false, serverTimer: null, serverSeq: 0, inbox: [], inboxUnread: 0, inboxTimer: null,
     },
     mercury: { open: false, timer: null, status: null, busy: false, error: '', started: false },
-    qso: { open: false, tab: 'journal', entries: [], editingId: '', search: '', loaded: false, loading: false, macroDraft: null, macroMode: 'cw' },
+    qso: { open: false, entries: [], editingId: '', search: '', loaded: false, loading: false, macroDraft: null, macroMode: 'cw', macrosOpen: false },
     recorder: { recording: false, busy: false, mediaRecorder: null, dest: null, source: null, chunks: [], mime: '', startedAt: 0, saveHandle: null },
     diffusion: { running: false, busy: false, name: '', error: '', timer: null },
     cqOpen: false,
@@ -4305,7 +4305,7 @@
           <li>Accorder le signal pour que la tonalité soit proche de <b>600 Hz</b> et le curseur centré.</li>
           <li>Vérifier la vitesse estimée ; régler l’émission sur la même vitesse.</li>
           <li>Écouter avant d’appeler, puis envoyer par exemple <code>CQ CQ DE F1FQN K</code>.</li>
-          <li>Surveiller le texte décodé, le ton et le niveau audio ; utiliser COPIER ou EFFACER pour gérer le journal.</li>
+          <li>Surveiller le texte décodé, le ton et le niveau audio ; utiliser COPIER ou EFFACER pour gérer le LOG.</li>
         </ol></section>
         <section><h3>Bons réflexes</h3><ul>
           <li>Un filtre trop étroit peut « sonner » et faire perdre le signal : revenir à FIL1 en cas de doute.</li>
@@ -4324,7 +4324,7 @@
           <dt>Spectre / tuning</dt><dd>Le marqueur mark/space doit être centré sur la cible (environ 2 210 Hz dans le canal). Le bouton AUTO centre ponctuellement le VFO ; AFC suit la dérive en continu avec des corrections lentes.</dd>
           <dt>PROFIL</dt><dd>FLAT, FLUTTER, SELECTIVE, SPREAD ou AUTO : choisit le traitement de démodulation adapté au fading. Le mode AUTO combine normalisation des deux tons et seuil adaptatif.</dd>
           <dt>SECOURS</dt><dd>Un second décodeur, avec un profil différent, s’affiche sous le décodeur principal. Il sert de comparaison lorsque le fading sélectif perturbe un des deux tons.</dd>
-          <dt>CALL</dt><dd>Dernier indicatif repéré dans le texte décodé ; un clic ouvre le journal QSO avec les champs préremplis.</dd>
+          <dt>CALL</dt><dd>Dernier indicatif repéré dans le texte décodé ; un clic ouvre le LOG avec les champs préremplis.</dd>
           <dt>ALERTE CALL</dt><dd>Signale par un court bip et le clignotement du bouton CALL l’apparition d’un nouvel indicatif. Désactivée par défaut.</dd>
           <dt>SENS USB / LSB</dt><dd>Convention : LSB sous 10 MHz, USB au-dessus. Le sens doit correspondre à celui du correspondant.</dd>
           <dt>INVERSER</dt><dd>Inverse mark et space si le texte décodé est illisible alors que le signal est net.</dd>
@@ -4443,7 +4443,7 @@
     const body = $('#modeHelpBody');
     if (body) { body.innerHTML = data.html; body.scrollTop = 0; }
     overlay.hidden = false;
-    document.body.classList.add('cw-open');
+    raiseFloatingWindow(overlay.querySelector('.floating-window'));
   }
 
   function closeModeHelp() {
@@ -4459,7 +4459,6 @@
       if (btn) openModeHelp(btn.dataset.modeHelp);
     });
     $('#modeHelpClose')?.addEventListener('click', () => closeModeHelp());
-    $('#modeHelpOverlay')?.addEventListener('click', (e) => { if (e.target === $('#modeHelpOverlay')) closeModeHelp(); });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && state.modeHelpOpen) {
         e.preventDefault();
@@ -4676,7 +4675,7 @@
         qso.dataset.call = st.callsign;
         qso.dataset.grid = st.grid || '';
         qso.dataset.freq = st.freqMHz ? String(st.freqMHz) : '';
-        qso.title = `Ouvrir le journal QSO pour ${st.callsign}`;
+        qso.title = `Ouvrir le LOG pour ${st.callsign}`;
         qsoCell.appendChild(qso);
       }
       cells.push(qsoCell);
@@ -4752,7 +4751,7 @@
     const hz = freq ? Math.round(freq * 1e6) : Number(state.snapshot?.radio?.freq) || 0;
     const call = String(button?.dataset?.call || '').toUpperCase();
     if (!call) return;
-    void openQsoModal('journal', {
+    void openLogWindow({
       call,
       grid: String(button?.dataset?.grid || '').toUpperCase(),
       freq: freq || null,
@@ -4923,7 +4922,7 @@
     if (!button) return;
     button.textContent = call ? `CALL ${call}` : 'CALL —';
     button.classList.toggle('has-call', !!call);
-    button.title = call ? `Ouvrir le journal avec ${call}` : 'Ouvrir le journal RTTY';
+    button.title = call ? `Ouvrir le LOG avec ${call}` : 'Ouvrir le LOG RTTY';
   }
 
   const BAND_LIMITS = {
@@ -6006,7 +6005,7 @@
   function newQsoEntry() {
     state.qso.editingId = '';
     fillQsoForm(journalContext());
-    setText('qsoEditState', 'NOUVEAU QSO');
+    setText('qsoEditState', 'NOUVEAU CONTACT');
   }
 
   function readQsoForm() {
@@ -6043,7 +6042,7 @@
     if (!entries.length) {
       const empty = document.createElement('div');
       empty.className = 'qso-empty';
-      empty.textContent = state.qso.entries.length ? 'Aucun QSO ne correspond à la recherche.' : 'Journal vide. Enregistrez votre premier QSO.';
+      empty.textContent = state.qso.entries.length ? 'Aucun contact ne correspond à la recherche.' : 'LOG vide. Enregistrez votre premier contact.';
       box.appendChild(empty);
       return;
     }
@@ -6088,14 +6087,14 @@
       remove.className = 'cw-mini';
       remove.textContent = 'SUPPRIMER';
       remove.addEventListener('click', async () => {
-        if (!window.confirm('Supprimer ce QSO du journal ?')) return;
+        if (!window.confirm('Supprimer ce contact du LOG ?')) return;
         try {
           const data = await api('/api/qso-log/delete', { id: entry.id });
           state.qso.entries = Array.isArray(data.entries) ? data.entries : state.qso.entries.filter((x) => x.id !== entry.id);
           if (state.qso.editingId === entry.id) newQsoEntry();
           renderQsoList();
-          setText('qsoModalStatus', `${state.qso.entries.length} QSO`);
-          toast('QSO supprimé.', 'info', 1800);
+          setLogStatus(state.qso.entries.length);
+          toast('Contact supprimé.', 'info', 1800);
         } catch (err) {
           toast('Suppression impossible : ' + err.message, 'error', 3500);
         }
@@ -6106,6 +6105,11 @@
     }
   }
 
+  function setLogStatus(count) {
+    const n = Number(count) || 0;
+    setText('qsoModalStatus', `${n} CONTACT${n > 1 ? 'S' : ''}`);
+  }
+
   async function loadQsoLog() {
     if (state.qso.loading) return;
     state.qso.loading = true;
@@ -6114,27 +6118,13 @@
       state.qso.entries = Array.isArray(data.entries) ? data.entries : [];
       state.qso.loaded = true;
       if (state.qso.open) renderQsoList();
-      setText('qsoModalStatus', `${state.qso.entries.length} QSO`);
+      setLogStatus(state.qso.entries.length);
     } catch (err) {
-      setText('qsoModalStatus', 'JOURNAL INDISPONIBLE');
-      if (state.qso.open) toast('Journal QSO : ' + err.message, 'error', 3500);
+      setText('qsoModalStatus', 'LOG INDISPONIBLE');
+      if (state.qso.open) toast('LOG : ' + err.message, 'error', 3500);
     } finally {
       state.qso.loading = false;
     }
-  }
-
-  function switchQsoTab(tab) {
-    const name = tab === 'macros' ? 'macros' : 'journal';
-    state.qso.tab = name;
-    $$('[data-qso-tab]').forEach((button) => {
-      const active = button.dataset.qsoTab === name;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-selected', String(active));
-    });
-    const journal = $('#qsoJournalPanel');
-    const macros = $('#qsoMacroPanel');
-    if (journal) journal.hidden = name !== 'journal';
-    if (macros) macros.hidden = name !== 'macros';
   }
 
   function cloneMacros(source = {}) {
@@ -6285,7 +6275,7 @@
     ev.preventDefault();
     const entry = readQsoForm();
     if (!entry.call) {
-      toast('Indicatif requis pour enregistrer le QSO.', 'warn', 2800);
+      toast('Indicatif requis pour enregistrer le contact.', 'warn', 2800);
       $('#qsoCall')?.focus();
       return;
     }
@@ -6296,11 +6286,11 @@
       state.qso.editingId = data.entry?.id || state.qso.editingId || '';
       if (data.entry) fillQsoForm(data.entry);
       renderQsoList();
-      setText('qsoModalStatus', `${state.qso.entries.length} QSO`);
-      setText('qsoEditState', 'QSO ENREGISTRÉ');
-      toast('QSO enregistré : ' + (data.entry?.call || entry.call), 'info', 2200);
+      setLogStatus(state.qso.entries.length);
+      setText('qsoEditState', 'CONTACT ENREGISTRÉ');
+      toast('Contact enregistré : ' + (data.entry?.call || entry.call), 'info', 2200);
     } catch (err) {
-      toast('QSO : ' + err.message, 'error', 3500);
+      toast('LOG : ' + err.message, 'error', 3500);
     }
   }
 
@@ -6312,12 +6302,12 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `ShackCore-QSO-${new Date().toISOString().slice(0, 10)}.adi`;
+      a.download = `ShackCore-LOG-${new Date().toISOString().slice(0, 10)}.adi`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      toast('Journal exporté en ADIF.', 'info', 2500);
+      toast('LOG exporté en ADIF.', 'info', 2500);
     } catch (err) {
       toast('Export ADIF impossible : ' + err.message, 'error', 3500);
     }
@@ -6331,57 +6321,122 @@
       state.qso.entries = Array.isArray(data.entries) ? data.entries : state.qso.entries;
       state.qso.loaded = true;
       renderQsoList();
-      setText('qsoModalStatus', `${state.qso.entries.length} QSO`);
-      toast(`${Number(data.imported) || 0} QSO importé(s).`, 'info', 2800);
+      setLogStatus(state.qso.entries.length);
+      toast(`${Number(data.imported) || 0} contact(s) importé(s).`, 'info', 2800);
     } catch (err) {
       toast('Import ADIF impossible : ' + err.message, 'error', 3500);
     }
   }
 
-  async function openQsoModal(tab = 'journal', prefill = null) {
+  async function openLogWindow(prefill = null) {
     const modal = $('#qsoModal');
     if (!modal) return;
+    const alreadyOpen = state.qso.open && !modal.hidden;
+    if (alreadyOpen && !prefill) {
+      raiseFloatingWindow(modal.querySelector('.floating-window'));
+      return;
+    }
     state.qso.open = true;
     modal.hidden = false;
-    switchQsoTab(tab);
+    raiseFloatingWindow(modal.querySelector('.floating-window'));
     if (prefill) {
       state.qso.editingId = '';
       fillQsoForm({ ...prefill, utc: prefill.utc || qsoUtcNow() });
-      setText('qsoEditState', 'NOUVEAU QSO');
+      setText('qsoEditState', 'NOUVEAU CONTACT');
     } else {
       newQsoEntry();
     }
-    if (tab === 'macros') {
-      prepareMacroDraft();
-      renderMacroEditor();
-    }
     if (!state.qso.loaded) await loadQsoLog();
     else renderQsoList();
+    setLogStatus(state.qso.entries.length);
   }
 
-  function closeQsoModal() {
+  function closeLogWindow() {
     const modal = $('#qsoModal');
     if (modal) modal.hidden = true;
     state.qso.open = false;
   }
 
+  function openMacrosWindow() {
+    const modal = $('#macroModal');
+    if (!modal) return;
+    if (!state.qso.macrosOpen) {
+      prepareMacroDraft();
+      renderMacroEditor();
+    }
+    state.qso.macrosOpen = true;
+    modal.hidden = false;
+    raiseFloatingWindow(modal.querySelector('.floating-window'));
+  }
+
+  function closeMacrosWindow() {
+    const modal = $('#macroModal');
+    if (modal) modal.hidden = true;
+    state.qso.macrosOpen = false;
+  }
+
+  // Fenêtres flottantes : elles ne bloquent jamais l'interface principale.
+  let floatingLayerZ = 160;
+  function raiseFloatingWindow(panel) {
+    if (!panel) return;
+    const layer = panel.closest('.floating-layer');
+    if (layer) layer.style.zIndex = String(++floatingLayerZ);
+  }
+
+  function bindFloatingWindows() {
+    $$('.floating-layer .floating-window').forEach((panel) => {
+      if (panel.dataset.floatingBound === '1') return;
+      panel.dataset.floatingBound = '1';
+      panel.addEventListener('pointerdown', () => raiseFloatingWindow(panel));
+      const handle = panel.querySelector('[data-floating-drag]');
+      if (!handle) return;
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('button, a, input, select, textarea')) return;
+        const rect = panel.getBoundingClientRect();
+        panel.style.transform = 'none';
+        panel.style.right = 'auto';
+        panel.style.bottom = 'auto';
+        panel.style.left = `${rect.left}px`;
+        panel.style.top = `${rect.top}px`;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const startLeft = rect.left;
+        const startTop = rect.top;
+        const onMove = (ev) => {
+          const maxLeft = Math.max(8, window.innerWidth - rect.width - 8);
+          const maxTop = Math.max(8, window.innerHeight - rect.height - 8);
+          const left = Math.max(8, Math.min(maxLeft, startLeft + (ev.clientX - startX)));
+          const top = Math.max(8, Math.min(maxTop, startTop + (ev.clientY - startY)));
+          panel.style.left = `${left}px`;
+          panel.style.top = `${top}px`;
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+        e.preventDefault();
+      });
+    });
+  }
+
   function bindJournal() {
-    $$('[data-open-journal]').forEach((button) => button.addEventListener('click', () => void openQsoModal('journal')));
-    $('#qsoClose')?.addEventListener('click', closeQsoModal);
-    const modal = $('#qsoModal');
-    modal?.addEventListener('click', (e) => { if (e.target === modal) closeQsoModal(); });
+    $$('[data-open-journal]').forEach((button) => button.addEventListener('click', () => void openLogWindow()));
+    $('#qsoClose')?.addEventListener('click', closeLogWindow);
+    $('#macroClose')?.addEventListener('click', closeMacrosWindow);
+    $('#cwMacrosBtn')?.addEventListener('click', () => {
+      state.qso.macroMode = 'cw';
+      openMacrosWindow();
+    });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.qso.open) { e.stopPropagation(); closeQsoModal(); }
+      if (e.key !== 'Escape') return;
+      if (state.qso.macrosOpen) { e.stopPropagation(); closeMacrosWindow(); }
+      else if (state.qso.open) { e.stopPropagation(); closeLogWindow(); }
     }, true);
-    $$('[data-qso-tab]').forEach((button) => button.addEventListener('click', () => {
-      switchQsoTab(button.dataset.qsoTab);
-      if (button.dataset.qsoTab === 'macros') {
-        if (!state.qso.macroDraft) prepareMacroDraft();
-        renderMacroEditor();
-      } else {
-        renderQsoList();
-      }
-    }));
     $('#qsoForm')?.addEventListener('submit', saveQso);
     $('#qsoNew')?.addEventListener('click', newQsoEntry);
     $('#qsoSearch')?.addEventListener('input', (e) => {
@@ -7761,7 +7816,7 @@
       el.classList.remove('guest-disabled');
       el.removeAttribute('aria-disabled');
     }
-    disableGuestSelector('#catInput, #catFilter, [data-open-console], [data-open-journal], #catConsole button, #catConsole input');
+    disableGuestSelector('#catInput, #catFilter, #cwMacrosBtn, [data-open-console], [data-open-journal], #catConsole button, #catConsole input');
     disableGuestSelector('.settings-tab-actions [data-open-console]');
 
     // Les panneaux de configuration serveur sont visibles mais inactifs.
@@ -8305,6 +8360,7 @@
     bindSstvWindow();
     bindJs8Window();
     bindJournal();
+    bindFloatingWindows();
     loadRadeMessage();
     syncRadeMessage();
     restoreRadeCq();

@@ -5294,7 +5294,6 @@ html[lang="en"] #rttyDecoded:empty::before { content: 'Waiting for RTTY signal�
   }
   .topbar-actions .top-button[data-open-settings="audio"] { order: 4; }
   .topbar-actions .top-button[data-open-settings="conn"] { order: 4; }
-  #journalBtn { order: 4; }
   #qraBadge { order: 5; }
   #weatherBadge { order: 6; }
   #connBadge, #modeBadge, #hamlibBadge, #serverVersionBadge, #audioBadge,
@@ -5898,3 +5897,137 @@ body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-direction { font-si
 body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-scale { font-size: 8px; margin-top: 2px; }
 body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-values { font-size: 8.5px; margin-top: 2px; }
 body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-auto { height: 26px; margin-left: 4px; padding: 0 6px; font-size: 9px; border-width: 1px; }
+
+/* ===================== LOG / MACROS / AIDE : FENÊTRES FLOTTANTES =====================
+   Ces fenêtres ne sont plus modales : elles n'assombrissent pas l'application,
+   n'interceptent pas les clics à l'extérieur et ne verrouillent pas le défilement.
+   Elles se déplacent par leur en-tête et restent au-dessus de la fenêtre de mode. */
+.floating-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  display: block;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.floating-layer[hidden] { display: none !important; }
+.cw-overlay.floating-layer,
+#modeHelpOverlay.floating-layer {
+  display: block;
+  padding: 0;
+  background: transparent;
+  pointer-events: none;
+  z-index: 160;
+}
+.floating-layer .floating-window {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+[data-floating-drag] {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+[data-floating-drag]:active { cursor: grabbing; }
+
+#modeHelpOverlay .mode-help-window {
+  width: min(640px, 94vw);
+  height: min(660px, 84dvh);
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+  border-radius: 8px;
+}
+#qsoModal .qso-card {
+  width: min(880px, 94vw);
+  height: min(680px, 84dvh);
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+  grid-template-rows: 62px minmax(0, 1fr);
+  border-radius: 12px;
+}
+#macroModal .macro-card {
+  width: min(700px, 94vw);
+  height: min(590px, 82dvh);
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+  grid-template-rows: 62px minmax(0, 1fr);
+  border-radius: 12px;
+}
+
+/* LOG / MACROS / AIDE du bloc ÉMISSION CW : sur la même ligne que 73. */
+.cw-macro-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 6px;
+}
+.cw-macro-tools .macro-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.cw-row-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-left: auto;
+}
+.cw-row-action {
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid #21424e;
+  border-radius: 3px;
+  background: #081419;
+  color: #8fdbe8;
+  font-family: var(--ui);
+  font-size: 6.5px;
+  letter-spacing: .1em;
+  cursor: pointer;
+}
+.cw-row-action:hover {
+  color: #e4fcff;
+  border-color: #2f6c7a;
+  background: #0c2028;
+}
+
+@media (max-width: 520px) {
+  #modeHelpOverlay .mode-help-window {
+    width: 94vw;
+    height: 84dvh;
+  }
+  #qsoModal .qso-card {
+    width: 94vw;
+    height: 84dvh;
+  }
+  #macroModal .macro-card {
+    width: 94vw;
+    height: 82dvh;
+  }
+}
+
+/* En portrait, les fenêtres flottantes restent assez compactes pour laisser
+   l'interface principale utilisable autour d'elles. Leur contenu défile. */
+@media (orientation: portrait), (max-aspect-ratio: 1/1) {
+  #modeHelpOverlay .mode-help-window,
+  #qsoModal .qso-card {
+    width: min(720px, 94vw);
+    height: min(66dvh, 640px);
+  }
+  #macroModal .macro-card {
+    width: min(680px, 94vw);
+    height: min(62dvh, 600px);
+  }
+}
+
+#qsoModal.floating-layer { z-index: 160; }
+#macroModal.floating-layer { z-index: 160; }

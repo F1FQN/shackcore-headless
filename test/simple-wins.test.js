@@ -18,11 +18,11 @@ test('RADE V2 : USB sur toutes les bandes', () => {
 test('Reporter FreeDV : bouton LOG et préremplissage du journal', () => {
   const html = read('public/index.html');
   const app = read('public/app.js');
-  assert.match(html, /<th>QSO<\/th>/);
+  assert.match(html, /<th>LOG<\/th>/);
   assert.match(html, /colspan="11"/);
   assert.match(app, /reporter-qso/);
   assert.match(app, /function openReporterQso/);
-  assert.match(app, /openQsoModal\('journal', \{/);
+  assert.match(app, /openLogWindow\(\{/);
 });
 
 test('SSTV : auto-save persistante et reprise au démarrage', () => {
