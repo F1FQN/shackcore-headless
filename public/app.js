@@ -6760,8 +6760,17 @@
     state.cw.needsFilter = true;
     state.cw.dismissed = false;
     state.cw.vfoDir = cwModeDir(state.snapshot);
+    const screen = $('#screen');
+    if (screen) {
+      // Essai : le panneau CW vit dans l'écran du transceiver, à la place du
+      // contenu habituel, sans fenêtre modale plein écran.
+      if (overlay.parentElement !== screen) screen.appendChild(overlay);
+      screen.classList.add('cw-embedded');
+    }
     overlay.hidden = false;
-    document.body.classList.add('cw-open');
+    // Le mode est intégré à l'écran : on conserve le défilement de la page
+    // (utile en portrait) au lieu de le verrouiller comme une modale.
+    document.body.classList.remove('cw-open');
     refreshAudioTap();
     updateCwMeta(state.snapshot);
     updateCwTxUi();
@@ -6780,6 +6789,9 @@
     state.cw.open = false;
     state.cw.dismissed = isCwMode(state.snapshot?.radio?.mode);
     overlay.hidden = true;
+    const screen = $('#screen');
+    if (screen) screen.classList.remove('cw-embedded');
+    if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
     document.body.classList.remove('cw-open');
     refreshAudioTap();
     state.cw.decoder?.reset();

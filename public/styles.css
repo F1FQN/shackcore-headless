@@ -5830,3 +5830,71 @@ body.owner-remote .sec-local-only { display: none !important; }
 #rttyAfc { margin-left: 0; }
 #rttyCall.alert { animation: rttyCallAlert .45s ease-in-out 4; }
 @keyframes rttyCallAlert { 0%,100% { background:#071116; color:#67e6a1; } 50% { background:#67e6a1; color:#06130d; } }
+
+/* ===================== ESSAI : CW INTÉGRÉ À L'ÉCRAN DU POSTE =====================
+   Le panneau CW quitte la modale plein écran et vient se loger dans l'écran
+   du transceiver, sous le contour décoratif existant. Le contenu reste
+   défilable à l'intérieur pour préserver la lisibilité sur les petits écrans. */
+.screen.cw-embedded > #cwOverlay:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: block;
+  padding: 0;
+  background: #010608;
+  border-radius: 2px;
+}
+.screen.cw-embedded > #cwOverlay .cw-window {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+  padding: 6px;
+  gap: 6px;
+  border-radius: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: inset 0 1px 0 rgba(120, 230, 255, .08);
+}
+.screen.cw-embedded > #cwOverlay .cw-window > * { flex-shrink: 0; }
+.screen.cw-embedded > #cwOverlay .cw-spectrum-card { flex-basis: 210px; }
+
+@media (orientation: portrait), (max-aspect-ratio: 1/1) {
+  .screen.cw-embedded { min-height: min(78dvh, 820px); }
+}
+
+/* Le lanceur desktop agrandit normalement les fenêtres de mode pour un écran
+   complet. Une fois la fenêtre CW intégrée dans l'écran du poste, on garde
+   les proportions de cet écran au lieu des tailles plein écran. */
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-head h2 { font-size: 28px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-kicker { font-size: 9.5px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-freq-block b { font-size: 31px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-freq-block span { font-size: 11px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-freq-block small { font-size: 10px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-card-head h3 { font-size: 12px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-card-head > span { font-size: 9.5px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-decoded { font-size: 18px; line-height: 1.6; padding: 10px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-decode-status { font-size: 9.5px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-message { font-size: 14px; line-height: 1.55; padding: 9px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tx-controls { font-size: 9.5px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tx-controls select { height: 30px; font-size: 10.5px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-send,
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-stop { height: 38px; font-size: 11px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tx-hint { font-size: 10px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-foot { font-size: 9px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-mini { height: 27px; padding: 0 10px; font-size: 9px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-filter > span { font-size: 9px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-filter button { font-size: 9.5px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune { margin-top: 7px; padding: 5px 3px 0; border-top-width: 1px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-head { align-items: baseline; gap: 9px; font-size: 10px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-head b { min-width: 58px; font-size: 15px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay #cwTuneHint { font-size: 6.5px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-track { height: 8px; margin-top: 4px; border-width: 1px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-center { width: 1px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-cursor { top: -2px; width: 5px; height: 10px; margin-left: -2.5px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-direction { font-size: 10px; margin-top: 2px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-scale { font-size: 8px; margin-top: 2px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-tune-values { font-size: 8.5px; margin-top: 2px; }
+body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-auto { height: 26px; margin-left: 4px; padding: 0 6px; font-size: 9px; border-width: 1px; }
