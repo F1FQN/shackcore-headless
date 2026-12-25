@@ -712,6 +712,29 @@
     }
   }
 
+  // Les fenêtres de mode vivent désormais dans l'écran du transceiver.
+  // cw-embedded reste posé pour compatibilité avec les règles CW existantes ;
+  // mode-embedded porte le modèle commun à tous les modes.
+  function embedModeOverlay(overlay) {
+    if (!overlay) return;
+    const screen = $('#screen');
+    if (!screen) return;
+    if (overlay.parentElement !== screen) screen.appendChild(overlay);
+    screen.classList.add('mode-embedded');
+    screen.classList.add('cw-embedded');
+    document.body.classList.remove('cw-open');
+  }
+
+  function releaseModeOverlay(overlay) {
+    if (overlay && overlay.parentElement !== document.body) document.body.appendChild(overlay);
+    const screen = $('#screen');
+    if (screen) {
+      screen.classList.remove('mode-embedded');
+      screen.classList.remove('cw-embedded');
+    }
+    document.body.classList.remove('cw-open');
+  }
+
   async function openSstvWindow() {
     if (state.sstv.open) { closeSstvWindow(); return; }
     if (state.cw.open) closeCwWindow({ restore: false });
@@ -731,7 +754,7 @@
     const overlay = $('#sstvOverlay');
     if (!overlay) return;
     overlay.hidden = false;
-    document.body.classList.add('cw-open');
+    embedModeOverlay(overlay);
     const side = $('#sstvSideband'); if (side) side.value = state.sstv.sideband;
     populateSstvModes();
     const modeSel = $('#sstvMode'); if (modeSel) modeSel.value = state.sstv.useWasm ? String(state.sstv.modeId) : state.sstv.mode;
@@ -765,7 +788,7 @@
     state.sstv.open = false;
     const overlay = $('#sstvOverlay');
     if (overlay) overlay.hidden = true;
-    document.body.classList.remove('cw-open');
+    releaseModeOverlay(overlay);
     refreshAudioTap();
     if (restore) void restoreModeProfile().then(() => applyDefaultProfile());
     state.sstv.decoder?.reset();
@@ -1945,7 +1968,7 @@
     state.js8.txQueue = [];
     const overlay = $('#js8Overlay');
     if (overlay) overlay.hidden = false;
-    document.body.classList.add('cw-open');
+    embedModeOverlay(overlay);
     const sub = $('#js8Submode'); if (sub) sub.value = String(state.js8.submode);
     const auto = $('#js8AutoAck'); if (auto) auto.checked = !!state.js8.autoAck;
     renderJs8Messages(); renderJs8Stations();
@@ -2046,7 +2069,7 @@
     if (state.js8.timer) { clearInterval(state.js8.timer); state.js8.timer = null; }
     if (state.js8.decoder) { try { state.js8.decoder.free(); } catch (_) {} state.js8.decoder = null; }
     const overlay = $('#js8Overlay'); if (overlay) overlay.hidden = true;
-    document.body.classList.remove('cw-open');
+    releaseModeOverlay(overlay);
     refreshAudioTap();
     state.js8.returnCtx = null;
     if (restore) { void restoreModeProfile().then(() => applyDefaultProfile()); restoreVoiceContext(ctx).catch(() => {}); }
@@ -3562,6 +3585,7 @@
     state.cqOpen = false;
     const overlay = $('#cqOverlay');
     if (overlay) overlay.hidden = true;
+    document.body.classList.remove('cw-open');
   }
 
   async function chooseCqUrl(name, url) {
@@ -3837,7 +3861,7 @@
     state.mercury.open = true;
     const overlay = $('#mercuryOverlay');
     if (overlay) overlay.hidden = false;
-    document.body.classList.add('cw-open');
+    embedModeOverlay(overlay);
     renderMercuryStatus();
     startMercuryPolling();
     await cmd('setMode', { value: 'USB' }, { silent: true }).catch(() => {});
@@ -3846,7 +3870,7 @@
   function closeMercuryWindow(options = {}) {
     const overlay = $('#mercuryOverlay');
     if (overlay) overlay.hidden = true;
-    document.body.classList.remove('cw-open');
+    releaseModeOverlay(overlay);
     state.mercury.open = false;
     stopMercuryPolling();
     if (options.stopEngine !== false) {
@@ -4263,8 +4287,8 @@
     updateRadeVersionUi();
     const overlay = $('#radeOverlay');
     if (overlay) overlay.hidden = false;
+    embedModeOverlay(overlay);
     state.rade.spectra.lastDraw = 0;
-    document.body.classList.add('cw-open');
     // Affiche immédiatement les trois panneaux, avant même le premier audio.
     drawRadeWaterfallFrame(null, null, RADE_SPECTRUM_LAYOUT.rx);
     drawRadeMicEnvelope(null);
@@ -4291,6 +4315,7 @@
   function closeRadeWindow(options = {}) {
     if (!state.rade.open) return;
     if (state.radeHelpOpen) closeRadeHelp();
+    if (state.cqOpen) closeCqWindow();
     if (state.reporter.open) closeReporterWindow();
     const ctx = state.rade.returnCtx;
     const restore = options.restore !== false;
@@ -4300,7 +4325,7 @@
     const overlay = $('#radeOverlay');
     if (overlay && document.activeElement && overlay.contains(document.activeElement)) document.activeElement.blur();
     if (overlay) overlay.hidden = true;
-    document.body.classList.remove('cw-open');
+    releaseModeOverlay(overlay);
     refreshAudioTap();
     state.rade.returnCtx = null;
     if (restore) { void restoreModeProfile().then(() => applyDefaultProfile()); restoreVoiceContext(ctx).catch(() => {}); }
@@ -4517,9 +4542,9 @@
     if (!overlay) return;
     state.radeHelpOpen = true;
     overlay.hidden = false;
-    document.body.classList.add('cw-open');
     const body = overlay.querySelector('.rade-help-body');
     if (body) body.scrollTop = 0;
+    raiseFloatingWindow(overlay.querySelector('.floating-window'));
   }
 
   function closeRadeHelp() {
@@ -4764,7 +4789,7 @@
     state.reporter.open = false;
     if (state.reporter.timer) { clearInterval(state.reporter.timer); state.reporter.timer = null; }
     const overlay = $('#reporterOverlay'); if (overlay) overlay.hidden = true;
-    if (!state.rade.open) document.body.classList.remove('cw-open');
+    document.body.classList.remove('cw-open');
     try { await api('/api/reporter/stop', {}); } catch (_) {}
   }
 
@@ -5193,7 +5218,7 @@
     if (!overlay) return;
     refreshModeCqMessages();
     overlay.hidden = false;
-    document.body.classList.add('cw-open');
+    embedModeOverlay(overlay);
     const side = $('#rttySideband');
     if (side) side.value = state.rtty.sideband;
     const rev = $('#rttyReverse');
@@ -5236,7 +5261,7 @@
     state.rtty.open = false;
     const overlay = $('#rttyOverlay');
     if (overlay) overlay.hidden = true;
-    document.body.classList.remove('cw-open');
+    releaseModeOverlay(overlay);
     refreshAudioTap();
     state.rtty.decoder?.reset();
     state.rtty.altDecoder?.reset();
@@ -6402,13 +6427,15 @@
     state.qso.open = false;
   }
 
-  function openMacrosWindow() {
+  function openMacrosWindow(mode = state.qso.macroMode) {
     const modal = $('#macroModal');
     if (!modal) return;
-    if (!state.qso.macrosOpen) {
-      prepareMacroDraft();
-      renderMacroEditor();
-    }
+    if (state.qso.macrosOpen) captureMacroDraft();
+    else prepareMacroDraft();
+    if (MACRO_MODES.includes(mode)) state.qso.macroMode = mode;
+    const select = $('#macroMode');
+    if (select) select.value = state.qso.macroMode;
+    renderMacroEditor();
     state.qso.macrosOpen = true;
     modal.hidden = false;
     raiseFloatingWindow(modal.querySelector('.floating-window'));
@@ -6473,10 +6500,9 @@
     $$('[data-open-journal]').forEach((button) => button.addEventListener('click', () => void openLogWindow()));
     $('#qsoClose')?.addEventListener('click', closeLogWindow);
     $('#macroClose')?.addEventListener('click', closeMacrosWindow);
-    $('#cwMacrosBtn')?.addEventListener('click', () => {
-      state.qso.macroMode = 'cw';
-      openMacrosWindow();
-    });
+    $$('[data-mode-macros]').forEach((button) => button.addEventListener('click', () => {
+      openMacrosWindow(button.dataset.modeMacros || 'cw');
+    }));
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (state.qso.macrosOpen) { e.stopPropagation(); closeMacrosWindow(); }
@@ -6861,17 +6887,10 @@
     state.cw.needsFilter = true;
     state.cw.dismissed = false;
     state.cw.vfoDir = cwModeDir(state.snapshot);
-    const screen = $('#screen');
-    if (screen) {
-      // Essai : le panneau CW vit dans l'écran du transceiver, à la place du
-      // contenu habituel, sans fenêtre modale plein écran.
-      if (overlay.parentElement !== screen) screen.appendChild(overlay);
-      screen.classList.add('cw-embedded');
-    }
     overlay.hidden = false;
     // Le mode est intégré à l'écran : on conserve le défilement de la page
     // (utile en portrait) au lieu de le verrouiller comme une modale.
-    document.body.classList.remove('cw-open');
+    embedModeOverlay(overlay);
     refreshAudioTap();
     updateCwMeta(state.snapshot);
     updateCwTxUi();
@@ -6890,10 +6909,7 @@
     state.cw.open = false;
     state.cw.dismissed = isCwMode(state.snapshot?.radio?.mode);
     overlay.hidden = true;
-    const screen = $('#screen');
-    if (screen) screen.classList.remove('cw-embedded');
-    if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
-    document.body.classList.remove('cw-open');
+    releaseModeOverlay(overlay);
     refreshAudioTap();
     state.cw.decoder?.reset();
     void stopCwServerRx();
@@ -7861,7 +7877,7 @@
       el.classList.remove('guest-disabled');
       el.removeAttribute('aria-disabled');
     }
-    disableGuestSelector('#catInput, #catFilter, #cwMacrosBtn, [data-open-console], [data-open-journal], #catConsole button, #catConsole input');
+    disableGuestSelector('#catInput, #catFilter, [data-mode-macros], [data-open-console], [data-open-journal], #catConsole button, #catConsole input');
     disableGuestSelector('.settings-tab-actions [data-open-console]');
 
     // Les panneaux de configuration serveur sont visibles mais inactifs.

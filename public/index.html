@@ -1101,7 +1101,7 @@
           <div class="macro-row" id="cwMacros" aria-label="Macros CW"></div>
           <div class="cw-row-actions" aria-label="LOG, macros et aide">
             <button class="cw-row-action" id="cwLogBtn" type="button" data-open-journal title="Ouvrir le LOG">LOG</button>
-            <button class="cw-row-action" id="cwMacrosBtn" type="button" title="Éditer les macros">MACROS</button>
+            <button class="cw-row-action" id="cwMacrosBtn" type="button" data-mode-macros="cw" title="Éditer les macros">MACROS</button>
             <button class="cw-row-action" id="cwHelpBtn" type="button" data-mode-help="cw" title="Aide MODE CW">AIDE</button>
           </div>
         </div>
@@ -1139,7 +1139,7 @@
     <header class="cw-head">
       <div class="cw-head-title">
         <span class="cw-kicker">MODE RTTY · AFSK</span>
-        <div class="cw-title-row"><h2 id="rttyTitle">MODE RTTY</h2><button class="cw-help" data-mode-help="rtty" type="button" title="Aide MODE RTTY">AIDE</button></div>
+        <div class="cw-title-row"><h2 id="rttyTitle">MODE RTTY</h2></div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
         <div class="meter-head">
@@ -1236,7 +1236,14 @@
           <h3>ÉMISSION RTTY</h3>
           <span id="rttyTxState">PRÊT</span>
         </div>
-        <div class="macro-row" id="rttyMacros" aria-label="Macros RTTY"></div>
+        <div class="cw-macro-tools">
+          <div class="macro-row" id="rttyMacros" aria-label="Macros RTTY"></div>
+          <div class="cw-row-actions" aria-label="LOG, macros et aide">
+            <button class="cw-row-action" id="rttyLogBtn" type="button" data-open-journal title="Ouvrir le LOG">LOG</button>
+            <button class="cw-row-action" id="rttyMacrosBtn" type="button" data-mode-macros="rtty" title="Éditer les macros">MACROS</button>
+            <button class="cw-row-action" id="rttyHelpBtn" type="button" data-mode-help="rtty" title="Aide MODE RTTY">AIDE</button>
+          </div>
+        </div>
         <textarea id="rttyMessage" class="cw-message" maxlength="300" spellcheck="false" placeholder="CQ CQ DE ..."></textarea>
         <div class="cw-tx-controls">
           <label for="rttySideband">SENS</label>
@@ -1281,7 +1288,7 @@
     <header class="cw-head">
       <div class="cw-head-title">
         <span class="cw-kicker">MODE IMAGE · AFSK</span>
-        <div class="cw-title-row"><h2 id="sstvTitle">MODE SSTV</h2><button class="cw-help" data-mode-help="sstv" type="button" title="Aide MODE SSTV">AIDE</button></div>
+        <div class="cw-title-row"><h2 id="sstvTitle">MODE SSTV</h2></div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
         <div class="meter-head">
@@ -1355,6 +1362,12 @@
           <span id="sstvDuration">≈ 0 s</span>
         </div>
         <label class="sstv-id-toggle"><input type="checkbox" id="sstvCwId" checked> ID CW après image</label>
+        <div class="cw-macro-tools">
+          <div class="cw-row-actions" aria-label="LOG et aide">
+            <button class="cw-row-action" id="sstvLogBtn" type="button" data-open-journal title="Ouvrir le LOG">LOG</button>
+            <button class="cw-row-action" id="sstvHelpBtn" type="button" data-mode-help="sstv" title="Aide MODE SSTV">AIDE</button>
+          </div>
+        </div>
         <div class="cw-tx-actions">
           <button class="cw-send" id="sstvSend">ENVOYER</button>
           <button class="cw-stop" id="sstvStop" disabled>STOP</button>
@@ -1375,7 +1388,7 @@
     <header class="cw-head">
       <div class="cw-head-title">
         <span class="cw-kicker">MODE NUMÉRIQUE · 8-FSK</span>
-        <div class="cw-title-row"><h2 id="js8Title">MODE JS8</h2><button class="cw-help" data-mode-help="js8" type="button" title="Aide MODE JS8">AIDE</button></div>
+        <div class="cw-title-row"><h2 id="js8Title">MODE JS8</h2></div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
         <div class="meter-head">
@@ -1465,7 +1478,14 @@
             <b id="js8Target">@ALLCALL</b>
             <button id="js8TargetClear" class="cw-mini">TOUS</button>
           </div>
-          <div class="macro-row" id="js8Macros" aria-label="Macros JS8"></div>
+          <div class="cw-macro-tools">
+            <div class="macro-row" id="js8Macros" aria-label="Macros JS8"></div>
+            <div class="cw-row-actions" aria-label="LOG, macros et aide">
+              <button class="cw-row-action" id="js8LogBtn" type="button" data-open-journal title="Ouvrir le LOG">LOG</button>
+              <button class="cw-row-action" id="js8MacrosBtn" type="button" data-mode-macros="js8" title="Éditer les macros">MACROS</button>
+              <button class="cw-row-action" id="js8HelpBtn" type="button" data-mode-help="js8" title="Aide MODE JS8">AIDE</button>
+            </div>
+          </div>
           <textarea id="js8Text" maxlength="1200" placeholder="Message JS8…"></textarea>
           <div class="cw-tx-actions">
             <button class="cw-send" id="js8Send">ENVOYER</button>
@@ -1508,7 +1528,6 @@
         <span class="cw-kicker">MODE HF · ARQ OFDM</span>
         <div class="cw-title-row">
           <h2 id="mercuryTitle">MERCURY</h2>
-          <button class="cw-help" data-mode-help="mercury" type="button" title="Aide Mercury">AIDE</button>
         </div>
       </div>
       <div class="cw-freq-block">
@@ -1576,7 +1595,14 @@
             <button class="cw-mini" id="mercuryCq" type="button">CQ</button>
           </div>
           <label for="mercuryText">MESSAGE</label>
-          <div class="macro-row" id="mercuryMacros" aria-label="Macros Mercury"></div>
+          <div class="cw-macro-tools">
+            <div class="macro-row" id="mercuryMacros" aria-label="Macros Mercury"></div>
+            <div class="cw-row-actions" aria-label="LOG, macros et aide">
+              <button class="cw-row-action" id="mercuryLogBtn" type="button" data-open-journal title="Ouvrir le LOG">LOG</button>
+              <button class="cw-row-action" id="mercuryMacrosBtn" type="button" data-mode-macros="mercury" title="Éditer les macros">MACROS</button>
+              <button class="cw-row-action" id="mercuryHelpBtn" type="button" data-mode-help="mercury" title="Aide Mercury">AIDE</button>
+            </div>
+          </div>
           <textarea id="mercuryText" maxlength="8000" placeholder="Message à transmettre en ARQ…" spellcheck="false"></textarea>
           <div class="cw-tx-actions">
             <button class="cw-send" id="mercurySend" type="button">ENVOYER</button>
@@ -1609,7 +1635,6 @@
         <div class="cw-title-row">
           <h2 id="radeTitle">FreeDV RADEv1</h2>
           <button class="cw-help" id="radeSwitch" type="button" title="Passer en FreeDV RADEv2">PASSER EN RADEv2</button>
-          <button class="cw-help" id="radeHelp" type="button" title="Aide FreeDV RADEv1">AIDE</button>
         </div>
       </div>
       <div class="cw-smeter" role="status" aria-label="S-mètre">
@@ -1634,6 +1659,13 @@
       </div>
       <button class="cw-close" id="radeClose" aria-label="Fermer la fenêtre RADE">✕</button>
     </header>
+
+    <div class="cw-macro-tools rade-tool-row">
+      <div class="cw-row-actions" aria-label="LOG et aide">
+        <button class="cw-row-action" id="radeLogBtn" type="button" data-open-journal title="Ouvrir le LOG">LOG</button>
+        <button class="cw-row-action" id="radeHelp" type="button" title="Aide FreeDV RADEv1">AIDE</button>
+      </div>
+    </div>
 
     <div class="rade-layout">
       <section class="rade-status-card">
@@ -1778,9 +1810,9 @@
   </section>
 </div>
 
-<div class="cw-overlay" id="radeHelpOverlay" hidden>
-  <section class="cw-window rade-help-window" role="dialog" aria-modal="true" aria-labelledby="radeHelpTitle">
-    <header class="cw-head">
+<div class="cw-overlay floating-layer" id="radeHelpOverlay" hidden>
+  <section class="cw-window rade-help-window floating-window" role="dialog" aria-modal="false" aria-labelledby="radeHelpTitle">
+    <header class="cw-head" data-floating-drag>
       <div class="cw-head-title">
         <span class="cw-kicker" id="radeHelpKicker">GUIDE OPÉRATEUR · FREEDV RADE V1</span>
         <h2 id="radeHelpTitle">Aide FreeDV RADEv1</h2>

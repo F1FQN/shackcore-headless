@@ -50,7 +50,7 @@ test('LOG, MACROS et AIDE : ouverture non modale sans verrouiller la page', () =
   assert.match(app, /function bindFloatingWindows\(/);
   assert.match(app, /function raiseFloatingWindow\(/);
   assert.match(app, /addEventListener\('pointerdown'/);
-  assert.match(app, /openMacrosWindow\(\)/);
+  assert.match(app, /openMacrosWindow\(/);
   assert.match(app, /state\.qso\.macrosOpen/);
   // L'aide n'ajoute plus le verrou de défilement de la modale.
   const help = app.slice(app.indexOf('function openModeHelp'), app.indexOf('function closeModeHelp'));

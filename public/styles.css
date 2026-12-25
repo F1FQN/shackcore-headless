@@ -6201,3 +6201,111 @@ body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-auto { height: 26px; mar
   opacity: .6;
   box-shadow: none;
 }
+
+/* ===================== AUTRES MODES INTÉGRÉS À L'ÉCRAN =====================
+   RTTY, SSTV, JS8, Mercury et RADE reprennent le modèle CW : le panneau de
+   mode vit dans l'écran du transceiver, sans surcouche modale et sans
+   verrouiller le défilement de la page. Le contenu défile à l'intérieur. */
+.screen.mode-embedded > .cw-overlay:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: block;
+  padding: 0;
+  background: #010608;
+  border-radius: 2px;
+}
+.screen.mode-embedded > .cw-overlay .cw-window {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+  padding: 6px;
+  gap: 6px;
+  border-radius: 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: inset 0 1px 0 rgba(120, 230, 255, .08);
+}
+.screen.mode-embedded > .cw-overlay .cw-window > * { flex-shrink: 0; }
+.screen.mode-embedded > .cw-overlay .cw-spectrum-card { flex-basis: 210px; }
+
+@media (orientation: portrait), (max-aspect-ratio: 1/1) {
+  .screen.mode-embedded { min-height: min(78dvh, 820px); }
+}
+
+/* Le lanceur desktop agrandit normalement les fenêtres de mode. Dans l'écran
+   du poste, on conserve les proportions et les tailles de travail CW. */
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-window {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+}
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 28px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-kicker { font-size: 9.5px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-freq-block b { font-size: 31px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-freq-block span { font-size: 11px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-freq-block small { font-size: 10px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-card-head h3 { font-size: 12px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-card-head > span { font-size: 9.5px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-decoded { font-size: 18px; line-height: 1.6; padding: 10px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-decode-status { font-size: 9.5px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-message { font-size: 14px; line-height: 1.55; padding: 9px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tx-controls { font-size: 9.5px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tx-controls select { height: 30px; font-size: 10.5px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-send,
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-stop { height: 38px; font-size: 11px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tx-hint { font-size: 10px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-foot { font-size: 9px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-mini { height: 27px; padding: 0 10px; font-size: 9px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-filter > span { font-size: 9px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-filter button { font-size: 9.5px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tune { margin-top: 7px; padding: 5px 3px 0; border-top-width: 1px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tune-head { align-items: baseline; gap: 9px; font-size: 10px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tune-head b { min-width: 58px; font-size: 15px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tune-track { height: 8px; margin-top: 4px; border-width: 1px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tune-center { width: 1px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tune-cursor { top: -2px; width: 5px; height: 10px; margin-left: -2.5px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tune-direction { font-size: 10px; margin-top: 2px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tune-scale { font-size: 8px; margin-top: 2px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-tune-values { font-size: 8.5px; margin-top: 2px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-auto { height: 26px; margin-left: 4px; padding: 0 6px; font-size: 9px; border-width: 1px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rtty-check { font-size: 9px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .sstv-controls-row { font-size: 9.5px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .sstv-controls-row select { height: 30px; font-size: 10.5px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .js8-log { font-size: 13px; line-height: 1.55; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .js8-stations { font-size: 12px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .js8-toolbar { font-size: 10px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .js8-toolbar select,
+body.desktop-shell .screen.mode-embedded > .cw-overlay .js8-toolbar input { height: 30px; font-size: 11px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-grid span { font-size: 10px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-grid b { font-size: 20px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-actions .btn { font-size: 11px; min-height: 36px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-message-row { font-size: 10px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-message-row input { height: 32px; font-size: 12px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-info-card p { font-size: 11px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-freq-toolbar { font-size: 10px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-freq-toolbar select { height: 30px; font-size: 11px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-spectrum-head { font-size: 10px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-spectrum-head b { font-size: 9px; }
+body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-spectrum-foot { font-size: 8px; }
+
+/* AIDE RADE : même modèle que les guides CW/RTTY/SSTV/JS8/Mercury, une
+   fenêtre flottante déplaçable qui laisse le mode et l'écran utilisables. */
+#radeHelpOverlay .rade-help-window {
+  width: min(900px, 94vw);
+  height: min(760px, 88dvh);
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+}
+@media (max-width: 520px) {
+  #radeHelpOverlay .rade-help-window { width: 94vw; height: 84dvh; }
+}
+@media (orientation: portrait), (max-aspect-ratio: 1/1) {
+  #radeHelpOverlay .rade-help-window { width: 94vw; height: 84dvh; }
+}
