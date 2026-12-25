@@ -2726,6 +2726,24 @@ body.power-off .power-tools { opacity: .45; pointer-events: none; }
 .memory-btn.active { border-color: #2c5f50; background: linear-gradient(180deg, #10241f, #08140f); }
 .memory-btn.active .mem-led { background: var(--green); box-shadow: 0 0 6px rgba(79,224,139,.9); }
 
+/* Le bloc RÉGLAGES remplit la hauteur restante de la colonne gauche.
+   Le même espace (15 px) sépare FILTRES/MÉMOIRES et MÉMOIRES/RÉGLAGES. */
+.col-left > .left-controls {
+  flex: 1 1 0;
+  margin-top: 6px;
+  align-items: stretch;
+}
+.col-left > .left-controls .pot-matrix-a {
+  flex: 1 1 auto;
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pot-matrix-a .pot-grid {
+  flex: 1 1 auto;
+  justify-content: space-between;
+}
+
 /* Potentiomètres linéaires 0-100 % avec bargraphes */
 .pot-grid {
   width: 100%;
@@ -3592,8 +3610,11 @@ body.cw-open { overflow: hidden; }
 .rade-grid span { font-size: 8px; letter-spacing: .12em; color: #5f98a3; }
 .rade-grid span, .rade-grid b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rade-grid b { font-family: 'DejaVu Sans Mono', monospace; font-size: 15px; line-height: 1.1; color: #63e7ff; }
-.rade-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
-.rade-actions .btn { min-height: 32px; }
+.rade-actions { display: flex; gap: 4px; flex-wrap: nowrap; margin-top: auto; }
+.rade-actions .btn { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 2px 4px; font-size: 7px; line-height: 1.15; white-space: normal; }
+.rade-actions .rade-cq-wrap { flex: 1 1 0; min-width: 0; }
+.rade-actions #radePtt { margin-left: 0; }
+.rade-tool-row .cw-row-actions { margin-left: 0; justify-content: flex-start; }
 .rade-info-card p { color: #8eb1b7; font-size: 10px; line-height: 1.5; }
 @media (max-width: 760px) {
   .rade-layout {
@@ -6491,6 +6512,21 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 /* Cellules d'état RADE compactes, y compris en portrait. */
 .screen.mode-embedded > .cw-overlay .rade-window .rade-grid span { font-size: 8px; }
 .screen.mode-embedded > .cw-overlay .rade-window .rade-grid b { font-size: 15px; }
+/* Le bloc QSY s'étire sur toute la hauteur de son contenu : pas d'ascenseur
+   interne. La fenêtre RADE gère le défilement si nécessaire. */
+.screen.mode-embedded > .cw-overlay .rade-window .rade-freq-list { flex: 0 0 auto; min-height: 0; overflow: visible; }
+.screen.mode-embedded > .cw-overlay .rade-window .rade-actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 30px;
+  padding: 2px 4px;
+  font-size: 7px;
+  line-height: 1.15;
+  white-space: normal;
+}
+.screen.mode-embedded > .cw-overlay .rade-window .rade-actions .rade-cq-wrap { flex: 1 1 0; min-width: 0; }
+.screen.mode-embedded > .cw-overlay .rade-window .rade-actions #radePtt { margin-left: 0; }
+.screen.mode-embedded > .cw-overlay .rade-window .rade-tool-row .cw-row-actions { margin-left: 0; justify-content: flex-start; }
 
 /* ===================== RÉCEPTION JS8 ET QSY RADE AGRANDIS =====
    En paysage, la fenêtre de mode reste intégrée à l'écran : on récupère la
@@ -6512,8 +6548,16 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   .screen.mode-embedded > .cw-overlay .rade-window .cw-smeter .meter-readout { font-size: 18px; }
   .screen.mode-embedded > .cw-overlay .rade-window .cw-foot { display: none; }
   .screen.mode-embedded > .cw-overlay .rade-window .rade-tool-row { margin-bottom: 0; }
-  .screen.mode-embedded > .cw-overlay .rade-window .rade-info-card { gap: 6px; }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-layout { grid-template-rows: auto; align-items: start; }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-info-card { gap: 6px; align-self: start; }
   .screen.mode-embedded > .cw-overlay .rade-window .rade-freq-toolbar { gap: 4px; }
   .screen.mode-embedded > .cw-overlay .rade-window .rade-freq-toolbar select,
   .screen.mode-embedded > .cw-overlay .rade-window .rade-custom-row input { height: 24px; font-size: 9px; }
+}
+
+@media (orientation: portrait), (max-aspect-ratio: 1/1) {
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-actions .btn {
+    font-size: 9px;
+    min-height: 34px;
+  }
 }

@@ -32,7 +32,7 @@ test('RADE : bloc QSY agrandi, gains dupliqués retirés et titre V1/V2', () => 
   assert.ok(toolStart > 0 && headEnd > toolStart, 'le sélecteur RADE est dans la barre doutils');
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.cw-head \{ gap: 8px; \}/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.cw-smeter \{ flex-basis: 168px; width: 168px; padding: 0 4px; \}/);
-  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-info-card \{ gap: 6px; \}/);
+  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-info-card \{ gap: 6px; align-self: start; \}/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.cw-foot \{ display: none; \}/);
 });
 
@@ -47,4 +47,25 @@ test('RADE : indicateurs compacts sur une ligne et spectres avant les actions', 
   const card = html.slice(html.indexOf('<section class="rade-status-card">'), html.indexOf('<section class="rade-info-card'));
   assert.ok(card.indexOf('class="rade-spectra"') >= 0);
   assert.ok(card.indexOf('class="rade-spectra"') < card.indexOf('class="rade-actions"'));
+});
+
+
+test('RADE : barre d’outils à gauche, état retiré et actions sur une ligne', () => {
+  assert.ok(!/id="radeState"/.test(html));
+  assert.ok(!/ÉTAT RADE/.test(html));
+  assert.match(css, /\.rade-tool-row \.cw-row-actions \{ margin-left: 0; justify-content: flex-start; \}/);
+  assert.match(css, /\.rade-actions \{ display: flex; gap: 4px; flex-wrap: nowrap; margin-top: auto; \}/);
+  assert.match(css, /\.rade-actions \.btn \{ flex: 1 1 0; min-width: 0; min-height: 30px; padding: 2px 4px; font-size: 7px; line-height: 1\.15; white-space: normal; \}/);
+});
+
+test('QSY : pas de défilement interne, la liste s’étend en hauteur', () => {
+  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-freq-list \{ flex: 0 0 auto; min-height: 0; overflow: visible; \}/);
+  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-layout \{ grid-template-rows: auto; align-items: start; \}/);
+  assert.match(css, /@media \(orientation: portrait\), \(max-aspect-ratio: 1\/1\) \{\n  \.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-actions \.btn \{\n    font-size: 9px;/);
+});
+
+test('RÉGLAGES : la carte remplit la colonne avec le même espacement que FILTRES/MÉMOIRES', () => {
+  assert.match(css, /\.col-left > \.left-controls \{\n  flex: 1 1 0;\n  margin-top: 6px;\n  align-items: stretch;\n\}/);
+  assert.match(css, /\.col-left > \.left-controls \.pot-matrix-a \{\n  flex: 1 1 auto;\n  margin-top: 0;/);
+  assert.match(css, /\.pot-matrix-a \.pot-grid \{\n  flex: 1 1 auto;\n  justify-content: space-between;\n\}/);
 });
