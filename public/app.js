@@ -458,6 +458,7 @@
       serverRx: false, serverTimer: null, serverSeq: 0, serverRows: 0, saveNoticeUntil: 0,
     },
     lastVoice: null,
+    digitalReturnChecked: false,
     restorePending: false,
     selectedMemory: null,
     memDirty: false,
@@ -1958,6 +1959,7 @@
     const band = currentBandName(S);
     const freq = js8CallingForBand(band);
     state.js8.returnCtx = captureVoiceContext(S);
+    rememberDigitalReturnContext(state.js8.returnCtx);
     state.js8.open = true;
     state.js8.band = band;
     state.js8.filter = JS8_DEFAULT_FILTER;
@@ -2075,6 +2077,7 @@
     releaseModeOverlay(overlay);
     refreshAudioTap();
     state.js8.returnCtx = null;
+    forgetDigitalReturnContext();
     if (restore) { void restoreModeProfile().then(() => applyDefaultProfile()); restoreVoiceContext(ctx).catch(() => {}); }
   }
 
@@ -2480,6 +2483,45 @@
   // Le message FreeDV reste affiché et mémorisé d'une session à l'autre.
   // CLEAR l'efface explicitement (y compris sur FreeDV Reporter s'il est actif).
   const RADE_MESSAGE_KEY = 'shackcore.rade.message';
+  const DIGITAL_RETURN_KEY = 'shackcore.digitalReturnCtx';
+
+  // Le mode DATA est transitoire : il appartient à la fenêtre JS8/RADE ouverte.
+  // On mémorise le contexte de voix précédent pour le restaurer si la page est
+  // rechargée ou si la session se reconnecte alors que la radio est en DATA.
+  function rememberDigitalReturnContext(ctx) {
+    if (!ctx) return;
+    const mode = String(ctx.mode || '').toUpperCase();
+    if (!VOICE_MODES.has(mode)) return;
+    const payload = {
+      mode,
+      filter: Number(ctx.filter) || 1,
+      width: Number(ctx.width) || 2400,
+      freq: Number(ctx.freq) || 14_074_000,
+    };
+    try { localStorage.setItem(DIGITAL_RETURN_KEY, JSON.stringify(payload)); } catch (_) {}
+  }
+
+  function forgetDigitalReturnContext() {
+    try { localStorage.removeItem(DIGITAL_RETURN_KEY); } catch (_) {}
+  }
+
+  function loadDigitalReturnContext() {
+    try {
+      const raw = localStorage.getItem(DIGITAL_RETURN_KEY);
+      if (!raw) return null;
+      const ctx = JSON.parse(raw);
+      const mode = String(ctx?.mode || '').toUpperCase();
+      if (!VOICE_MODES.has(mode)) return null;
+      return {
+        mode,
+        filter: Number(ctx.filter) || 1,
+        width: Number(ctx.width) || 2400,
+        freq: Number(ctx.freq) || 14_074_000,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
 
   function loadRadeMessage() {
     try {
@@ -4284,6 +4326,7 @@
     const band = options.band || (RADE_BANDS[currentBand] ? currentBand : RADE_DEFAULT_BAND);
     const freq = Number(options.freq) > 0 ? Number(options.freq) : radeCallingForBand(band);
     state.rade.returnCtx = captureVoiceContext(S);
+    rememberDigitalReturnContext(state.rade.returnCtx);
     state.rade.version = wanted;
     state.rade.open = true;
     state.rade.band = band;
@@ -4336,6 +4379,7 @@
     releaseModeOverlay(overlay);
     refreshAudioTap();
     state.rade.returnCtx = null;
+    forgetDigitalReturnContext();
     if (restore) { void restoreModeProfile().then(() => applyDefaultProfile()); restoreVoiceContext(ctx).catch(() => {}); }
   }
 
@@ -5970,7 +6014,7 @@
     };
   }
 
-  async function restoreVoiceContext(ctx) {
+  async function restoreVoiceContext(ctx, options = {}) {
     if (!ctx) return;
     state.restorePending = true;
     try {
@@ -5978,7 +6022,7 @@
       await cmd('setFreq', { value: ctx.freq, autoSideband: false }, { silent: true });
       await cmd('setFilter', { value: ctx.filter }, { silent: true });
       state.lastVoice = { ...ctx };
-      toast(`Retour ${ctx.mode} · FIL${ctx.filter}`, 'info', 1600);
+      if (!options.silent) toast(`Retour ${ctx.mode} · FIL${ctx.filter}`, 'info', 1600);
     } finally {
       state.restorePending = false;
     }
@@ -8732,6 +8776,27 @@
   }
 
   // ------------------------------------------------------------ état global
+  function maybeRestoreAfterReconnect(S) {
+    if (state.digitalReturnChecked) return;
+    if (state.auth.role !== 'owner' || !S?.server?.connected) return;
+    if (state.cw.open || state.rtty.open || state.sstv.open || state.js8.open || state.rade.open || state.mercury.open) return;
+    state.digitalReturnChecked = true;
+    const mode = String(S.radio?.mode || '').toUpperCase();
+    const saved = loadDigitalReturnContext();
+    if (!dataModeOf(mode)) {
+      if (saved) forgetDigitalReturnContext();
+      return;
+    }
+    if (saved) {
+      forgetDigitalReturnContext();
+      void restoreVoiceContext(saved, { silent: true });
+      return;
+    }
+    // Ancienne session ou DATA laissé sans contexte : revenir au mode de base.
+    const base = nextDataMode(mode);
+    void cmd('setMode', { value: base }, { silent: true });
+  }
+
   function applySnapshot(s) {
     const prev = state.snapshot;
     // Les capacités statiques sont envoyées avec le premier état seulement.
@@ -8754,6 +8819,7 @@
     if (now() - state.lastTuneAt > 450) state.displayFreq = roundTuneHz(s.radio.freq, s);
     maybeNormalizeTunePrecision(s);
     render();
+    maybeRestoreAfterReconnect(state.snapshot);
   }
 
   // Sans RIT/XIT, on ramène une fréquence VFO hors grille sur la grille de

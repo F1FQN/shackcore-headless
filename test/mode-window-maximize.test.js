@@ -70,7 +70,7 @@ test('QSY : pas de défilement interne, la liste s’étend en hauteur', () => {
 test('RÉGLAGES : la carte remplit la colonne avec le même espacement que FILTRES/MÉMOIRES', () => {
   assert.match(css, /\.col-left > \.left-controls \{\n  flex: 1 1 0;\n  margin-top: 6px;\n  align-items: stretch;\n\}/);
   assert.match(css, /\.col-left > \.left-controls \.pot-matrix-a \{\n  flex: 1 1 auto;\n  margin-top: 0;/);
-  assert.match(css, /\.pot-matrix-a \.pot-grid \{\n  flex: 1 1 auto;\n  justify-content: space-between;\n  padding-top: 12px;\n\}/);
+  assert.match(css, /\.pot-matrix-a \.pot-grid \{\n  flex: 1 1 auto;\n  justify-content: space-between;\n  padding-top: 12px;\n  padding-bottom: 4px;\n\}/);
 });
 
 
@@ -85,7 +85,7 @@ test('RADE : les actions remplacent la ligne de statut et le message fait la tai
 });
 
 test('RÉGLAGES : gap sous le titre et fader microphone USB', () => {
-  assert.match(css, /\.pot-matrix-a \.pot-grid \{\n  flex: 1 1 auto;\n  justify-content: space-between;\n  padding-top: 12px;\n\}/);
+  assert.match(css, /\.pot-matrix-a \.pot-grid \{\n  flex: 1 1 auto;\n  justify-content: space-between;\n  padding-top: 12px;\n  padding-bottom: 4px;\n\}/);
   assert.match(html, /<span>GAIN MICRO USB<\/span>/);
 });
 
@@ -98,4 +98,15 @@ test('RADE : WATERFALL réduit d’un tiers, PTT retiré et placeholder effacé'
   assert.match(css, /\.rade-spectrum\[data-rade-spectrum="waterfall"\] canvas \{ min-height: 0; \}/);
   // Cinq boutons restants, chacun extensible pour occuper la ligne.
   assert.match(css, /\.rade-actions \.btn \{ flex: 1 1 0;/);
+});
+
+
+test('Reconnexion : le mode DATA transitoire n’est pas restauré', () => {
+  assert.match(app, /const DIGITAL_RETURN_KEY = 'shackcore\.digitalReturnCtx';/);
+  assert.match(app, /rememberDigitalReturnContext\(state\.js8\.returnCtx\)/);
+  assert.match(app, /rememberDigitalReturnContext\(state\.rade\.returnCtx\)/);
+  assert.match(app, /forgetDigitalReturnContext\(\);/);
+  assert.match(app, /restoreVoiceContext\(saved, \{ silent: true \}\)/);
+  assert.match(app, /const base = nextDataMode\(mode\);/);
+  assert.match(app, /maybeRestoreAfterReconnect\(state\.snapshot\)/);
 });
