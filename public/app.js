@@ -7554,6 +7554,26 @@
     return `${m} min ${String(s).padStart(2, '0')} s`;
   }
 
+  function fmtAuthDuration(seconds) {
+    const n = Math.max(0, Math.ceil(Number(seconds) || 0));
+    const minutes = Math.floor(n / 60);
+    const rest = n % 60;
+    const lang = authLanguage();
+    const pair = (value, one, many) => `${value} ${value === 1 ? one : many}`;
+    switch (lang) {
+      case 'en':
+        return `${pair(minutes, 'minute', 'minutes')} and ${pair(rest, 'second', 'seconds')}`;
+      case 'es':
+        return `${pair(minutes, 'minuto', 'minutos')} y ${pair(rest, 'segundo', 'segundos')}`;
+      case 'it':
+        return `${pair(minutes, 'minuto', 'minuti')} e ${pair(rest, 'secondo', 'secondi')}`;
+      case 'pt':
+        return `${pair(minutes, 'minuto', 'minutos')} e ${pair(rest, 'segundo', 'segundos')}`;
+      default:
+        return `${pair(minutes, 'minute', 'minutes')} et ${pair(rest, 'seconde', 'secondes')}`;
+    }
+  }
+
   function isGuest() {
     return state.auth.role === 'guest';
   }
@@ -7592,6 +7612,8 @@
     if (!gate || gate.hidden) return;
 
     const ownerPresent = !!status.ownerPresent;
+    const guestActive = !!status.guestActive;
+    const guestRemaining = Math.max(0, Math.ceil(Number(status.guestRemainingSeconds) || 0));
     const pending = !!status.pending;
     const bilingual = status.role === 'owner' && pending;
     const blockActions = ownerPresent || bilingual;
@@ -7607,10 +7629,21 @@
     setText('authGuestBtn', authT('guestButton'));
 
     const banner = $('#authOwnerBanner');
+    const showBusyBanner = !pending && (ownerPresent || guestActive);
     if (banner) {
-      banner.hidden = !ownerPresent;
-      if (ownerPresent) {
-        banner.textContent = authT('ownerBanner', { callsign: status.ownerCallsign || '—' });
+      banner.hidden = !showBusyBanner;
+      banner.classList.toggle('auth-banner-busy', showBusyBanner);
+      if (showBusyBanner) {
+        if (ownerPresent) {
+          const key = status.ownerOrigin === 'lan'
+            ? 'ownerBannerLan'
+            : status.ownerOrigin === 'remote'
+              ? 'ownerBannerRemote'
+              : 'ownerBanner';
+          banner.textContent = authT(key, { callsign: status.ownerCallsign || '—' });
+        } else {
+          banner.textContent = authT('guestBanner', { duration: fmtAuthDuration(guestRemaining) });
+        }
       }
     }
 
