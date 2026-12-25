@@ -57,3 +57,15 @@ test('LOG, MACROS et AIDE : ouverture non modale sans verrouiller la page', () =
   assert.doesNotMatch(help, /classList\.add\('cw-open'\)/);
   assert.match(help, /raiseFloatingWindow/);
 });
+
+test('Fenêtres LOG / MACROS / AIDE : plus grandes et polices augmentées', () => {
+  assert.match(css, /#qsoModal \.qso-card \{[\s\S]*?width: min\(1120px, 94vw\);[\s\S]*?height: min\(780px, 88dvh\)/);
+  assert.match(css, /#macroModal \.macro-card \{[\s\S]*?width: min\(960px, 94vw\);[\s\S]*?height: min\(720px, 88dvh\)/);
+  assert.match(css, /#modeHelpOverlay \.mode-help-window \{[\s\S]*?width: min\(900px, 94vw\);[\s\S]*?height: min\(760px, 88dvh\)/);
+  assert.match(css, /#qsoModal \.qso-form \.field input \{[^}]*height: 42px;[^}]*font-size: 14px/);
+  assert.match(css, /#macroModal \.macro-edit-row input,[\s\S]*?#macroModal \.macro-edit-row textarea \{ font-size: 14px; \}/);
+  assert.match(css, /#modeHelpOverlay \.rade-help-body \{[\s\S]*?font-size: 16px;/);
+  // Le formulaire LOG et l'éditeur de macros remplissent la hauteur en paysage.
+  assert.match(css, /#qsoModal \.qso-grid \{ flex: 1 1 auto; grid-template-rows: auto auto auto auto auto minmax\(112px, 1fr\); \}/);
+  assert.match(css, /#macroModal \.macro-edit-row \{ flex: 1 1 0; min-height: 76px; align-items: stretch; \}/);
+});

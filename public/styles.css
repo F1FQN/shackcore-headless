@@ -6031,3 +6031,137 @@ body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-auto { height: 26px; mar
 
 #qsoModal.floating-layer { z-index: 160; }
 #macroModal.floating-layer { z-index: 160; }
+
+/* ===================== LISIBILITÉ DES FENÊTRES LOG / MACROS / AIDE =====================
+   Les trois panneaux flottants prennent davantage de place et les polices sont
+   agrandies pour que les champs, les contacts, les macros et les guides restent
+   confortables à lire sans quitter l'interface principale. */
+#modeHelpOverlay .mode-help-window {
+  width: min(900px, 94vw);
+  height: min(760px, 88dvh);
+}
+#qsoModal .qso-card {
+  width: min(1120px, 94vw);
+  height: min(780px, 88dvh);
+  grid-template-rows: 74px minmax(0, 1fr);
+}
+#macroModal .macro-card {
+  width: min(960px, 94vw);
+  height: min(720px, 88dvh);
+  grid-template-rows: 74px minmax(0, 1fr);
+}
+
+#qsoModal .modal-head,
+#macroModal .modal-head { padding: 0 26px; }
+#qsoModal .modal-head h2,
+#macroModal .modal-head h2 { font-size: 30px; }
+#qsoModal .modal-kicker,
+#macroModal .modal-kicker { font-size: 10px; }
+#qsoModal .modal-status { font-size: 12px; }
+#qsoModal .modal-close,
+#macroModal .modal-close { width: 40px; height: 40px; font-size: 18px; }
+
+/* LOG : formulaire, recherche et liste des contacts. */
+#qsoModal .qso-panel { padding: 20px 26px 26px; }
+#qsoModal .qso-layout { gap: 24px; }
+#qsoModal .qso-grid { gap: 14px 18px; }
+#qsoModal .qso-form .field { gap: 7px; font-size: 11px; letter-spacing: .09em; }
+#qsoModal .qso-form .field input { height: 42px; padding: 0 12px; font-size: 14px; }
+#qsoModal .qso-form .field textarea { min-height: 112px; padding: 12px; font-size: 14px; }
+#qsoModal .qso-form-actions { gap: 12px; margin-top: 20px; }
+#qsoModal .qso-form-actions .btn { height: 42px; padding: 0 18px; font-size: 12px; }
+#qsoModal .qso-edit-state { font-size: 11px; }
+#qsoModal .qso-list-panel { padding-left: 22px; }
+#qsoModal .qso-list-toolbar { gap: 8px; margin-bottom: 12px; }
+#qsoModal .qso-list-toolbar input { height: 38px; padding: 0 12px; font-size: 12px; }
+#qsoModal .qso-list-toolbar .cw-mini { height: 38px; padding: 0 12px; font-size: 10px; }
+#qsoModal .qso-list { gap: 10px; }
+#qsoModal .qso-item { padding: 12px 14px; }
+#qsoModal .qso-call { font-size: 16px; }
+#qsoModal .qso-meta { font-size: 10px; }
+#qsoModal .qso-time { font-size: 9px; }
+#qsoModal .qso-item-notes { margin-top: 6px; font-size: 11px; line-height: 1.5; }
+#qsoModal .qso-item-actions { gap: 8px; margin-top: 8px; }
+#qsoModal .qso-item-actions .cw-mini { height: 32px; padding: 0 10px; font-size: 10px; }
+#qsoModal .qso-empty { padding: 16px 4px; font-size: 11px; }
+
+/* MACROS : barre d'outils et éditeur de macros. */
+#macroModal .qso-panel { padding: 20px 26px 26px; }
+#macroModal .qso-macro-toolbar { gap: 10px; margin-bottom: 16px; }
+#macroModal .qso-macro-toolbar label { font-size: 10px; }
+#macroModal .qso-macro-toolbar select { height: 38px; padding: 0 12px; font-size: 12px; }
+#macroModal .qso-macro-toolbar .cw-mini { height: 38px; padding: 0 12px; font-size: 10px; }
+#macroModal .qso-macro-toolbar .btn { height: 38px; padding: 0 16px; font-size: 11px; }
+#macroModal .qso-macro-status { font-size: 11px; }
+#macroModal .macro-editor { gap: 10px; max-height: none; overflow: visible; padding-right: 0; }
+#macroModal .macro-edit-row { grid-template-columns: 170px minmax(0, 1fr) auto; gap: 10px; }
+#macroModal .macro-edit-row input,
+#macroModal .macro-edit-row textarea { font-size: 14px; }
+#macroModal .macro-edit-row input { height: 42px; padding: 0 12px; }
+#macroModal .macro-edit-row textarea { min-height: 76px; padding: 10px 12px; }
+#macroModal .macro-edit-row .cw-mini { height: 42px; padding: 0 12px; font-size: 10px; }
+#macroModal .macro-help { margin-top: 16px; font-size: 11px; line-height: 1.65; }
+#macroModal .macro-help code { font-size: 11px; }
+
+/* AIDE : guide du mode, plus grand et plus lisible. */
+#modeHelpOverlay .cw-head h2 { font-size: 30px; }
+#modeHelpOverlay .cw-kicker { font-size: 10px; }
+#modeHelpOverlay .cw-close { width: 40px; height: 40px; font-size: 18px; }
+#modeHelpOverlay .rade-help-body {
+  gap: 20px;
+  padding: 8px 16px 16px;
+  font-size: 16px;
+  line-height: 1.75;
+}
+#modeHelpOverlay .rade-help-body h3 { margin-bottom: 9px; font-size: 20px; }
+#modeHelpOverlay .rade-help-body p { margin-bottom: 9px; }
+#modeHelpOverlay .rade-help-body dl { grid-template-columns: 190px 1fr; gap: 8px 16px; }
+#modeHelpOverlay .rade-help-body dt,
+#modeHelpOverlay .rade-help-body dd { font-size: 15px; }
+#modeHelpOverlay .rade-help-body ol,
+#modeHelpOverlay .rade-help-body ul { padding-left: 22px; }
+#modeHelpOverlay .rade-help-body li { margin-bottom: 6px; }
+#modeHelpOverlay .cw-foot { font-size: 10px; }
+
+@media (orientation: portrait), (max-aspect-ratio: 1/1) {
+  #modeHelpOverlay .mode-help-window,
+  #qsoModal .qso-card {
+    width: min(760px, 96vw);
+    height: min(72dvh, 680px);
+  }
+  #macroModal .macro-card {
+    width: min(740px, 96vw);
+    height: min(68dvh, 640px);
+  }
+}
+
+/* En paysage, le contenu remplit toute la hauteur utile des fenêtres LOG et
+   MACROS : le formulaire et la zone de notes s'étirent, comme les zones
+   d'édition de macros. */
+@media (min-width: 900px) and (orientation: landscape) {
+  #qsoModal .qso-panel { display: flex; flex-direction: column; }
+  #qsoModal .qso-layout { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+  #qsoModal .qso-form { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  #qsoModal .qso-grid { flex: 1 1 auto; grid-template-rows: auto auto auto auto auto minmax(112px, 1fr); }
+  #qsoModal .qso-notes { display: flex; flex-direction: column; min-height: 0; }
+  #qsoModal .qso-notes textarea { flex: 1 1 auto; min-height: 112px; }
+  #qsoModal .qso-list-panel { min-height: 0; overflow: auto; }
+
+  #macroModal .qso-panel { display: flex; flex-direction: column; }
+  #macroModal .macro-editor {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  #macroModal .macro-edit-row { flex: 1 1 0; min-height: 76px; align-items: stretch; }
+  #macroModal .macro-edit-row textarea { height: 100%; }
+}
+
+/* Sur les écrans étroits, le guide passe ses couples libellé/valeur sur une
+   seule colonne pour ne pas comprimer le texte. */
+@media (max-width: 700px) {
+  #modeHelpOverlay .rade-help-body dl { grid-template-columns: 1fr; gap: 4px; }
+  #modeHelpOverlay .rade-help-body dt { margin-top: 8px; }
+}
