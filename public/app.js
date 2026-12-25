@@ -7889,14 +7889,6 @@
     }
     el.classList.add('guest-disabled');
     el.setAttribute('aria-disabled', 'true');
-    const rotary = el.matches?.('input[type="range"]')
-      ? document.querySelector(`.rotary-knob[data-pot="${el.id}"]`)
-      : null;
-    if (rotary) {
-      rotary.classList.add('guest-disabled');
-      rotary.setAttribute('aria-disabled', 'true');
-      rotary.tabIndex = -1;
-    }
   }
 
   function disableGuestSelector(selector) {
@@ -7910,14 +7902,6 @@
     }
     el.classList.remove('guest-disabled');
     el.removeAttribute('aria-disabled');
-    const rotary = el.matches?.('input[type="range"]')
-      ? document.querySelector(`.rotary-knob[data-pot="${el.id}"]`)
-      : null;
-    if (rotary) {
-      rotary.classList.remove('guest-disabled');
-      rotary.removeAttribute('aria-disabled');
-      rotary.tabIndex = 0;
-    }
   }
 
   function applyGuestControls() {
@@ -7936,7 +7920,6 @@
       afPot.style.setProperty('--p', '0%');
     }
     setText('afValue', '0 %');
-    syncRotaryKnob('potAf');
 
     // Émission, alimentation, RIT/XIT, split, syntonisation et fonctions.
     disableGuestSelector('#pttBtn, #audioTxPtt, .tx-ptt, #powerBtn, #mobilePowerBtn');
@@ -9388,216 +9371,7 @@
   }
 
   // --------------------------------------------------------------- molettes
-  // ------------------------------------------ potentiomètres rotatifs compacts
-  function rotaryPolar(cx, cy, radius, deg) {
-    const a = (deg - 90) * Math.PI / 180;
-    return [cx + Math.cos(a) * radius, cy + Math.sin(a) * radius];
-  }
-
-  function buildRotarySvg() {
-    const dots = [];
-    const ticks = [];
-    const knurl = [];
-    const dotCount = 21;
-    for (let i = 0; i < dotCount; i++) {
-      const [x, y] = rotaryPolar(60, 60, 48.5, -135 + 270 * i / (dotCount - 1));
-      dots.push(`<circle class="rotary-led" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2.15"/>`);
-    }
-    for (let i = 0; i <= 20; i++) {
-      const a = -135 + 270 * i / 20;
-      const major = i % 5 === 0;
-      const [x1, y1] = rotaryPolar(60, 60, major ? 52 : 53.5, a);
-      const [x2, y2] = rotaryPolar(60, 60, 56.5, a);
-      ticks.push(`<line class="rotary-tick${major ? ' major' : ''}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"/>`);
-    }
-    for (let i = 0; i < 36; i++) {
-      const a = i * 360 / 36;
-      const [x1, y1] = rotaryPolar(60, 60, 38, a);
-      const [x2, y2] = rotaryPolar(60, 60, 34, a);
-      knurl.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"/>`);
-    }
-    return `<svg viewBox="0 0 120 120" aria-hidden="true">
-      <g class="rotary-leds">${dots.join('')}</g>
-      <g class="rotary-ticks">${ticks.join('')}</g>
-      <circle cx="60" cy="60" r="38" fill="url(#potKnobSide)"/>
-      <circle cx="60" cy="60" r="37" fill="url(#potKnobRim)"/>
-      <g class="rotary-knurl">${knurl.join('')}</g>
-      <circle cx="60" cy="60" r="33" fill="url(#potKnobSide)"/>
-      <circle cx="60" cy="60" r="28.5" fill="url(#potKnobCap)"/>
-      <ellipse cx="54" cy="46.5" rx="14" ry="6" fill="#fff" opacity=".06" transform="rotate(-24 54 46.5)"/>
-      <g class="rotary-pointer" transform="rotate(-135 60 60)">
-        <rect x="58.2" y="27" width="3.6" height="13.5" rx="1.8"/>
-      </g>
-      <circle cx="60" cy="60" r="5.8" fill="url(#potKnobHub)"/>
-      <circle cx="60" cy="60" r="1.8" fill="#061014"/>
-    </svg>`;
-  }
-
-  function initRotaryControls() {
-    const markup = buildRotarySvg();
-    for (const knob of $$('.rotary-knob')) {
-      if (knob.dataset.ready === '1') continue;
-      knob.innerHTML = markup;
-      knob.dataset.ready = '1';
-      syncRotaryKnob(knob.dataset.pot);
-    }
-  }
-
-  function syncRotaryKnob(inputId) {
-    const input = document.getElementById(inputId);
-    const knob = document.querySelector(`.rotary-knob[data-pot="${inputId}"]`);
-    if (!input || !knob) return;
-    const pct = Math.round(clamp(Number(input.value) || 0, 0, 100));
-    input.style.setProperty('--p', pct + '%');
-    const pointer = knob.querySelector('.rotary-pointer');
-    if (pointer) pointer.setAttribute('transform', `rotate(${(-135 + 270 * pct / 100).toFixed(1)} 60 60)`);
-    const lit = pct <= 0 ? 0 : Math.max(1, Math.round(pct / 100 * 21));
-    knob.querySelectorAll('.rotary-led').forEach((led, i) => {
-      led.classList.toggle('on', i < lit);
-    });
-    const off = !!input.disabled;
-    knob.classList.toggle('guest-disabled', off);
-    if (off) {
-      knob.setAttribute('aria-disabled', 'true');
-      knob.tabIndex = -1;
-    } else {
-      knob.removeAttribute('aria-disabled');
-      if (knob.getAttribute('tabindex') !== null) knob.tabIndex = 0;
-    }
-    knob.setAttribute('aria-valuenow', String(pct));
-    knob.setAttribute('aria-valuetext', `${pct} %`);
-  }
-
-  function setRotaryFromPointer(knob, input, ev) {
-    if (input.disabled) return;
-    const r = knob.getBoundingClientRect();
-    const dx = ev.clientX - (r.left + r.width / 2);
-    const dy = ev.clientY - (r.top + r.height / 2);
-    let angle = Math.atan2(dx, -dy) * 180 / Math.PI;
-    if (angle > 135) angle -= 360;
-    else if (angle < -135) angle += 360;
-    angle = clamp(angle, -135, 135);
-    const pct = Math.round(((angle + 135) / 270) * 100);
-    applyRotaryValue(input, pct, false);
-  }
-
-  function applyRotaryValue(input, pct, final) {
-    if (!input || input.disabled) return;
-    const value = Math.round(clamp(pct, 0, 100));
-    const changed = Number(input.value) !== value;
-    if (changed) input.value = String(value);
-    syncRotaryKnob(input.id);
-    if (changed) input.dispatchEvent(new Event('input', { bubbles: true }));
-    if (final) input.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
-  function bindRotaryControls() {
-    for (const knob of $$('.rotary-knob[data-pot]')) {
-      if (knob.dataset.bound === '1') continue;
-      const input = document.getElementById(knob.dataset.pot);
-      if (!input) continue;
-      knob.dataset.bound = '1';
-      let activePointer = null;
-      knob.addEventListener('pointerdown', (ev) => {
-        if (input.disabled || (ev.button && ev.button !== 0)) return;
-        ev.preventDefault();
-        knob.focus({ preventScroll: true });
-        activePointer = ev.pointerId;
-        try { knob.setPointerCapture(ev.pointerId); } catch (_) {}
-        setRotaryFromPointer(knob, input, ev);
-      });
-      knob.addEventListener('pointermove', (ev) => {
-        if (activePointer !== ev.pointerId) return;
-        ev.preventDefault();
-        setRotaryFromPointer(knob, input, ev);
-      });
-      const endPointer = (ev) => {
-        if (activePointer !== ev.pointerId) return;
-        activePointer = null;
-        try { knob.releasePointerCapture(ev.pointerId); } catch (_) {}
-        applyRotaryValue(input, Number(input.value), true);
-      };
-      knob.addEventListener('pointerup', endPointer);
-      knob.addEventListener('pointercancel', endPointer);
-      knob.addEventListener('wheel', (ev) => {
-        if (input.disabled || !ev.deltaY) return;
-        ev.preventDefault();
-        applyRotaryValue(input, Number(input.value) + (ev.deltaY < 0 ? 1 : -1), true);
-      }, { passive: false });
-      knob.addEventListener('keydown', (ev) => {
-        if (input.disabled) return;
-        let next = null;
-        if (ev.key === 'ArrowUp' || ev.key === 'ArrowRight') next = Number(input.value) + 1;
-        else if (ev.key === 'ArrowDown' || ev.key === 'ArrowLeft') next = Number(input.value) - 1;
-        else if (ev.key === 'PageUp') next = Number(input.value) + 10;
-        else if (ev.key === 'PageDown') next = Number(input.value) - 10;
-        else if (ev.key === 'Home') next = 0;
-        else if (ev.key === 'End') next = 100;
-        if (next === null) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        applyRotaryValue(input, next, true);
-      });
-    }
-  }
-
-  // ------------------------------------------- VU-mètres analogiques compacts
-  function buildCompactVuSvg(id) {
-    const pivot = [120, 91];
-    const radius = 72;
-    const start = -55;
-    const end = 55;
-    const [sx, sy] = rotaryPolar(pivot[0], pivot[1], radius, start);
-    const [ex, ey] = rotaryPolar(pivot[0], pivot[1], radius, end);
-    const arc = `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${radius} ${radius} 0 0 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
-    const ticks = [];
-    for (let i = 0; i <= 20; i++) {
-      const a = start + (end - start) * i / 20;
-      const major = i % 5 === 0;
-      const [x1, y1] = rotaryPolar(pivot[0], pivot[1], major ? 63 : 67, a);
-      const [x2, y2] = rotaryPolar(pivot[0], pivot[1], 72, a);
-      ticks.push(`<line x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}" stroke="#d9c796" stroke-width="${major ? 1.1 : .7}" opacity="${major ? .82 : .5}"/>`);
-    }
-    const labels = [0, 25, 50, 75, 100].map((value) => {
-      const angle = start + (end - start) * value / 100;
-      const [x, y] = rotaryPolar(pivot[0], pivot[1], 54, angle);
-      return `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" text-anchor="middle" dominant-baseline="middle" fill="#e1cf9e" opacity=".85" font-family="Barlow" font-size="11">${value}</text>`;
-    }).join('');
-    return `<rect x="1" y="1" width="238" height="94" rx="7" fill="#071012" stroke="#3a4c4e"/>
-      <rect x="4" y="4" width="232" height="88" rx="5" fill="url(#potVuFace)" stroke="#6d5e3b" stroke-opacity=".45"/>
-      <rect x="4" y="4" width="232" height="46" rx="5" fill="url(#potVuGlow)"/>
-      <path d="${arc}" fill="none" stroke="#c8b785" stroke-width="1.2" opacity=".75"/>
-      ${ticks.join('')}
-      ${labels}
-      <text x="120" y="80" text-anchor="middle" fill="#aa986e" opacity=".7" font-family="Barlow" font-size="10" letter-spacing="2">VU</text>
-      <g id="${id}" transform="rotate(-55 120 91)">
-        <line x1="120" y1="91" x2="120" y2="29" stroke="#ff7b59" stroke-width="1.15" stroke-linecap="round"/>
-        <circle cx="120" cy="29" r="2" fill="#ffd08a"/>
-      </g>
-      <circle cx="120" cy="91" r="5.2" fill="#1d2423" stroke="#806e46" stroke-width="1"/>
-      <circle cx="120" cy="91" r="1.8" fill="#d8b66a"/>`;
-  }
-
-  function initCompactVus() {
-    for (const [svgId, needleId] of [['vuRxMeter', 'vuRxNeedle'], ['vuTxMeter', 'vuTxNeedle']]) {
-      const svg = document.getElementById(svgId);
-      if (!svg || svg.dataset.ready === '1') continue;
-      svg.innerHTML = buildCompactVuSvg(needleId);
-      svg.dataset.ready = '1';
-    }
-  }
-
-  function setCompactVuNeedle(needleId, pct) {
-    const needle = document.getElementById(needleId);
-    if (!needle) return;
-    const angle = -55 + clamp(Number(pct) || 0, 0, 100) / 100 * 110;
-    needle.setAttribute('transform', `rotate(${angle.toFixed(1)} 120 91)`);
-  }
-
   function bindKnobs() {
-    initRotaryControls();
-    bindRotaryControls();
-    initCompactVus();
     bindPot('potAf', 'AF', 'afValue');
     bindPot('potSql', 'SQL', 'sqlValue');
     bindPot('potRf', 'RF', 'rfValue');
@@ -9612,7 +9386,6 @@
       state.audio.volume = clamp(Number(el.value) / 100, 0, 1);
       el.style.setProperty('--p', Math.round(state.audio.volume * 100) + '%');
       setText('pcValue', Math.round(state.audio.volume * 100) + ' %');
-      syncRotaryKnob('potPc');
       applyAudioGains();
       saveAudioPrefs();
       const s = $('#audioOutputVolume');
@@ -9634,7 +9407,6 @@
       if (document.activeElement !== el) el.value = pct;
     }
     setText('pcValue', pct + ' %');
-    syncRotaryKnob('potPc');
   }
 
   function bindPot(inputId, name, valueId) {
@@ -9649,7 +9421,6 @@
       setLocalLevel(name, value);
       el.style.setProperty('--p', Math.round(value * 100) + '%');
       setText(valueId, Math.round(value * 100) + ' %');
-      syncRotaryKnob(inputId);
       scheduleLevel(name, value, final ? 0 : 55);
     };
     el.addEventListener('input', () => apply(false));
@@ -9680,7 +9451,6 @@
         if (document.activeElement !== input) input.value = pct;
       }
       setText(valueId, pct + ' %');
-      syncRotaryKnob(inputId);
     }
     renderPcVolume();
   }
@@ -9710,15 +9480,6 @@
       const el = document.getElementById(id);
       if (el) el.style.width = value + '%';
       cache[id] = value;
-    }
-    const vuCache = state.potVuCache || (state.potVuCache = {});
-    if (vuCache.rx !== values.barAf) {
-      setCompactVuNeedle('vuRxNeedle', values.barAf);
-      vuCache.rx = values.barAf;
-    }
-    if (vuCache.tx !== values.barMic) {
-      setCompactVuNeedle('vuTxNeedle', values.barMic);
-      vuCache.tx = values.barMic;
     }
   }
 
