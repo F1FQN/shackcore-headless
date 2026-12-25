@@ -9,6 +9,33 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<svg class="pot-svg-defs" aria-hidden="true">
+  <defs>
+    <radialGradient id="potKnobRim" cx="30%" cy="22%" r="78%">
+      <stop offset="0" stop-color="#f2ffff"/><stop offset=".18" stop-color="#c0d2d5"/>
+      <stop offset=".42" stop-color="#789095"/><stop offset=".68" stop-color="#31464d"/>
+      <stop offset=".86" stop-color="#14242a"/><stop offset="1" stop-color="#091216"/>
+    </radialGradient>
+    <radialGradient id="potKnobSide" cx="50%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#2a3f45"/><stop offset=".52" stop-color="#15262c"/><stop offset="1" stop-color="#050d10"/>
+    </radialGradient>
+    <radialGradient id="potKnobCap" cx="38%" cy="25%" r="80%">
+      <stop offset="0" stop-color="#6a7d81"/><stop offset=".25" stop-color="#3a4e55"/>
+      <stop offset=".62" stop-color="#182b31"/><stop offset="1" stop-color="#071014"/>
+    </radialGradient>
+    <radialGradient id="potKnobHub" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#d5e5e8"/><stop offset=".35" stop-color="#7c959a"/>
+      <stop offset=".75" stop-color="#31464c"/><stop offset="1" stop-color="#0a1519"/>
+    </radialGradient>
+    <radialGradient id="potVuFace" cx="50%" cy="42%" r="78%">
+      <stop offset="0" stop-color="#3a351f"/><stop offset=".58" stop-color="#161c17"/>
+      <stop offset="1" stop-color="#060c0c"/>
+    </radialGradient>
+    <linearGradient id="potVuGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc55b" stop-opacity=".16"/><stop offset="1" stop-color="#ffc55b" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+</svg>
 <div class="auth-gate" id="authGate" hidden>
   <div class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-brand"><span>SHACKCORE</span><em>HEADLESS</em></div>
@@ -172,61 +199,56 @@
             </div>
 
             <div class="left-controls">
-            <div class="pot-matrix">
+            <div class="pot-matrix pot-matrix-b">
               <div class="pot-matrix-title">RÉGLAGES</div>
-            <div class="pot-grid" aria-label="Réglages linéaires">
-              <div class="pot-row" style="--pot-accent:#57e6ff">
-                <div class="pot-head"><span>VOLUME TRANSCEIVER</span><b id="afValue">42 %</b></div>
-                <div class="pot-body">
-                  <div class="pot-slider"><input type="range" id="potAf" min="0" max="100" step="1" value="42" aria-label="Volume audio"></div>
-                  <div class="pot-bar" title="Niveau audio reçu"><i id="barAf"></i></div>
+              <div class="rotary-grid" aria-label="Réglages rotatifs">
+                <div class="rotary-cell" style="--pot-accent:#57e6ff">
+                  <div class="rotary-name" title="Volume du transceiver (audio reçu)">VOL. RX</div>
+                  <div class="rotary-knob" id="knobAf" data-pot="potAf" role="slider" tabindex="0" aria-label="Volume du transceiver" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42"></div>
+                  <div class="rotary-value"><b id="afValue">42 %</b></div>
+                  <input type="range" id="potAf" min="0" max="100" step="1" value="42" aria-label="Volume audio" hidden>
                 </div>
-                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-              </div>
-
-              <div class="pot-row" style="--pot-accent:#b48cff">
-                <div class="pot-head"><span>VOLUME PC (HP, Casque audio)</span><b id="pcValue">70 %</b></div>
-                <div class="pot-body">
-                  <div class="pot-slider"><input type="range" id="potPc" min="0" max="100" step="1" value="70" aria-label="Volume de sortie audio du PC"></div>
-                  <div class="pot-bar" title="Niveau audio envoyé au PC"><i id="barPc"></i></div>
+                <div class="rotary-cell" style="--pot-accent:#b48cff">
+                  <div class="rotary-name" title="Volume de sortie audio du PC (HP, casque)">VOL. PC</div>
+                  <div class="rotary-knob" id="knobPc" data-pot="potPc" role="slider" tabindex="0" aria-label="Volume de sortie audio du PC" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70"></div>
+                  <div class="rotary-value"><b id="pcValue">70 %</b></div>
+                  <input type="range" id="potPc" min="0" max="100" step="1" value="70" aria-label="Volume de sortie audio du PC" hidden>
                 </div>
-                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-              </div>
-
-              <div class="pot-row no-bar" style="--pot-accent:#57e6ff">
-                <div class="pot-head" title="IC-7300 : le squelch agit en FM, ou dans tous les modes si RF/SQL Control = SQL."><span>SQUELCH</span><b id="sqlValue">8 %</b></div>
-                <div class="pot-body">
-                  <div class="pot-slider"><input type="range" id="potSql" min="0" max="100" step="1" value="8" aria-label="Squelch" title="IC-7300 : SQL actif en FM, ou en toutes modes si RF/SQL Control = SQL"></div>
+                <div class="rotary-cell" style="--pot-accent:#57e6ff">
+                  <div class="rotary-name" title="Squelch (IC-7300 : agit en FM, ou dans tous les modes si RF/SQL Control = SQL)">SQL</div>
+                  <div class="rotary-knob" id="knobSql" data-pot="potSql" role="slider" tabindex="0" aria-label="Squelch" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"></div>
+                  <div class="rotary-value"><b id="sqlValue">8 %</b></div>
+                  <input type="range" id="potSql" min="0" max="100" step="1" value="8" aria-label="Squelch" hidden>
                 </div>
-                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-              </div>
-
-              <div class="pot-row" style="--pot-accent:#55e0a4">
-                <div class="pot-head"><span>NIVEAU RF</span><b id="rfValue">78 %</b></div>
-                <div class="pot-body">
-                  <div class="pot-slider"><input type="range" id="potRf" min="0" max="100" step="1" value="78" aria-label="Gain RF"></div>
-                  <div class="pot-bar" title="Niveau RF reçu"><i id="barRf"></i></div>
+                <div class="rotary-cell" style="--pot-accent:#55e0a4">
+                  <div class="rotary-name" title="Niveau RF (gain de réception)">RF</div>
+                  <div class="rotary-knob" id="knobRf" data-pot="potRf" role="slider" tabindex="0" aria-label="Niveau RF" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78"></div>
+                  <div class="rotary-value"><b id="rfValue">78 %</b></div>
+                  <input type="range" id="potRf" min="0" max="100" step="1" value="78" aria-label="Gain RF" hidden>
                 </div>
-                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-              </div>
-
-              <div class="pot-row" style="--pot-accent:#ffb03a">
-                <div class="pot-head"><span>GAIN MIC</span><b id="micValue">35 %</b></div>
-                <div class="pot-body">
-                  <div class="pot-slider"><input type="range" id="potMic" min="0" max="100" step="1" value="35" aria-label="Gain microphone"></div>
-                  <div class="pot-bar" title="Niveau microphone émis"><i id="barMic"></i></div>
+                <div class="rotary-cell" style="--pot-accent:#ffb03a">
+                  <div class="rotary-name" title="Gain microphone">MIC</div>
+                  <div class="rotary-knob" id="knobMic" data-pot="potMic" role="slider" tabindex="0" aria-label="Gain microphone" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35"></div>
+                  <div class="rotary-value"><b id="micValue">35 %</b></div>
+                  <input type="range" id="potMic" min="0" max="100" step="1" value="35" aria-label="Gain microphone" hidden>
                 </div>
-                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-              </div>
-
-              <div class="pot-row no-bar" style="--pot-accent:#ff8a5c">
-                <div class="pot-head"><span>PUISSANCE TX</span><b id="powerValue">50 %</b></div>
-                <div class="pot-body">
-                  <div class="pot-slider"><input type="range" id="potPower" min="0" max="100" step="1" value="50" aria-label="Puissance TX"></div>
+                <div class="rotary-cell" style="--pot-accent:#ff8a5c">
+                  <div class="rotary-name" title="Puissance d’émission TX">PWR</div>
+                  <div class="rotary-knob" id="knobPower" data-pot="potPower" role="slider" tabindex="0" aria-label="Puissance TX" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
+                  <div class="rotary-value"><b id="powerValue">50 %</b></div>
+                  <input type="range" id="potPower" min="0" max="100" step="1" value="50" aria-label="Puissance TX" hidden>
                 </div>
-                <div class="pot-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
               </div>
-            </div>
+              <div class="vu-mini-grid" aria-label="VU-mètres de niveaux">
+                <div class="vu-mini">
+                  <div class="vu-mini-name"><span>VU RX</span><em>AUDIO</em></div>
+                  <svg class="vu-mini-svg" id="vuRxMeter" viewBox="0 0 240 96" aria-hidden="true"></svg>
+                </div>
+                <div class="vu-mini">
+                  <div class="vu-mini-name"><span>VU TX</span><em>MODULATION</em></div>
+                  <svg class="vu-mini-svg" id="vuTxMeter" viewBox="0 0 240 96" aria-hidden="true"></svg>
+                </div>
+              </div>
             </div>
             </div>
           </aside>
