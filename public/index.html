@@ -211,7 +211,7 @@
               </div>
 
               <div class="pot-row" style="--pot-accent:#ffb03a">
-                <div class="pot-head"><span>GAIN MIC</span><b id="micValue">35 %</b></div>
+                <div class="pot-head"><span>GAIN MICRO USB</span><b id="micValue">35 %</b></div>
                 <div class="pot-body">
                   <div class="pot-slider"><input type="range" id="potMic" min="0" max="100" step="1" value="35" aria-label="Gain microphone"></div>
                   <div class="pot-bar" title="Niveau microphone émis"><i id="barMic"></i></div>
@@ -1675,7 +1675,17 @@
           <div><span>OFFSET</span><b id="radeFreqOffset">—</b></div>
           <div><span>STATION REÇUE</span><b id="radeCallsign">—</b></div>
         </div>
-        <div class="cw-tx-hint" id="radeStatus">Activez RADE pour commencer.</div>
+        <div class="rade-actions">
+          <button class="btn primary" id="radeEnable">ACTIVER RADE</button>
+          <button class="btn" id="radeMonitor" disabled>ÉCOUTE ANALOGIQUE</button>
+          <button class="btn" id="radeReporter">REPORTER</button>
+          <div class="rade-cq-wrap">
+            <button class="btn" id="radeCq"><span id="radeCqLabel">CQ</span><span class="rade-cq-state" id="radeCqState">Vide</span></button>
+            <button class="rade-cq-pick" id="radeCqPick" type="button" title="Choisir un autre fichier CQ" hidden>↻</button>
+          </div>
+          <button class="btn rade-rx-only" id="radeRxOnly" type="button" aria-pressed="false" title="Réception seule : bloque toute émission">ACTIVER RX ONLY</button>
+          <button class="btn tx-ptt" id="radePtt" disabled>PTT · MAINTENIR</button>
+        </div>
         <div class="rade-message-row">
           <label for="radeMessage">MESSAGE FREEDV</label>
           <input id="radeMessage" type="text" maxlength="200" placeholder="Message affiché sur FreeDV Reporter">
@@ -1718,17 +1728,6 @@
               <span id="radeMicSpecDetail">enveloppe · niveau</span>
             </footer>
           </section>
-        </div>
-        <div class="rade-actions">
-          <button class="btn primary" id="radeEnable">ACTIVER RADE</button>
-          <button class="btn" id="radeMonitor" disabled>ÉCOUTE ANALOGIQUE</button>
-          <button class="btn" id="radeReporter">REPORTER</button>
-          <div class="rade-cq-wrap">
-            <button class="btn" id="radeCq"><span id="radeCqLabel">CQ</span><span class="rade-cq-state" id="radeCqState">Vide</span></button>
-            <button class="rade-cq-pick" id="radeCqPick" type="button" title="Choisir un autre fichier CQ" hidden>↻</button>
-          </div>
-          <button class="btn rade-rx-only" id="radeRxOnly" type="button" aria-pressed="false" title="Réception seule : bloque toute émission">ACTIVER RX ONLY</button>
-          <button class="btn tx-ptt" id="radePtt" disabled>PTT · MAINTENIR</button>
         </div>
       </section>
       <section class="rade-info-card rade-freq-card">

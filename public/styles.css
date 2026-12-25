@@ -2742,6 +2742,7 @@ body.power-off .power-tools { opacity: .45; pointer-events: none; }
 .pot-matrix-a .pot-grid {
   flex: 1 1 auto;
   justify-content: space-between;
+  padding-top: 12px;
 }
 
 /* Potentiomètres linéaires 0-100 % avec bargraphes */
@@ -3610,7 +3611,7 @@ body.cw-open { overflow: hidden; }
 .rade-grid span { font-size: 8px; letter-spacing: .12em; color: #5f98a3; }
 .rade-grid span, .rade-grid b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rade-grid b { font-family: 'DejaVu Sans Mono', monospace; font-size: 15px; line-height: 1.1; color: #63e7ff; }
-.rade-actions { display: flex; gap: 4px; flex-wrap: nowrap; margin-top: auto; }
+.rade-actions { display: flex; gap: 4px; flex-wrap: nowrap; margin-top: 0; }
 .rade-actions .btn { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 2px 4px; font-size: 7px; line-height: 1.15; white-space: normal; }
 .rade-actions .rade-cq-wrap { flex: 1 1 0; min-width: 0; }
 .rade-actions #radePtt { margin-left: 0; }
@@ -4677,10 +4678,9 @@ body.desktop-shell .reporter-toolbar { font-size: 12px; }
   .rade-status-card, .rade-info-card { flex: 0 0 auto; min-height: 0; }
   .rade-status-card > .cw-card-head { order: 0; }
   .rade-status-card > .rade-grid { order: 1; }
-  .rade-status-card > #radeStatus { order: 2; }
+  .rade-status-card > .rade-actions { order: 2; }
   .rade-status-card > .rade-message-row { order: 3; }
   .rade-status-card > .rade-spectra { order: 4; }
-  .rade-status-card > .rade-actions { order: 5; }
   .rade-actions {
     gap: 6px;
     margin-top: 2px;
@@ -6429,7 +6429,7 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   background: #081216;
   text-shadow: 0 0 6px rgba(80,210,235,.22);
 }
-.pot-matrix-a .pot-grid { gap: 5px; }
+.pot-matrix-a .pot-grid { gap: 4px; }
 .pot-matrix-a .pot-row { gap: 0; }
 .pot-matrix-a .pot-head {
   height: 9px;
@@ -6515,6 +6515,8 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 /* Le bloc QSY s'étire sur toute la hauteur de son contenu : pas d'ascenseur
    interne. La fenêtre RADE gère le défilement si nécessaire. */
 .screen.mode-embedded > .cw-overlay .rade-window .rade-freq-list { flex: 0 0 auto; min-height: 0; overflow: visible; }
+.screen.mode-embedded > .cw-overlay .rade-window .rade-message-row input,
+.screen.mode-embedded > .cw-overlay .rade-window .rade-message-row .rade-clear { height: 27px; }
 .screen.mode-embedded > .cw-overlay .rade-window .rade-actions .btn {
   flex: 1 1 0;
   min-width: 0;

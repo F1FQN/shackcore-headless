@@ -37,24 +37,27 @@ test('RADE : bloc QSY agrandi, gains dupliqués retirés et titre V1/V2', () => 
 });
 
 
-test('RADE : indicateurs compacts sur une ligne et spectres avant les actions', () => {
+test('RADE : indicateurs compacts sur une ligne et actions avant les spectres', () => {
   assert.match(css, /\.rade-grid \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); gap: 6px; padding: 2px 0; \}/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-grid b \{ font-size: 15px; \}/);
+  assert.match(css, /\.rade-status-card > \.rade-actions \{ order: 2; \}/);
+  assert.match(css, /\.rade-status-card > \.rade-message-row \{ order: 3; \}/);
   assert.match(css, /\.rade-status-card > \.rade-spectra \{ order: 4; \}/);
-  assert.match(css, /\.rade-status-card > \.rade-actions \{ order: 5; \}/);
   assert.doesNotMatch(css, /\.rade-actions \{[^}]*position: sticky;/s);
-  // Ordre du DOM : les spectres sont remontés avant les boutons.
+  // Ordre du DOM : les actions remplacent la ligne de statut avant le message.
   const card = html.slice(html.indexOf('<section class="rade-status-card">'), html.indexOf('<section class="rade-info-card'));
-  assert.ok(card.indexOf('class="rade-spectra"') >= 0);
-  assert.ok(card.indexOf('class="rade-spectra"') < card.indexOf('class="rade-actions"'));
+  assert.ok(card.indexOf('class="rade-actions"') >= 0);
+  assert.ok(card.indexOf('class="rade-actions"') < card.indexOf('class="rade-message-row"'));
+  assert.ok(card.indexOf('class="rade-message-row"') < card.indexOf('class="rade-spectra"'));
 });
 
 
 test('RADE : barre d’outils à gauche, état retiré et actions sur une ligne', () => {
   assert.ok(!/id="radeState"/.test(html));
+  assert.ok(!/id="radeStatus"/.test(html));
   assert.ok(!/ÉTAT RADE/.test(html));
   assert.match(css, /\.rade-tool-row \.cw-row-actions \{ margin-left: 0; justify-content: flex-start; \}/);
-  assert.match(css, /\.rade-actions \{ display: flex; gap: 4px; flex-wrap: nowrap; margin-top: auto; \}/);
+  assert.match(css, /\.rade-actions \{ display: flex; gap: 4px; flex-wrap: nowrap; margin-top: 0; \}/);
   assert.match(css, /\.rade-actions \.btn \{ flex: 1 1 0; min-width: 0; min-height: 30px; padding: 2px 4px; font-size: 7px; line-height: 1\.15; white-space: normal; \}/);
 });
 
@@ -67,5 +70,21 @@ test('QSY : pas de défilement interne, la liste s’étend en hauteur', () => {
 test('RÉGLAGES : la carte remplit la colonne avec le même espacement que FILTRES/MÉMOIRES', () => {
   assert.match(css, /\.col-left > \.left-controls \{\n  flex: 1 1 0;\n  margin-top: 6px;\n  align-items: stretch;\n\}/);
   assert.match(css, /\.col-left > \.left-controls \.pot-matrix-a \{\n  flex: 1 1 auto;\n  margin-top: 0;/);
-  assert.match(css, /\.pot-matrix-a \.pot-grid \{\n  flex: 1 1 auto;\n  justify-content: space-between;\n\}/);
+  assert.match(css, /\.pot-matrix-a \.pot-grid \{\n  flex: 1 1 auto;\n  justify-content: space-between;\n  padding-top: 12px;\n\}/);
+});
+
+
+test('RADE : les actions remplacent la ligne de statut et le message fait la taille de CLEAR', () => {
+  const card = html.slice(html.indexOf('<section class="rade-status-card">'), html.indexOf('<section class="rade-info-card'));
+  const actions = card.indexOf('class="rade-actions"');
+  const message = card.indexOf('class="rade-message-row"');
+  const spectra = card.indexOf('class="rade-spectra"');
+  assert.ok(actions > card.indexOf('class="rade-grid"'));
+  assert.ok(actions < message && message < spectra);
+  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-message-row input,\n\.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-message-row \.rade-clear \{ height: 27px; \}/);
+});
+
+test('RÉGLAGES : gap sous le titre et fader microphone USB', () => {
+  assert.match(css, /\.pot-matrix-a \.pot-grid \{\n  flex: 1 1 auto;\n  justify-content: space-between;\n  padding-top: 12px;\n\}/);
+  assert.match(html, /<span>GAIN MICRO USB<\/span>/);
 });
