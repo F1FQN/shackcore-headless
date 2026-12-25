@@ -17,7 +17,7 @@ const INSTALLED = {
   radeV1: { repo: 'peterbmarks/radae_nopy', current: '9332f3c0f67c', kind: 'commit', note: 'snapshot WFWEB' },
   radeV2: { repo: 'freedv/rade_c', current: '79e3374', kind: 'commit', note: 'waveform inchangée en amont' },
   sstv: { repo: 'unexcellent/sstv', current: 'v0.3.1', kind: 'release' },
-  hamlib: { repo: 'Hamlib/Hamlib', current: '1dcc91f2ea73', kind: 'commit', note: 'master 2026-12-16' },
+  hamlib: { repo: 'Hamlib/Hamlib', current: '1b3fb4a6a', kind: 'commit', note: 'binaire embarqué constaté; build 2026-11-11' },
   onnx: { repo: 'microsoft/onnxruntime', current: 'v1.31.1', kind: 'release', note: 'dernier paquet web stable' },
   piro: { repo: 'VK3TR/piro', current: 'f08c380f10e4', kind: 'commit', note: 'codec JS8 local identique' },
 };

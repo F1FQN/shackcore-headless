@@ -6331,3 +6331,26 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .rade-spectrum-foot { fon
    notamment avec les traductions anglaises. */
 .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 26px; }
 body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 26px; }
+
+/* Sous-fenêtres flottantes : JS8 Inbox, RADE CQ et FreeDV Reporter. */
+#js8InboxOverlay .js8-inbox-window {
+  width: min(760px, 94vw);
+  height: min(620px, 88dvh);
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+}
+#cqOverlay .cq-window {
+  width: min(760px, 94vw);
+  height: min(560px, 84dvh);
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+}
+#reporterOverlay .reporter-window {
+  width: min(1180px, 96vw);
+  height: min(760px, 90dvh);
+  max-width: none;
+  max-height: none;
+  zoom: 1;
+}

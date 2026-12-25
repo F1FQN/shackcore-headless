@@ -656,6 +656,7 @@ The CW, RTTY, SSTV, JS8, Mercury and RADE windows are embedded in the transceive
 - **LOG** opens the QSO log without leaving the mode;
 - **MACROS** opens the mode's macro editor (CW, RTTY, JS8 and Mercury);
 - **HELP** opens the mode guide; the RADE guide is dedicated;
+- **Subwindows**: JS8 Inbox, RADE CQ and FreeDV Reporter open in floating, movable and non-blocking windows; Escape or their cross closes them.
 - **Close** (✕) closes the mode and restores the previous context.
 
 The integrated guides are available in five languages; they document the settings, operation and buttons of each mode.

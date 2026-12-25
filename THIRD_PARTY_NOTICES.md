@@ -5,8 +5,9 @@
 This project uses **Hamlib** (`rigctl`, `rigctld`) at runtime for CAT control.
 Hamlib is distributed under the **GNU Lesser General Public License (LGPL)**.
 The Linux AppImage bundles a Hamlib 5 build (`rigctl`, `rigctld`,
-`libhamlib.so.5`); for version 1.0.38 this is master commit `1dcc91f`
-(2026-12-16). A system installation is not required with the AppImage.
+`libhamlib.so.5`); the build currently bundled corresponds to commit
+`1b3fb4a6a` (2026-11-11). A system installation is not required with the
+AppImage.
 
 - Source: <https://github.com/Hamlib/Hamlib>
 - Upstream: <https://hamlib.github.io/>

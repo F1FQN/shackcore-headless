@@ -1,10 +1,8 @@
 # Veille des sources amont
 
-État au **16 décembre 2026**, après préparation de la version **1.0.33**.
-La version **1.0.33** est la référence stable actuelle sur la branche
-`stable/1.0.33`, le tag `v1.0.33` et le tag de sauvegarde `stable-1.0.33`.
-La version **1.0.32** reste conservée comme référence stable précédente
-sur `stable/1.0.32`, `v1.0.32` et `stable-1.0.32`.
+État au **25 décembre 2026**, pour la préparation de la version **1.0.39**.
+La version **1.0.38** est la version stable publiée (tag `v1.0.38`, branche
+`main`). La version **1.0.37** reste disponible comme version de repli.
 
 ## Procédure
 
@@ -12,95 +10,84 @@ sur `stable/1.0.32`, `v1.0.32` et `stable-1.0.32`.
 npm run upstream
 ```
 
-Le script interroge GitHub et affiche le dernier commit ou la dernière
-release de chaque composant suivi. Aucune mise à jour n’est appliquée
-automatiquement.
+Le script interroge GitHub et affiche le dernier commit ou la dernière release
+de chaque composant suivi. Aucune mise à jour n’est appliquée automatiquement.
 
-## Composants appliqués dans 1.0.33
+## État des composants au 25 décembre 2026
 
-| Composant | Source locale | Amont vérifié | Décision 1.0.33 |
+| Composant | Intégré | Amont vérifié | Décision pour 1.0.39 |
 |---|---|---|---|
-| Hamlib | master `1dcc91f` (2026-12-16) | release `4.7.2`, master `1dcc91f` | master intégré et testé |
-| Mercury | `v1.9.28`, commit `c336566a` | `v1.9.28` | mis à jour |
-| DeepRTTY | modèle `9cc243b` | `9cc243b` (2026-12-11) | nouveau modèle + worker adapté |
-| DeepCW | modèle `a0ec852` | `a0ec852` (2026-12-13) | nouveau modèle + worker adapté |
-| ONNX Runtime Web | `1.31.1` | npm web stable `1.31.1` ; release GitHub `1.32.0` | mis à jour vers 1.31.1 |
-| PiRO | `f08c380` | `f08c380` (2026-12-11) | à jour, ajouté à la veille |
-| WFWEB | `6c19b37` (v0.9.6) | `c16fa883` (v0.9.7) | non intégré globalement : aucun changement des codecs utilisés |
-| RADE V1 | `9332f3c` (snapshot WFWEB) | `9332f3c` | inchangé |
-| RADE V2 | `79e3374` | `28d4483` (2026-12-14) | différé : packaging/API, pas de changement de waveform |
+| Mercury | `v1.9.28`, commit `c336566a` | `v1.9.29` | différé : changements importants du codec LDPC et de l’ARQ, tests croisés nécessaires |
 | JS8Call | `v2.3.1` | `v2.3.1` | inchangé |
+| WFWEB | `6c19b37` (v0.9.6) | `c16fa883` (v0.9.7) | non intégré : changements Yaesu/rigctld, aucun changement des codecs utilisés |
+| DeepCW | modèle `a0ec852` | `a0ec852` | inchangé |
+| DeepRTTY | modèle `9cc243b` | `9cc243b` | inchangé |
+| RADE V1 | `9332f3c` | `9332f3c` | inchangé |
+| RADE V2 | `79e3374` | `9d7a950d` | différé : waveform inchangée en amont |
 | SSTV | crate `v0.3.1` | `v0.3.1` | inchangé |
+| Hamlib | `1b3fb4a6a` (binaire embarqué constaté) | master `ba5c3640` | non intégré dans ce lot : écart documentaire corrigé, mise à jour à planifier et à tester sur IC-7300 réel |
+| ONNX Runtime Web | `1.31.1` | `1.32.0` | différé : pas de paquet web stable correspondant à la date de la veille |
+| PiRO | `f08c380` | `71ac22df` | codec JS8 local identique, pas d’action |
 | NBeeTV | non intégré | `v0.8.3` | hors périmètre, licence des modèles non clarifiée |
+
+**Aucune mise à jour de composant amont n’est appliquée dans la préparation
+1.0.39.** Le lot porte sur les sous-fenêtres flottantes, l’AIDE, les manuels,
+la page Modes du site et la validation matérielle.
 
 ## Notes par composant
 
-### Hamlib
-
-- Le build 1.0.33 utilise le master `1dcc91f` du 16 décembre 2026.
-- La version 1.0.32 utilisait un build du 11 novembre, commit `1b3fb4a6a`.
-- Les correctifs ICOM USB/CI-V, scope et rigctld justifient la mise à jour.
-- Ne pas utiliser la release 4.7.2 comme référence : elle est plus ancienne.
-
 ### Mercury
 
-- Passage de `1.9.27` à `1.9.28`.
-- Le binaire est reconstruit dans `vendor/mercury/mercury`.
-- Les notes v1.9.28 ne signalent pas de rupture comparable à celle de 1.9.27
-  avec 1.9.26, mais une campagne de tests croisés reste nécessaire.
-- Ne pas utiliser la branche `mercuryv2` à la place de la release.
-
-### DeepRTTY
-
-- Nouveau modèle 14 Mo, fenêtre 6 s, FFT 256, 25 bins.
-- Le worker `public/rtty-wf-worker.js` lit maintenant `window_seconds` depuis
-  les métadonnées et utilise le nouveau modèle.
-- L’ancien modèle 5,7 Mo est remplacé.
-- Le cache navigateur a été versionné (`wfweb-rtty-model-v2`).
-
-### DeepCW
-
-- Nouveau modèle 15 Mo avec normalisation `noise_q90_log1p` et
-  `output_time_stride: 2`.
-- Le worker `public/cw-deep-worker.js` applique la nouvelle normalisation et
-  projette les labels sur la bonne base temporelle.
-- Licence du modèle amont : MIT.
-- Le worker reste un code dérivé de WFWEB (GPL-3.0).
-- Le cache navigateur a été versionné (`wfweb-cw-model-v2`).
-
-### ONNX Runtime Web
-
-- Passage de `1.24.3` à `1.31.1`, qui est la dernière version stable
-  publiée sur npm pour `onnxruntime-web`.
-- La release GitHub `1.32.0` n’a pas encore de paquet web stable
-  correspondant sur npm.
-- Testé dans le navigateur avec les deux modèles CW et RTTY.
+- L’amont est passé à `v1.9.29` le 23 décembre 2026.
+- Les notes de version annoncent de nombreux changements : décodeur LDPC
+  unifié, CAROUSEL, station ID, ARQ, compression PPMd7, interfaces audio et
+  sortie CLI.
+- Ces changements touchent le cœur du modem utilisé par ShackCore. La mise à
+  jour est différée jusqu’à une campagne de tests croisés avec un correspondant
+  en 1.9.28 et un correspondant en 1.9.29.
 
 ### WFWEB
 
-WFWEB v0.9.7 contient surtout des changements d’interface (concours,
-keyer CW, panneaux JS8/RTTY, corrections rigctld/Yaesu). Il ne modifie pas
-les codecs utilisés par ShackCore : JS8, SSTV, RADE, ni les poids DeepCW et
-DeepRTTY. Le remplacement global n’est donc pas appliqué.
+WFWEB `v0.9.7` contient des changements Yaesu (FT-710/FTX-1) et rigctld. Il ne
+modifie pas les codecs utilisés par ShackCore : JS8, SSTV, RADE, ni les poids
+DeepCW et DeepRTTY. Le remplacement global n’est donc pas appliqué.
+
+### Hamlib
+
+Le master amont est plus récent que le master intégré dans 1.0.38. Aucun
+correctif n’est identifié comme bloquant pour les fonctions IC-7300 actuelles.
+La mise à jour reste à évaluer avec les essais réels : CAT, scope, PTT,
+reconnexion USB et redémarrage de `rigctld`.
+
+### ONNX Runtime Web
+
+La dernière version stable publiée sur npm reste `1.31.1`. La release GitHub
+`1.32.0` n’a pas encore de paquet web stable pour le navigateur. Aucun
+changement n’est appliqué.
 
 ### RADE V2
 
-Le diff `79e3374 → 28d4483` est principalement du packaging, des en-têtes
-publics et l’API vocale `rade_speech`. Aucun changement de waveform ou de
-poids V2 n’est identifié. La mise à jour est différée ; elle deviendra
-pertinente si l’intégration NBeeTV avec voix RADE V2 est engagée.
+Le diff `79e3374 → 9d7a950d` ne change pas la waveform. La mise à jour reste
+différée tant que l’intégration vocale RADE V2 n’est pas engagée.
+
+### Modèles DeepCW et DeepRTTY
+
+Les modèles et les workers ne changent pas dans ce lot. Les deux modèles
+restent à valider sur des enregistrements réels, en particulier en QSB et avec
+un signal décentré.
 
 ## Points de vigilance
 
-1. Les deux nouveaux modèles DeepCW/DeepRTTY doivent être validés sur
-   enregistrements réels, pas seulement sur chargement du graphe ONNX.
-2. Hamlib master doit être retesté sur IC-7300 réel : fréquence, PTT, scope,
-   reconnexion USB, arrêt/redémarrage de rigctld.
-3. Mercury 1.9.28 doit être testé en ARQ et en broadcast avec un correspondant
-   1.9.27 et un correspondant 1.9.28.
-4. ONNX Runtime 1.31.1 doit être mesuré sur les navigateurs cibles et sur
-   mobile.
-5. Les références stables 1.0.32 et 1.0.33 ne doivent plus être modifiées.
+1. La validation matérielle IC-7300 redevient accessible via le Raspberry Pi
+   (`/dev/ttyUSB0` et `rigctld` actifs) : CAT, PTT, audio RX/TX, timing JS8,
+   RADE V1/V2, Mercury, CW/RTTY/SSTV et modèles DeepCW/DeepRTTY.
+2. Les essais d’émission réelle doivent être encadrés par un opérateur présent
+   et respecter les plans de bandes et la puissance autorisée.
+3. Mercury 1.9.29 devra être testé en ARQ et en broadcast avec les deux
+   versions avant toute intégration.
+4. Hamlib devra être retesté sur IC-7300 réel avant de remplacer le master
+   intégré.
+5. Les références stables 1.0.37 et 1.0.38 ne doivent plus être modifiées.
 
 ## Sources
 

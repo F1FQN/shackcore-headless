@@ -2046,7 +2046,10 @@
 
   function openJs8Inbox() {
     const overlay = $('#js8InboxOverlay');
-    if (overlay) overlay.hidden = false;
+    if (overlay) {
+      overlay.hidden = false;
+      raiseFloatingWindow(overlay.querySelector('.floating-window'));
+    }
     void refreshJs8Inbox();
     if (state.js8.inboxTimer) clearInterval(state.js8.inboxTimer);
     state.js8.inboxTimer = setInterval(refreshJs8Inbox, 5000);
@@ -2274,7 +2277,12 @@
     if (!overlay) return;
     $('#js8Close')?.addEventListener('click', () => closeJs8Window());
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeJs8Window(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.js8.open) closeJs8Window(); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !state.js8.open) return;
+      const inbox = $('#js8InboxOverlay');
+      if (inbox && !inbox.hidden) { e.stopImmediatePropagation(); closeJs8Inbox(); return; }
+      closeJs8Window();
+    }, true);
     $$('#js8Filter button').forEach((b) => b.addEventListener('click', async () => {
       state.js8.filter = clamp(Number(b.dataset.js8Filter) || JS8_DEFAULT_FILTER, 1, 3);
       await cmd('setFilter', { value: state.js8.filter }, { silent: true });
@@ -3576,7 +3584,7 @@
     if (!overlay) return;
     state.cqOpen = true;
     overlay.hidden = false;
-    document.body.classList.add('cw-open');
+    raiseFloatingWindow(overlay.querySelector('.floating-window'));
     refreshCqFiles();
   }
 
@@ -4363,6 +4371,7 @@
           <dt>Fenêtres de mode</dt><dd>Le panneau du mode s’affiche dans l’écran du transceiver, avec son propre défilement. L’interface principale reste utilisable ; les fenêtres LOG, MACROS et AIDE sont flottantes et déplaçables.</dd>
           <dt>LOG / MACROS / AIDE</dt><dd>LOG ouvre le journal QSO. MACROS ouvre l’éditeur de macros du mode lorsqu’il en dispose. AIDE ouvre ce guide. Ces actions sont placées dans la barre d’outils du mode.</dd>
           <dt>Macros du mode</dt><dd>Les boutons de la rangée de macros insèrent le texte configuré dans la zone d’émission du mode. Ils n’apparaissent que si des macros sont définies.</dd>
+          <dt>Sous-fenêtres</dt><dd>JS8 Inbox, RADE CQ et FreeDV Reporter s’ouvrent en fenêtres flottantes, déplaçables et non bloquantes. Elles se ferment avec leur croix ou la touche Échap.</dd>
           <dt>Fermer</dt><dd>La croix de l’en-tête ferme la fenêtre du mode et restaure le contexte précédent.</dd>
         </dl></section>`;
 
@@ -4588,6 +4597,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (state.cqOpen) { closeCqWindow(); return; }
+      if (state.reporter.open) return;
       if (state.radeHelpOpen) { closeRadeHelp(); return; }
       if (state.rade.open) closeRadeWindow();
     });
@@ -4802,7 +4812,7 @@
     state.reporter.error = '';
     restoreReporterContinent();
     overlay.hidden = false;
-    document.body.classList.add('cw-open');
+    raiseFloatingWindow(overlay.querySelector('.floating-window'));
     renderReporter();
     try { await api('/api/reporter/start', {}); } catch (err) { state.reporter.error = err.message || String(err); }
     await refreshReporter();

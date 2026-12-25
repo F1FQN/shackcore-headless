@@ -656,6 +656,7 @@ Les fenêtres CW, RTTY, SSTV, JS8, Mercury et RADE sont intégrées à l’écra
 - **LOG** ouvre le journal QSO sans quitter le mode ;
 - **MACROS** ouvre l’éditeur de macros du mode (CW, RTTY, JS8 et Mercury) ;
 - **AIDE** ouvre le guide du mode ; le guide RADE est dédié ;
+- **Sous-fenêtres** : JS8 Inbox, RADE CQ et FreeDV Reporter s’ouvrent en fenêtres flottantes, déplaçables et non bloquantes ; Échap ou leur croix les referme.
 - **Fermer** (✕) referme le mode et restaure le contexte précédent.
 
 Les guides intégrés sont disponibles en cinq langues ; ils documentent les réglages, l’exploitation et les boutons de chaque mode.

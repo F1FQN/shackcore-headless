@@ -656,6 +656,7 @@ As janelas CW, RTTY, SSTV, JS8, Mercury e RADE estão integradas no ecrã da est
 - **LOG** abre o livro de registo QSO sem sair do modo;
 - **MACROS** abre o editor de macros do modo (CW, RTTY, JS8 e Mercury);
 - **AJUDA** abre o guia do modo; o guia RADE é dedicado;
+- **Subjanelas**: JS8 Inbox, RADE CQ e FreeDV Reporter abrem em janelas flutuantes, deslocáveis e não bloqueantes; Esc ou a sua cruz fecha-as.
 - **Fechar** (✕) fecha o modo e restaura o contexto anterior.
 
 Os guias integrados estão disponíveis em cinco línguas; documentam as definições, a operação e os botões de cada modo.
