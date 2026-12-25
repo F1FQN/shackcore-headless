@@ -3612,7 +3612,7 @@ body.cw-open { overflow: hidden; }
 .rade-grid span, .rade-grid b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rade-grid b { font-family: 'DejaVu Sans Mono', monospace; font-size: 15px; line-height: 1.1; color: #63e7ff; }
 .rade-actions { display: flex; gap: 4px; flex-wrap: nowrap; margin-top: 0; }
-.rade-actions .btn { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 2px 4px; font-size: 7px; line-height: 1.15; white-space: normal; }
+.rade-actions .btn { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 2px 4px; font-size: 8px; line-height: 1.15; white-space: normal; }
 .rade-actions .rade-cq-wrap { flex: 1 1 0; min-width: 0; }
 .rade-actions #radePtt { margin-left: 0; }
 .rade-tool-row .cw-row-actions { margin-left: 0; justify-content: flex-start; }
@@ -3692,13 +3692,14 @@ body.cw-open { overflow: hidden; }
 .rade-spectra {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: minmax(108px, 1.35fr) minmax(78px, .85fr);
+  grid-template-rows: 80px minmax(78px, .85fr);
   gap: 6px;
   flex: 1 1 0;
-  min-height: 205px;
+  min-height: 157px;
   margin-top: 2px;
 }
-.rade-spectrum[data-rade-spectrum="waterfall"] { grid-column: 1 / -1; }
+.rade-spectrum[data-rade-spectrum="waterfall"] { grid-column: 1 / -1; height: 80px; }
+.rade-spectrum[data-rade-spectrum="waterfall"] canvas { min-height: 0; }
 .rade-spectrum {
   display: flex;
   flex-direction: column;
@@ -3764,7 +3765,8 @@ body.cw-open { overflow: hidden; }
 
 @media (max-width: 520px) { .rade-spectra { grid-template-columns: 1fr; grid-template-rows: auto; } .rade-spectrum[data-rade-spectrum="waterfall"] { grid-column: auto; } }
 @media (max-height: 700px) {
-  .rade-spectra { min-height: 180px; grid-template-rows: minmax(90px, 1.2fr) minmax(66px, .8fr); }
+  .rade-spectra { min-height: 130px; grid-template-rows: 60px minmax(66px, .8fr); }
+  .rade-spectrum[data-rade-spectrum="waterfall"] { height: 60px; }
   .rade-spectrum canvas { min-height: 42px; }
 }
 
@@ -6522,7 +6524,7 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   min-width: 0;
   min-height: 30px;
   padding: 2px 4px;
-  font-size: 7px;
+  font-size: 8px;
   line-height: 1.15;
   white-space: normal;
 }

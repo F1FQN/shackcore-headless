@@ -21,7 +21,7 @@ test('RADE : fenêtre, bouton de mode et intégration audio déclarés', () => {
   const app = read('public/app.js');
   assert.match(html, /id="radeOverlay"/);
   assert.match(html, /data-mode-select="RADE"/);
-  assert.match(html, /id="radePtt"/);
+  assert.ok(!/id="radePtt"/.test(html), 'le PTT RADE redondant doit avoir disparu');
   assert.match(html, /id="radeBand"/);
   assert.match(html, /id="radeFreqList"/);
   assert.match(html, /id="radeMonitor"/);
@@ -39,7 +39,7 @@ test('RADE : fenêtre, bouton de mode et intégration audio déclarés', () => {
   assert.match(html, /id="cqLoaded"/);
   assert.match(app, /indexedDB\.open/);
   assert.ok(!/id="radeStop"/.test(html), 'le bouton STOP RADE doit avoir disparu');
-  assert.ok(html.indexOf('id="radeEnable"') < html.indexOf('id="radeCq"') && html.indexOf('id="radeCq"') < html.indexOf('id="radePtt"'), 'ordre des boutons RADE');
+  assert.ok(html.indexOf('id="radeEnable"') < html.indexOf('id="radeCq"') && html.indexOf('id="radeCq"') < html.indexOf('id="radeRxOnly"'), 'ordre des boutons RADE');
   assert.match(html, /FROM MIC/);
   assert.match(html, /WATERFALL/);
   assert.match(html, /id="radeMessageClear"/);

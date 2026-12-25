@@ -58,7 +58,7 @@ test('RADE : barre d’outils à gauche, état retiré et actions sur une ligne'
   assert.ok(!/ÉTAT RADE/.test(html));
   assert.match(css, /\.rade-tool-row \.cw-row-actions \{ margin-left: 0; justify-content: flex-start; \}/);
   assert.match(css, /\.rade-actions \{ display: flex; gap: 4px; flex-wrap: nowrap; margin-top: 0; \}/);
-  assert.match(css, /\.rade-actions \.btn \{ flex: 1 1 0; min-width: 0; min-height: 30px; padding: 2px 4px; font-size: 7px; line-height: 1\.15; white-space: normal; \}/);
+  assert.match(css, /\.rade-actions \.btn \{ flex: 1 1 0; min-width: 0; min-height: 30px; padding: 2px 4px; font-size: 8px; line-height: 1\.15; white-space: normal; \}/);
 });
 
 test('QSY : pas de défilement interne, la liste s’étend en hauteur', () => {
@@ -87,4 +87,15 @@ test('RADE : les actions remplacent la ligne de statut et le message fait la tai
 test('RÉGLAGES : gap sous le titre et fader microphone USB', () => {
   assert.match(css, /\.pot-matrix-a \.pot-grid \{\n  flex: 1 1 auto;\n  justify-content: space-between;\n  padding-top: 12px;\n\}/);
   assert.match(html, /<span>GAIN MICRO USB<\/span>/);
+});
+
+
+test('RADE : WATERFALL réduit d’un tiers, PTT retiré et placeholder effacé', () => {
+  assert.ok(!/id="radePtt"/.test(html));
+  assert.ok(!/Message affiché sur FreeDV Reporter/.test(html));
+  assert.match(css, /\.rade-spectra \{\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  grid-template-rows: 80px minmax\(78px, \.85fr\);/);
+  assert.match(css, /\.rade-spectrum\[data-rade-spectrum="waterfall"\] \{ grid-column: 1 \/ -1; height: 80px; \}/);
+  assert.match(css, /\.rade-spectrum\[data-rade-spectrum="waterfall"\] canvas \{ min-height: 0; \}/);
+  // Cinq boutons restants, chacun extensible pour occuper la ligne.
+  assert.match(css, /\.rade-actions \.btn \{ flex: 1 1 0;/);
 });
