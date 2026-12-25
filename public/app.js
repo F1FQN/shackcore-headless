@@ -7930,7 +7930,7 @@
     disableGuestSelector('#sstvAutoSave');
     disableGuestSelector('#rttyProfile, #rttyCallAlert');
     disableGuestSelector('#fnComp, #scanKey, #lockKey');
-    disableGuestSelector('#potAf, #potPower, #potMic, #txPower, #txMic, #txComp, #txMon, #txVox, #txAntiVox, #txVoxDelay, #txKeyer, #txPitch');
+    disableGuestSelector('#potAf, #potPower, #potMic, #txPower, #txUsbAf, #txComp, #txMon, #txVox, #txAntiVox, #txVoxDelay, #txKeyer, #txPitch');
     disableGuestSelector('#audioGoTx, #audioTxEnable, #audioTxDisable, #audioTxGain, #audioTxVolume, #audioTxPtt');
     disableGuestSelector('#diffusionBtn, #diffusionStop, #diffusionFile, #diffusionFile');
     disableGuestSelector('#radePtt, #radeCq, #radeCqPick, #radeMessage, #radeMic');
@@ -13093,7 +13093,7 @@
       setVal('rxPreamp', String(S.radio.preamp || 0));
       setVal('rxAtt', String(S.radio.att || 0));
       setRange('txPower', local('RFPOWER', S.radio.power), levelText('RFPOWER', local('RFPOWER', S.radio.power)));
-      setRange('txMic', local('MICGAIN', S.radio.micGain), levelText('MICGAIN', local('MICGAIN', S.radio.micGain)));
+      setRange('txUsbAf', local('USB_AF', L.USB_AF ?? 0.42), levelText('USB_AF', local('USB_AF', L.USB_AF ?? 0.42)));
       setRange('txComp', local('COMP', S.radio.compLevel), levelText('COMP', local('COMP', S.radio.compLevel)));
       setRange('txMon', local('MONITOR_GAIN', S.radio.monitorGain), levelText('MONITOR_GAIN', local('MONITOR_GAIN', S.radio.monitorGain)));
       setRange('txVox', local('VOXGAIN', S.radio.voxGain), levelText('VOXGAIN', local('VOXGAIN', S.radio.voxGain)));

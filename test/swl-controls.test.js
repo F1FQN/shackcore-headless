@@ -18,5 +18,5 @@ test('SWL : le bloc FILTRES & AMP reste actif', () => {
   assert.match(app, /\[data-panel="rx"\] \.chip\[data-func\]/);
   // L'émission reste bien neutralisée.
   assert.match(app, /disableGuestSelector\('#fnComp, #scanKey, #lockKey'\)/);
-  assert.match(app, /disableGuestSelector\('#potAf, #potPower, #potMic, #txPower, #txMic/);
+  assert.match(app, /disableGuestSelector\('#potAf, #potPower, #potMic, #txPower, #txUsbAf/);
 });

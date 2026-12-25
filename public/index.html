@@ -682,10 +682,10 @@
         </section>
 
         <section class="tab-panel" data-panel="tx">
-          <div class="panel-title"><h3>Émission</h3><p>Puissance, micro, compression, VOX et manipulateur CW.</p></div>
+          <div class="panel-title"><h3>Émission</h3><p>Puissance, audio USB, compression, VOX et manipulateur CW.</p></div>
           <div class="form-stack">
             <div class="slider-row"><label>PUISSANCE</label><input type="range" id="txPower" min="0.05" max="1" step="0.01" data-level="RFPOWER"><output id="txPowerOut">50 W</output></div>
-            <div class="slider-row"><label>GAIN MICRO</label><input type="range" id="txMic" min="0" max="1" step="0.01" data-level="MICGAIN"><output id="txMicOut">35 %</output></div>
+            <div class="slider-row"><label>GAIN AUDIO USB</label><input type="range" id="txUsbAf" min="0" max="1" step="0.01" value="0.42" data-level="USB_AF" title="Niveau audio USB du poste"><output id="txUsbAfOut">42 %</output></div>
             <div class="slider-row"><label>COMPRESSEUR</label><input type="range" id="txComp" min="0" max="1" step="0.01" data-level="COMP"><output id="txCompOut">30 %</output></div>
             <div class="slider-row"><label>MONITEUR</label><input type="range" id="txMon" min="0" max="1" step="0.01" data-level="MONITOR_GAIN"><output id="txMonOut">20 %</output></div>
             <div class="slider-row"><label>VOX GAIN</label><input type="range" id="txVox" min="0" max="1" step="0.01" data-level="VOXGAIN"><output id="txVoxOut">20 %</output></div>
