@@ -48,7 +48,8 @@ test('profil opérateur : langue française et liste de fuseaux défilante', () 
   assert.match(app, /function initTzCombos/);
   assert.match(app, /Intl\.supportedValuesOf\('timeZone'\)/);
   assert.match(css, /\.tz-list\s*\{[^}]*overflow-y:\s*auto/);
-  assert.match(css, /\.tz-list::-webkit-scrollbar\s*\{[^}]*width:\s*12px/);
+  assert.match(css, /::-webkit-scrollbar\s*\{[^}]*width:\s*14px/);
+  assert.doesNotMatch(css, /\.tz-list::-webkit-scrollbar/);
 });
 
 

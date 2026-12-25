@@ -1780,10 +1780,38 @@ body.power-off .knob,
 body.power-off .dial { cursor: default; }
 body.disconnected .statusbar { border-top-color: #4a2416; }
 
-::-webkit-scrollbar { width: 9px; height: 9px; }
-::-webkit-scrollbar-track { background: #070a0e; }
-::-webkit-scrollbar-thumb { background: #222b34; border-radius: 5px; border: 2px solid #070a0e; }
-::-webkit-scrollbar-thumb:hover { background: #33404c; }
+/* Ascenseurs : rail sombre et curseur usiné, assorti aux poignées des faders A. */
+::-webkit-scrollbar { width: 14px; height: 14px; }
+::-webkit-scrollbar-track {
+  background:
+    linear-gradient(90deg, rgba(255,255,255,.045), transparent 26%, transparent 74%, rgba(0,0,0,.42)),
+    #071216;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.65), inset 0 0 4px rgba(0,0,0,.8);
+}
+::-webkit-scrollbar-thumb {
+  min-height: 30px;
+  border: 2px solid #050f12;
+  border-radius: 4px;
+  background:
+    linear-gradient(90deg, transparent 46%, rgba(104,231,255,.86) 46% 54%, transparent 54%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 1px, rgba(0,0,0,.32) 1px 3px),
+    linear-gradient(90deg, #16272c 0%, #607a80 14%, #cfe4e7 31%, #a9c1c5 47%, #647e84 64%, #2c4147 82%, #0e1b1f 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.06), 0 0 5px rgba(80,210,235,.12);
+}
+::-webkit-scrollbar-thumb:hover {
+  filter: brightness(1.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(0,0,0,.45), 0 0 7px rgba(90,225,255,.28);
+}
+::-webkit-scrollbar-thumb:active {
+  filter: brightness(1.35);
+}
+::-webkit-scrollbar-thumb:horizontal {
+  background:
+    linear-gradient(180deg, transparent 46%, rgba(104,231,255,.86) 46% 54%, transparent 54%),
+    repeating-linear-gradient(180deg, rgba(255,255,255,.22) 0 1px, rgba(0,0,0,.32) 1px 3px),
+    linear-gradient(180deg, #16272c 0%, #607a80 14%, #cfe4e7 31%, #a9c1c5 47%, #647e84 64%, #2c4147 82%, #0e1b1f 100%);
+}
+::-webkit-scrollbar-corner { background: #050d10; }
 
 @media (max-width: 1540px) {
   .topbar-brand { min-width: 240px; }
@@ -4184,14 +4212,6 @@ body.desktop-shell .setup-note { font-size: 10px; margin-top: 18px; }
   scrollbar-gutter: stable;
 }
 .tz-list[hidden] { display: none; }
-.tz-list::-webkit-scrollbar { width: 12px; }
-.tz-list::-webkit-scrollbar-track { background: #071014; }
-.tz-list::-webkit-scrollbar-thumb {
-  background: #2f7d8c;
-  border: 3px solid #071014;
-  border-radius: 6px;
-}
-.tz-list::-webkit-scrollbar-thumb:hover { background: #45a7b8; }
 .tz-option {
   padding: .42em .7em;
   border-radius: 3px;
