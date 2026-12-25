@@ -35,3 +35,16 @@ test('RADE : bloc QSY agrandi, gains dupliqués retirés et titre V1/V2', () => 
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-info-card \{ gap: 6px; \}/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.cw-foot \{ display: none; \}/);
 });
+
+
+test('RADE : indicateurs compacts sur une ligne et spectres avant les actions', () => {
+  assert.match(css, /\.rade-grid \{ display: grid; grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); gap: 6px; padding: 2px 0; \}/);
+  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.rade-window \.rade-grid b \{ font-size: 15px; \}/);
+  assert.match(css, /\.rade-status-card > \.rade-spectra \{ order: 4; \}/);
+  assert.match(css, /\.rade-status-card > \.rade-actions \{ order: 5; \}/);
+  assert.doesNotMatch(css, /\.rade-actions \{[^}]*position: sticky;/s);
+  // Ordre du DOM : les spectres sont remontés avant les boutons.
+  const card = html.slice(html.indexOf('<section class="rade-status-card">'), html.indexOf('<section class="rade-info-card'));
+  assert.ok(card.indexOf('class="rade-spectra"') >= 0);
+  assert.ok(card.indexOf('class="rade-spectra"') < card.indexOf('class="rade-actions"'));
+});

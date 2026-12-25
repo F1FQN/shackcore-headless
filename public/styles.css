@@ -3586,10 +3586,12 @@ body.cw-open { overflow: hidden; }
 .rade-window { height: min(780px, calc(100vh - 12px)); }
 .rade-layout { display: grid; grid-template-columns: 1.2fr .8fr; grid-template-rows: minmax(0, 1fr); gap: 10px; flex: 1; min-height: 0; }
 .rade-status-card, .rade-info-card { padding: 12px; border: 1px solid #143641; border-radius: 5px; background: #02080b; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.rade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 0; }
-.rade-grid > div { padding: 6px; border: 1px solid rgba(40,105,118,.3); background: #010609; display: flex; flex-direction: column; gap: 3px; }
+.rade-status-card { gap: 7px; }
+.rade-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 2px 0; }
+.rade-grid > div { padding: 4px 6px; border: 1px solid rgba(40,105,118,.3); background: #010609; display: flex; flex-direction: column; gap: 1px; }
 .rade-grid span { font-size: 8px; letter-spacing: .12em; color: #5f98a3; }
-.rade-grid b { font-family: 'DejaVu Sans Mono', monospace; font-size: 16px; color: #63e7ff; }
+.rade-grid span, .rade-grid b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rade-grid b { font-family: 'DejaVu Sans Mono', monospace; font-size: 15px; line-height: 1.1; color: #63e7ff; }
 .rade-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; }
 .rade-actions .btn { min-height: 32px; }
 .rade-info-card p { color: #8eb1b7; font-size: 10px; line-height: 1.5; }
@@ -4638,8 +4640,9 @@ body.desktop-shell .reporter-toolbar { font-size: 12px; }
   .audio-tx-actions .tx-hint { flex: 1 1 100%; }
 }
 
-/* RADE en portrait : le panneau défile, les actions restent visibles avant
-   les gains et les spectres. Les boutons se placent sur deux colonnes. */
+/* RADE en portrait : le panneau défile ; les spectres passent avant les
+   actions pour que la barre de boutons ne recouvre jamais leurs libellés.
+   Les boutons se placent sur deux colonnes. */
 @media (orientation: portrait), (max-aspect-ratio: 1/1) {
   .rade-window { height: 100dvh; max-height: 100dvh; }
   .rade-layout {
@@ -4655,17 +4658,12 @@ body.desktop-shell .reporter-toolbar { font-size: 12px; }
   .rade-status-card > .rade-grid { order: 1; }
   .rade-status-card > #radeStatus { order: 2; }
   .rade-status-card > .rade-message-row { order: 3; }
-  .rade-status-card > .rade-actions { order: 4; }
-  .rade-status-card > .rade-gains { order: 5; }
-  .rade-status-card > .rade-spectra { order: 6; }
+  .rade-status-card > .rade-spectra { order: 4; }
+  .rade-status-card > .rade-actions { order: 5; }
   .rade-actions {
     gap: 6px;
     margin-top: 2px;
     padding: 6px 0;
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    background: #02080b;
   }
   .rade-actions .btn,
   .rade-actions .rade-cq-wrap { flex: 1 1 calc(50% - 3px); min-width: 0; }
@@ -6410,7 +6408,7 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   background: #081216;
   text-shadow: 0 0 6px rgba(80,210,235,.22);
 }
-.pot-matrix-a .pot-grid { gap: 3px; }
+.pot-matrix-a .pot-grid { gap: 5px; }
 .pot-matrix-a .pot-row { gap: 0; }
 .pot-matrix-a .pot-head {
   height: 9px;
@@ -6433,10 +6431,10 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   gap: 8px;
 }
 .pot-matrix-a .pot-row.no-bar .pot-body { grid-template-columns: minmax(0, 1fr); }
-.pot-matrix-a .pot-slider { height: 14px; }
-.pot-matrix-a .pot-slider input[type=range] { display: block; height: 14px; }
+.pot-matrix-a .pot-slider { height: 11px; }
+.pot-matrix-a .pot-slider input[type=range] { display: block; height: 11px; }
 .pot-matrix-a .pot-slider input[type=range]::-webkit-slider-runnable-track {
-  height: 6px;
+  height: 4px;
   border: 1px solid #040b0e;
   border-radius: 2px;
   background:
@@ -6446,9 +6444,9 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 }
 .pot-matrix-a .pot-slider input[type=range]::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 15px;
-  height: 17px;
-  margin-top: -5.5px;
+  width: 11px;
+  height: 13px;
+  margin-top: -4.5px;
   border-radius: 3px;
   border: 1px solid #030a0c;
   background:
@@ -6458,20 +6456,20 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   box-shadow: 0 2px 6px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(0,0,0,.45), 0 0 8px rgba(80,210,235,.12);
 }
 .pot-matrix-a .pot-slider input[type=range]::-moz-range-track {
-  height: 6px;
+  height: 4px;
   border: 1px solid #040b0e;
   border-radius: 2px;
   background: #07171c;
   box-shadow: inset 0 2px 3px rgba(0,0,0,.8);
 }
 .pot-matrix-a .pot-slider input[type=range]::-moz-range-progress {
-  height: 6px;
+  height: 4px;
   border-radius: 2px;
   background: var(--pot-accent, var(--cyan-2));
 }
 .pot-matrix-a .pot-slider input[type=range]::-moz-range-thumb {
-  width: 14px;
-  height: 16px;
+  width: 11px;
+  height: 12px;
   border-radius: 3px;
   border: 1px solid #030a0c;
   background: linear-gradient(180deg, #ecffff 0%, #b9cdd1 22%, #789197 48%, #31474e 76%, #132226 100%);
@@ -6479,7 +6477,7 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 }
 .pot-matrix-a .pot-bar {
   width: 46px;
-  height: 8px;
+  height: 6px;
   border: 1px solid #061115;
   border-radius: 2px;
   background: repeating-linear-gradient(90deg, #0b2229 0 4px, #041014 4px 5px);
@@ -6489,6 +6487,10 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   background: repeating-linear-gradient(90deg, var(--pot-accent, var(--cyan-2)) 0 4px, transparent 4px 5px);
   box-shadow: 0 0 6px color-mix(in srgb, var(--pot-accent, #57e6ff) 30%, transparent);
 }
+
+/* Cellules d'état RADE compactes, y compris en portrait. */
+.screen.mode-embedded > .cw-overlay .rade-window .rade-grid span { font-size: 8px; }
+.screen.mode-embedded > .cw-overlay .rade-window .rade-grid b { font-size: 15px; }
 
 /* ===================== RÉCEPTION JS8 ET QSY RADE AGRANDIS =====
    En paysage, la fenêtre de mode reste intégrée à l'écran : on récupère la
