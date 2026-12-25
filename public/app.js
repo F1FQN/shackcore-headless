@@ -262,10 +262,26 @@
   const TUNE_STEPS = [10, 100, 1000, 5000, 9000, 10000, 12500, 25000];
   const STEP_CYCLE = [10, 100, 1000];
 
-  // Le pas de 10 Hz n'est disponible que lorsque le RIT ou le XIT est actif.
-  // Sans eux, les fréquences VFO restent sur la grille de 100 Hz.
-  function fineTuneAllowed(S = state.snapshot) {
+  // Le pas de 10 Hz n'est disponible que lorsque le RIT/XIT est actif, ou
+  // temporairement lorsqu'un autotune vient de se caler sur une fréquence
+  // fine. Un réglage manuel de fréquence annule cette exception.
+  function ritXitFine(S = state.snapshot) {
     return !!(S?.radio?.ritOn || S?.radio?.xitOn);
+  }
+  function fineTuneAllowed(S = state.snapshot) {
+    return ritXitFine(S) || !!S?.radio?.fineUnlock;
+  }
+  function manualTuneGrid(S = state.snapshot) {
+    return ritXitFine(S) ? 10 : 100;
+  }
+  function roundManualTuneHz(hz, S = state.snapshot) {
+    const grid = manualTuneGrid(S);
+    return Math.round((Number(hz) || 0) / grid) * grid;
+  }
+  function lockAutoFine(S = state.snapshot) {
+    if (!S?.radio?.fineUnlock) return;
+    S.radio.fineUnlock = false;
+    if (!ritXitFine(S) && Number(S.radio.tuneStep) === 10) S.radio.tuneStep = 100;
   }
   function tuneGrid(S = state.snapshot) {
     return fineTuneAllowed(S) ? 10 : 100;
@@ -580,6 +596,7 @@
     $('#sstvSpectrum')?.addEventListener('click', (e) => {
       const S = state.snapshot;
       if (!S || !state.sstv.open) return;
+      lockAutoFine(S);
       const rect = e.currentTarget.getBoundingClientRect();
       const center = Number(S.scope?.center || S.radio.freq);
       const span = Number(S.scope?.span || 50000);
@@ -2301,6 +2318,7 @@
     $('#js8Spectrum')?.addEventListener('click', (e) => {
       const S = state.snapshot;
       if (!S || !state.js8.open) return;
+      lockAutoFine(S);
       const rect = e.currentTarget.getBoundingClientRect();
       const center = Number(S.scope?.center || S.radio.freq);
       const span = Number(S.scope?.span || 50000);
@@ -5032,6 +5050,7 @@
     $('#rttySpectrum')?.addEventListener('click', (e) => {
       const S = state.snapshot;
       if (!S || !state.rtty.open) return;
+      lockAutoFine(S);
       const rect = e.currentTarget.getBoundingClientRect();
       const center = Number(S.scope?.center || S.radio.freq);
       const span = Number(S.scope?.span || 50000);
@@ -5726,19 +5745,16 @@
       a.pending = null;
       a.checked = true;
     }
-    const fine = fineTuneAllowed(S);
-    const step = fine
-      ? clamp(Math.round(Math.abs(offset) * (a.continuous ? 0.4 : 0.7)), 10, a.continuous ? 35 : 90)
-      : 100;
+    const step = clamp(Math.round(Math.abs(offset) * (a.continuous ? 0.4 : 0.7)), 10, a.continuous ? 35 : 90);
     const base = a.lastFreq && Date.now() - a.lastFreqAt < 1500 ? a.lastFreq : Number(S.radio.freq);
-    const nextFreq = roundTuneHz(base + a.dir * step, S);
+    const nextFreq = Math.round((base + a.dir * step) / 10) * 10;
     if (!Number.isFinite(nextFreq) || nextFreq < 30000) {
       stopRttyAuto('Auto-centrage RTTY arrêté : fréquence invalide');
       return;
     }
     a.busy = true;
     a.commandAt = performance.now();
-    const res = await cmd('setFreq', { value: nextFreq, autoSideband: false }, { silent: true });
+    const res = await setAutoTuneFrequency(nextFreq, { autoSideband: false });
     a.busy = false;
     if (!res || res.ok === false) {
       stopRttyAuto('Auto-centrage RTTY impossible : ' + (res?.error || 'commande CAT refusée'));
@@ -6537,6 +6553,7 @@
     $('#cwSpectrum')?.addEventListener('click', (e) => {
       const S = state.snapshot;
       if (!S || !state.cw.open) return;
+      lockAutoFine(S);
       const rect = e.currentTarget.getBoundingClientRect();
       const center = Number(S.scope?.center || S.radio.freq);
       const span = Number(S.scope?.span || 50000);
@@ -7127,19 +7144,16 @@
 
     // Premier pas volontairement petit : un mauvais sens ne doit pas faire
     // sortir un signal fort du filtre CW.
-    const fine = fineTuneAllowed(S);
-    const step = fine
-      ? clamp(Math.round(Math.abs(offset) * 0.5), 10, a.checked ? 30 : 10)
-      : 100;
+    const step = clamp(Math.round(Math.abs(offset) * 0.5), 10, a.checked ? 30 : 10);
     const base = a.lastFreq && Date.now() - a.lastFreqAt < 1800 ? a.lastFreq : Number(S.radio.freq);
-    const nextFreq = roundTuneHz(base + a.dir * step, S);
+    const nextFreq = Math.round((base + a.dir * step) / 10) * 10;
     if (!Number.isFinite(nextFreq) || nextFreq < 30000) {
       stopCwAuto('Auto-centrage arrêté : fréquence invalide');
       return;
     }
     a.busy = true;
     a.commandAt = performance.now();
-    const res = await cmd('setFreq', { value: nextFreq }, { silent: true });
+    const res = await setAutoTuneFrequency(nextFreq);
     a.busy = false;
     if (!res || res.ok === false) {
       stopCwAuto('Auto-centrage impossible : ' + (res?.error || 'commande CAT refusée'));
@@ -8804,7 +8818,10 @@
       const current = list.includes(step) ? step : list[0];
       const idx = list.indexOf(current);
       const next = idx < 0 ? list[0] : list[(idx + 1) % list.length];
-      cycle.title = `Pas actuel : ${fmtStep(step)} — clic : ${fmtStep(next)}${fine ? '' : ' · 10 Hz disponible avec RIT/XIT'}`;
+      const tempFine = fine && !ritXitFine(S);
+      cycle.title = `Pas actuel : ${fmtStep(step)} — clic : ${fmtStep(next)}${fine
+        ? (tempFine ? ' · 10 Hz temporaire (auto-calage)' : '')
+        : ' · 10 Hz disponible avec RIT/XIT'}`;
     }
 
     toggle('#splitLine', S.radio.split);
@@ -8887,6 +8904,28 @@
     return !state.rtty.open && !state.sstv.open && !state.js8.open;
   }
 
+  // Les routines de centrage automatique sont autorisées à viser une
+  // fréquence fine. Le backend lève alors temporairement le verrou 10 Hz.
+  async function setAutoTuneFrequency(hz, extra = {}) {
+    const res = await cmd('setFreq', { value: hz, allowFine: true, ...extra }, { silent: true });
+    if (res?.ok) {
+      const S = state.snapshot;
+      if (S?.radio) {
+        S.radio.fineUnlock = res.fineUnlock === true;
+        if (!S.radio.fineUnlock && !ritXitFine(S) && Number(S.radio.tuneStep) === 10) {
+          S.radio.tuneStep = 100;
+        }
+        const applied = Number(res.freq);
+        if (Number.isFinite(applied)) {
+          S.radio.freq = applied;
+          state.displayFreq = applied;
+        }
+        renderFrequency(S, true);
+      }
+    }
+    return res;
+  }
+
   function applyTune(delta, opts = {}) {
     if (!ensurePower()) return;
     const S = state.snapshot;
@@ -8894,6 +8933,7 @@
     if (state.scanOn && !opts.scan) stopScan();
     const d = Math.trunc(delta);
     if (!d) return;
+    lockAutoFine(S);
     state.displayFreq = roundTuneHz(clamp((state.displayFreq || S.radio.freq) + d, 30_000, 74_800_000), S);
     state.lastTuneAt = now();
     state.tunePending += d;
@@ -8921,6 +8961,7 @@
     if (S.radio.ptt) { toast('Réglage impossible pendant l’émission (PTT).', 'warn', 1800); return; }
     e.preventDefault();
     e.stopPropagation();
+    lockAutoFine(S);
     const base = effectiveTuneStep(S) || 100;
     const step = e.shiftKey ? (fineTuneAllowed(S) ? 10 : 100) : (e.ctrlKey || e.metaKey ? 1000 : base);
     // Certains pavés tactiles envoient le geste horizontal dans deltaX.
@@ -9002,6 +9043,7 @@
       if (S.radio.locked) return;
       if (S.radio.ptt) { toast('Réglage impossible pendant l’émission (PTT).', 'warn', 1800); return; }
       e.preventDefault();
+      lockAutoFine(S);
       const base = effectiveTuneStep(S) || 100;
       const step = e.shiftKey ? (fineTuneAllowed(S) ? 10 : 100) : (e.ctrlKey || e.metaKey ? 1000 : base);
       const dir = e.deltaY < 0 ? 1 : -1;
@@ -9014,6 +9056,7 @@
   function setFrequency(hz) {
     if (!ensurePower()) return;
     const S = state.snapshot;
+    lockAutoFine(S);
     const f = clamp(roundTuneHz(Number(hz), S), 30_000, 74_800_000);
     if (!Number.isFinite(f)) return;
     state.displayFreq = f;
@@ -9117,6 +9160,7 @@
       if (raw === drag.steps) return;
       const diff = raw - drag.steps;
       drag.steps = raw;
+      lockAutoFine(S);
       const step = e.shiftKey ? (fineTuneAllowed(S) ? 10 : 100) : (effectiveTuneStep(S) || 100);
       applyTune(diff * step);
     });
@@ -9133,6 +9177,7 @@
       if (!ensurePower()) return;
       const S = state.snapshot;
       if (!S) return;
+      lockAutoFine(S);
       const step = e.shiftKey ? (fineTuneAllowed(S) ? 10 : 100) : (effectiveTuneStep(S) || 100);
       applyTune((e.deltaY < 0 ? 1 : -1) * step);
     }, { passive: false });
@@ -9390,6 +9435,7 @@
       const bandEl = e.target.closest('[data-band]');
       if (bandEl) {
         if (!ensurePower()) return;
+        lockAutoFine(state.snapshot);
         const bandName = bandEl.dataset.band;
         if (state.rtty.open) {
           const hz = (stationCallingRegion() === 'US' ? RTTY_CALLING_US : RTTY_CALLING_EU)[bandName];
@@ -9415,6 +9461,7 @@
           cmd('storeMemory', { index, name: `M${index}` });
           toast(`Position mémorisée dans M${index}`, 'info');
         } else {
+          lockAutoFine(state.snapshot);
           cmd('recallMemory', { index });
         }
         return;
@@ -9444,13 +9491,13 @@
       if (isTyping()) return;
       if (state.settingsOpen || state.catOpen || !$('#freqModal').hidden) return;
       if (!state.snapshot) return;
-      if (e.key === 'ArrowUp') { e.preventDefault(); applyTune(effectiveTuneStep(state.snapshot)); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); applyTune(-effectiveTuneStep(state.snapshot)); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); lockAutoFine(state.snapshot); applyTune(effectiveTuneStep(state.snapshot)); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); lockAutoFine(state.snapshot); applyTune(-effectiveTuneStep(state.snapshot)); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); changeStep(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); changeStep(-1); }
       else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); openFreq(); }
       else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); cycleMode(); }
-      else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); if (ensurePower()) cmd('cycleBand', { value: 1 }); }
+      else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); lockAutoFine(state.snapshot); if (ensurePower()) cmd('cycleBand', { value: 1 }); }
       else if (e.key === '+' || e.key === '=') { e.preventDefault(); const v = displayLevel('AF', state.snapshot.radio.af); scheduleLevel('AF', clamp(v + 0.02, 0, 1)); }
       else if (e.key === '-') { e.preventDefault(); const v = displayLevel('AF', state.snapshot.radio.af); scheduleLevel('AF', clamp(v - 0.02, 0, 1)); }
     });
@@ -9573,9 +9620,9 @@
       case 'cycleStep': cycleStep(); break;
       case 'stepUp': if (S) changeStep(1); break;
       case 'stepDown': if (S) changeStep(-1); break;
-      case 'setVfo': if (ensurePower()) cmd('setVfo', { value: el.dataset.value }); break;
-      case 'vfoSwap': if (ensurePower()) cmd('vfoSwap'); break;
-      case 'vfoCopy': if (ensurePower()) cmd('vfoCopy'); break;
+      case 'setVfo': if (ensurePower()) { lockAutoFine(S); cmd('setVfo', { value: el.dataset.value }); } break;
+      case 'vfoSwap': if (ensurePower()) { lockAutoFine(S); cmd('vfoSwap'); } break;
+      case 'vfoCopy': if (ensurePower()) { lockAutoFine(S); cmd('vfoCopy'); } break;
       case 'toggleSplit': if (ensurePower()) cmd('setSplit', { value: !S.radio.split }); break;
       case 'toggleRit': if (ensurePower()) cmd('setFunc', { name: 'RIT', value: !S.radio.ritOn }); break;
       case 'toggleXit': if (ensurePower()) cmd('setFunc', { name: 'XIT', value: !S.radio.xitOn }); break;
@@ -10181,6 +10228,7 @@
         const S = state.snapshot;
         if (!S) return;
         if (S.radio.locked) { toast('Dial verrouillé.', 'warn'); return; }
+        lockAutoFine(S);
         const r = zone.getBoundingClientRect();
         const x = e.clientX - r.left;
         const hz = S.scope.center + ((x / state.scope.w) - 0.5) * S.scope.span;
@@ -10693,11 +10741,11 @@
     if (Date.now() - a.lastTune < 2500) return;
     a.busy = true;
     a.lastTune = Date.now();
-    const res = await cmd('setFreq', { value: p.freq }, { silent: true });
+    const res = await setAutoTuneFrequency(p.freq);
     a.busy = false;
     a.stable = 0;
     a.candidate = null;
-    if (res?.ok) toast('Auto-calage → ' + fmtHz(p.freq) + ' Hz', 'info', 2200);
+    if (res?.ok) toast('Auto-calage → ' + fmtHz(Number.isFinite(Number(res.freq)) ? Number(res.freq) : p.freq) + ' Hz', 'info', 2200);
   }
 
   function renderScopeHud(S) {
@@ -13315,7 +13363,7 @@
     const m = $('#freqModal');
     m.hidden = false;
     const input = $('#freqInput');
-    input.value = String(roundTuneHz(state.displayFreq || state.snapshot.radio.freq));
+    input.value = String(roundManualTuneHz(state.displayFreq || state.snapshot.radio.freq));
     state.freqFresh = true;
     updateFreqPreview();
     setTimeout(() => { input.focus({ preventScroll: true }); input.select(); }, 20);
@@ -13347,7 +13395,7 @@
   function updateFreqPreview() {
     const input = $('#freqInput');
     const hz = parseFreqInput(input?.value);
-    const shown = hz ? roundTuneHz(hz) : 0;
+    const shown = hz ? roundManualTuneHz(hz) : 0;
     const prev = $('#freqPreview');
     if (prev) prev.innerHTML = (shown ? freqHTML(shown) : '—') + ' <span class="unit">Hz</span>';
   }
@@ -13376,6 +13424,7 @@
         toast(`Signal détecté à ${fmtHz(roundTuneHz(S.radio.freq, S))} Hz`, 'info', 3200);
         return;
       }
+      lockAutoFine(S);
       applyTune((effectiveTuneStep(S) || 1000) * 4, { scan: true });
     }, 320);
   }
