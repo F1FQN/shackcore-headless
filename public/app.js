@@ -262,6 +262,29 @@
   const TUNE_STEPS = [10, 100, 1000, 5000, 9000, 10000, 12500, 25000];
   const STEP_CYCLE = [10, 100, 1000];
 
+  // Le pas de 10 Hz n'est disponible que lorsque le RIT ou le XIT est actif.
+  // Sans eux, les fréquences VFO restent sur la grille de 100 Hz.
+  function fineTuneAllowed(S = state.snapshot) {
+    return !!(S?.radio?.ritOn || S?.radio?.xitOn);
+  }
+  function tuneGrid(S = state.snapshot) {
+    return fineTuneAllowed(S) ? 10 : 100;
+  }
+  function roundTuneHz(hz, S = state.snapshot) {
+    const grid = tuneGrid(S);
+    return Math.round((Number(hz) || 0) / grid) * grid;
+  }
+  function allowedTuneSteps(S = state.snapshot) {
+    return fineTuneAllowed(S) ? TUNE_STEPS : TUNE_STEPS.filter((step) => step !== 10);
+  }
+  function allowedStepCycle(S = state.snapshot) {
+    return fineTuneAllowed(S) ? STEP_CYCLE : STEP_CYCLE.filter((step) => step !== 10);
+  }
+  function effectiveTuneStep(S = state.snapshot) {
+    const step = Number(S?.radio?.tuneStep) || 100;
+    return (!fineTuneAllowed(S) && step === 10) ? 100 : step;
+  }
+
   const SPAN_OPTIONS = [
     [5000, '± 2.5 kHz'], [10000, '± 5 kHz'], [25000, '± 12.5 kHz'],
     [50000, '± 25 kHz'], [100000, '± 50 kHz'], [250000, '± 125 kHz'],
@@ -296,6 +319,9 @@
     lastTuneAt: 0,
     tunePending: 0,
     tuneTimer: null,
+    vfoSnapFrom: null,
+    vfoSnapAt: 0,
+    stepFixAt: 0,
     lastStateAt: 0,
     lastCat: null,
     catLog: [],
@@ -557,7 +583,7 @@
       const rect = e.currentTarget.getBoundingClientRect();
       const center = Number(S.scope?.center || S.radio.freq);
       const span = Number(S.scope?.span || 50000);
-      const hz = Math.round((center - span / 2 + ((e.clientX - rect.left) / rect.width) * span) / 10) * 10;
+      const hz = roundTuneHz(center - span / 2 + ((e.clientX - rect.left) / rect.width) * span, S);
       cmd('setFreq', { value: Math.max(30_000, hz), autoSideband: false });
     });
     window.addEventListener('resize', resizeSstvSpectrum);
@@ -761,7 +787,7 @@
   function updateSstvMeta(S = state.snapshot) {
     if (!S) return;
     setText('sstvVfoLabel', 'VFO ' + (S.radio.vfo || 'A'));
-    setText('sstvFreq', fmtHz(S.radio.freq));
+    setText('sstvFreq', fmtHz(roundTuneHz(S.radio.freq, S)));
     setText('sstvScopeState', S.scope?.trueData ? (S.scope.stale ? 'SCOPE PÉRIMÉ' : 'SCOPE RF CI-V') : 'SCOPE INDISPONIBLE');
     setText('sstvAudioState', state.cw.audioError
       ? 'AUDIO SSTV INDISPONIBLE'
@@ -2278,7 +2304,7 @@
       const rect = e.currentTarget.getBoundingClientRect();
       const center = Number(S.scope?.center || S.radio.freq);
       const span = Number(S.scope?.span || 50000);
-      const hz = Math.round((center - span / 2 + ((e.clientX - rect.left) / rect.width) * span) / 10) * 10;
+      const hz = roundTuneHz(center - span / 2 + ((e.clientX - rect.left) / rect.width) * span, S);
       cmd('setFreq', { value: Math.max(30_000, hz), autoSideband: false });
     });
     window.addEventListener('resize', resizeJs8Spectrum);
@@ -3755,7 +3781,7 @@
     renderMercuryLog(S);
     const freq = $('#mercuryFreq');
     if (freq && state.snapshot?.radio) {
-      freq.textContent = fmtHz(state.snapshot.radio.freq);
+      freq.textContent = fmtHz(roundTuneHz(state.snapshot.radio.freq, state.snapshot));
       setText('mercuryVfoLabel', state.snapshot.radio.vfo === 'B' ? 'VFO B' : 'VFO A');
     }
   }
@@ -5009,7 +5035,7 @@
       const rect = e.currentTarget.getBoundingClientRect();
       const center = Number(S.scope?.center || S.radio.freq);
       const span = Number(S.scope?.span || 50000);
-      const hz = Math.round((center - span / 2 + ((e.clientX - rect.left) / rect.width) * span) / 10) * 10;
+      const hz = roundTuneHz(center - span / 2 + ((e.clientX - rect.left) / rect.width) * span, S);
       cmd('setFreq', { value: Math.max(30_000, hz) });
     });
     window.addEventListener('resize', resizeRttySpectrum);
@@ -5229,7 +5255,7 @@
   function updateRttyMeta(S = state.snapshot) {
     if (!S) return;
     setText('rttyVfoLabel', 'VFO ' + (S.radio.vfo || 'A'));
-    setText('rttyFreq', fmtHz(S.radio.freq));
+    setText('rttyFreq', fmtHz(roundTuneHz(S.radio.freq, S)));
     setText('rttyScopeState', S.scope?.trueData ? (S.scope.stale ? 'SCOPE PÉRIMÉ' : 'SCOPE RF CI-V') : 'SCOPE INDISPONIBLE');
     setText('rttyAudioState', state.cw.audioError
       ? 'AUDIO RTTY INDISPONIBLE'
@@ -5700,9 +5726,12 @@
       a.pending = null;
       a.checked = true;
     }
-    const step = clamp(Math.round(Math.abs(offset) * (a.continuous ? 0.4 : 0.7)), 10, a.continuous ? 35 : 90);
+    const fine = fineTuneAllowed(S);
+    const step = fine
+      ? clamp(Math.round(Math.abs(offset) * (a.continuous ? 0.4 : 0.7)), 10, a.continuous ? 35 : 90)
+      : 100;
     const base = a.lastFreq && Date.now() - a.lastFreqAt < 1500 ? a.lastFreq : Number(S.radio.freq);
-    const nextFreq = Math.round((base + a.dir * step) / 10) * 10;
+    const nextFreq = roundTuneHz(base + a.dir * step, S);
     if (!Number.isFinite(nextFreq) || nextFreq < 30000) {
       stopRttyAuto('Auto-centrage RTTY arrêté : fréquence invalide');
       return;
@@ -6511,7 +6540,7 @@
       const rect = e.currentTarget.getBoundingClientRect();
       const center = Number(S.scope?.center || S.radio.freq);
       const span = Number(S.scope?.span || 50000);
-      const hz = Math.round((center - span / 2 + ((e.clientX - rect.left) / rect.width) * span) / 10) * 10;
+      const hz = roundTuneHz(center - span / 2 + ((e.clientX - rect.left) / rect.width) * span, S);
       cmd('setFreq', { value: Math.max(30_000, hz), autoSideband: false });
     });
     window.addEventListener('resize', resizeCwSpectrum);
@@ -6887,7 +6916,7 @@
       }
     }
     setText('cwVfoLabel', 'VFO ' + (S.radio.vfo || 'A'));
-    setText('cwFreq', fmtHz(S.radio.freq));
+    setText('cwFreq', fmtHz(roundTuneHz(S.radio.freq, S)));
     setText('cwScopeState', S.scope?.trueData ? (S.scope.stale ? 'SCOPE PÉRIMÉ' : 'SCOPE RF CI-V') : 'SCOPE INDISPONIBLE');
     setText('cwAudioState', state.cw.audioError
       ? 'AUDIO CW INDISPONIBLE'
@@ -7098,10 +7127,12 @@
 
     // Premier pas volontairement petit : un mauvais sens ne doit pas faire
     // sortir un signal fort du filtre CW.
-    const maxStep = a.checked ? 30 : 10;
-    const step = clamp(Math.round(Math.abs(offset) * 0.5), 10, maxStep);
+    const fine = fineTuneAllowed(S);
+    const step = fine
+      ? clamp(Math.round(Math.abs(offset) * 0.5), 10, a.checked ? 30 : 10)
+      : 100;
     const base = a.lastFreq && Date.now() - a.lastFreqAt < 1800 ? a.lastFreq : Number(S.radio.freq);
-    const nextFreq = Math.round((base + a.dir * step) / 10) * 10;
+    const nextFreq = roundTuneHz(base + a.dir * step, S);
     if (!Number.isFinite(nextFreq) || nextFreq < 30000) {
       stopCwAuto('Auto-centrage arrêté : fréquence invalide');
       return;
@@ -8620,9 +8651,28 @@
     if (prev && prev.scope && (prev.scope.span !== s.scope.span)) {
       resetScopeHistory();
     }
-    if (!state.displayFreq) state.displayFreq = Math.round(s.radio.freq / 10) * 10;
-    if (now() - state.lastTuneAt > 450) state.displayFreq = Math.round(s.radio.freq / 10) * 10;
+    if (!state.displayFreq) state.displayFreq = roundTuneHz(s.radio.freq, s);
+    if (now() - state.lastTuneAt > 450) state.displayFreq = roundTuneHz(s.radio.freq, s);
+    maybeNormalizeTunePrecision(s);
     render();
+  }
+
+  // Sans RIT/XIT, on ramène une fréquence VFO hors grille sur la grille de
+  // 100 Hz, et un éventuel pas 10 Hz résiduel est remis à 100 Hz.
+  function maybeNormalizeTunePrecision(S) {
+    if (!S?.server?.powered || fineTuneAllowed(S)) return;
+    if (Number(S.radio?.tuneStep) === 10 && now() - (state.stepFixAt || 0) > 1500) {
+      state.stepFixAt = now();
+      void cmd('setTuneStep', { value: 100 }, { silent: true });
+    }
+    if (S.radio?.ptt || S.radio?.locked) return;
+    if (now() - state.lastTuneAt < 600) return;
+    const actual = Number(S.radio?.freq);
+    if (!Number.isFinite(actual) || actual % 100 === 0) return;
+    if (state.vfoSnapFrom === actual && now() - (state.vfoSnapAt || 0) < 1500) return;
+    state.vfoSnapFrom = actual;
+    state.vfoSnapAt = now();
+    void cmd('setFreq', { value: roundTuneHz(actual, S), autoSideband: false }, { silent: true });
   }
 
   function ensurePower() {
@@ -8718,7 +8768,9 @@
   }
 
   function renderFrequency(S, powered) {
-    const freq = state.displayFreq || S.radio.freq;
+    const fine = fineTuneAllowed(S);
+    const step = effectiveTuneStep(S);
+    const freq = roundTuneHz(state.displayFreq || S.radio.freq, S);
     const el = $('#freqDisplay');
     const text = fmtHz(freq);
     if (el && state.lastFreqRendered !== freq) {
@@ -8732,24 +8784,27 @@
     setText('bandName', S.radio.band || '—');
     setText('modeLong', S.radio.modeLabel || MODE_LABEL[S.radio.mode] || S.radio.mode);
     setText('filterText', `FIL${S.radio.filter} · ${(S.radio.width / 1000).toFixed(S.radio.width < 1000 ? 2 : 1)} kHz`);
-    setText('stepText', 'PAS ' + fmtStep(S.radio.tuneStep));
+    setText('stepText', 'PAS ' + fmtStep(step));
     setText('vfoTag', 'VFO ' + S.radio.vfo);
-    setText('vfoBFreq', fmtHz(S.radio.freqB));
-    setText('vfoBFreqInline', fmtHz(S.radio.freqB));
-    setText('txFreqDisplay', fmtHz(S.radio.freqTx));
+    setText('vfoBFreq', fmtHz(roundTuneHz(S.radio.freqB, S)));
+    setText('vfoBFreqInline', fmtHz(roundTuneHz(S.radio.freqB, S)));
+    setText('txFreqDisplay', fmtHz(roundTuneHz(S.radio.freqTx, S)));
     setText('ritDisplay', (S.radio.rit > 0 ? '+' : '') + S.radio.rit);
     setText('xitDisplay', (S.radio.xit > 0 ? '+' : '') + S.radio.xit);
-    setText('scopeCenterLabel', fmtHz(S.scope.center || freq));
-    const step = Number(S.radio.tuneStep) || 0;
+    setText('scopeCenterLabel', fmtHz(roundTuneHz(S.scope.center || freq, S)));
     setText('stepCycleValue', fmtStep(step));
     $$('[data-step-dot]').forEach((dot) => {
-      dot.classList.toggle('on', Number(dot.dataset.stepDot) === step);
+      const value = Number(dot.dataset.stepDot);
+      dot.classList.toggle('on', value === step);
+      dot.classList.toggle('disabled', value === 10 && !fine);
     });
     const cycle = $('#stepCycle');
     if (cycle) {
-      const idx = STEP_CYCLE.indexOf(step);
-      const next = idx < 0 ? STEP_CYCLE[0] : STEP_CYCLE[(idx + 1) % STEP_CYCLE.length];
-      cycle.title = `Pas actuel : ${fmtStep(step)} — clic : ${fmtStep(next)}`;
+      const list = allowedStepCycle(S);
+      const current = list.includes(step) ? step : list[0];
+      const idx = list.indexOf(current);
+      const next = idx < 0 ? list[0] : list[(idx + 1) % list.length];
+      cycle.title = `Pas actuel : ${fmtStep(step)} — clic : ${fmtStep(next)}${fine ? '' : ' · 10 Hz disponible avec RIT/XIT'}`;
     }
 
     toggle('#splitLine', S.radio.split);
@@ -8839,7 +8894,7 @@
     if (state.scanOn && !opts.scan) stopScan();
     const d = Math.trunc(delta);
     if (!d) return;
-    state.displayFreq = Math.round(clamp((state.displayFreq || S.radio.freq) + d, 30_000, 74_800_000) / 10) * 10;
+    state.displayFreq = roundTuneHz(clamp((state.displayFreq || S.radio.freq) + d, 30_000, 74_800_000), S);
     state.lastTuneAt = now();
     state.tunePending += d;
     renderFrequency(S, true);
@@ -8866,8 +8921,8 @@
     if (S.radio.ptt) { toast('Réglage impossible pendant l’émission (PTT).', 'warn', 1800); return; }
     e.preventDefault();
     e.stopPropagation();
-    const base = Number(S.radio.tuneStep) || 100;
-    const step = e.shiftKey ? 10 : (e.ctrlKey || e.metaKey ? 1000 : base);
+    const base = effectiveTuneStep(S) || 100;
+    const step = e.shiftKey ? (fineTuneAllowed(S) ? 10 : 100) : (e.ctrlKey || e.metaKey ? 1000 : base);
     // Certains pavés tactiles envoient le geste horizontal dans deltaX.
     // On utilise l'axe dominant, avec la même convention que la molette
     // verticale : delta négatif = fréquence plus haute.
@@ -8940,25 +8995,26 @@
     if (!el || el.dataset.wheelBound === '1') return;
     el.dataset.wheelBound = '1';
     el.style.cursor = 'ns-resize';
-    el.title = 'Molette : régler la fréquence · Maj : 10 Hz · Ctrl : 1 kHz';
+    el.title = 'Molette : régler la fréquence · Maj : 10 Hz avec RIT/XIT · Ctrl : 1 kHz';
     el.addEventListener('wheel', (e) => {
       const S = state.snapshot;
       if (!S || !S.server.powered) return;
       if (S.radio.locked) return;
       if (S.radio.ptt) { toast('Réglage impossible pendant l’émission (PTT).', 'warn', 1800); return; }
       e.preventDefault();
-      const base = Number(S.radio.tuneStep) || 100;
-      const step = e.shiftKey ? 10 : (e.ctrlKey || e.metaKey ? 1000 : base);
+      const base = effectiveTuneStep(S) || 100;
+      const step = e.shiftKey ? (fineTuneAllowed(S) ? 10 : 100) : (e.ctrlKey || e.metaKey ? 1000 : base);
       const dir = e.deltaY < 0 ? 1 : -1;
       applyTune(dir * step);
-      const f = state.displayFreq || S.radio.freq;
+      const f = roundTuneHz(state.displayFreq || S.radio.freq, S);
       if (f) setText(id, fmtHz(f));
     }, { passive: false });
   }
 
   function setFrequency(hz) {
     if (!ensurePower()) return;
-    const f = clamp(Math.round(Number(hz) / 10) * 10, 30_000, 74_800_000);
+    const S = state.snapshot;
+    const f = clamp(roundTuneHz(Number(hz), S), 30_000, 74_800_000);
     if (!Number.isFinite(f)) return;
     state.displayFreq = f;
     state.lastTuneAt = now();
@@ -8969,9 +9025,10 @@
   function cycleStep() {
     const S = state.snapshot;
     if (!S) return;
-    const cur = Number(S.radio.tuneStep) || 10;
-    const idx = STEP_CYCLE.indexOf(cur);
-    const next = idx < 0 ? STEP_CYCLE[0] : STEP_CYCLE[(idx + 1) % STEP_CYCLE.length];
+    const list = allowedStepCycle(S);
+    const cur = effectiveTuneStep(S);
+    const idx = list.indexOf(cur);
+    const next = idx < 0 ? list[0] : list[(idx + 1) % list.length];
     S.radio.tuneStep = next;
     renderFrequency(S, true);
     cmd('setTuneStep', { value: next });
@@ -8981,8 +9038,11 @@
   function changeStep(dir) {
     const S = state.snapshot;
     if (!S) return;
-    const idx = TUNE_STEPS.indexOf(S.radio.tuneStep);
-    const next = TUNE_STEPS[clamp((idx < 0 ? 2 : idx) + dir, 0, TUNE_STEPS.length - 1)];
+    const list = allowedTuneSteps(S);
+    const cur = effectiveTuneStep(S);
+    const idx = list.indexOf(cur);
+    const base = idx < 0 ? list.indexOf(100) : idx;
+    const next = list[clamp((base < 0 ? 0 : base) + dir, 0, list.length - 1)];
     cmd('setTuneStep', { value: next });
     toast('Pas : ' + fmtStep(next), 'info', 1400);
   }
@@ -9057,7 +9117,7 @@
       if (raw === drag.steps) return;
       const diff = raw - drag.steps;
       drag.steps = raw;
-      const step = e.shiftKey ? 10 : (S.radio.tuneStep || 10);
+      const step = e.shiftKey ? (fineTuneAllowed(S) ? 10 : 100) : (effectiveTuneStep(S) || 100);
       applyTune(diff * step);
     });
     const end = (e) => {
@@ -9073,7 +9133,7 @@
       if (!ensurePower()) return;
       const S = state.snapshot;
       if (!S) return;
-      const step = e.shiftKey ? 10 : (S.radio.tuneStep || 10);
+      const step = e.shiftKey ? (fineTuneAllowed(S) ? 10 : 100) : (effectiveTuneStep(S) || 100);
       applyTune((e.deltaY < 0 ? 1 : -1) * step);
     }, { passive: false });
   }
@@ -9384,8 +9444,8 @@
       if (isTyping()) return;
       if (state.settingsOpen || state.catOpen || !$('#freqModal').hidden) return;
       if (!state.snapshot) return;
-      if (e.key === 'ArrowUp') { e.preventDefault(); applyTune(state.snapshot.radio.tuneStep); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); applyTune(-state.snapshot.radio.tuneStep); }
+      if (e.key === 'ArrowUp') { e.preventDefault(); applyTune(effectiveTuneStep(state.snapshot)); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); applyTune(-effectiveTuneStep(state.snapshot)); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); changeStep(1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); changeStep(-1); }
       else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); openFreq(); }
@@ -9798,6 +9858,15 @@
       : (agcRaw.charAt(0) || '—');
     setText('fnAgcMain', `AGC-${agcCode}`);
     setText('fnAgcSub', S.radio.agc || '—');
+    const agcActive = agcRaw.startsWith('FAST') ? 'FAST'
+      : agcRaw.startsWith('MID') ? 'MID'
+      : agcRaw.startsWith('SLOW') ? 'SLOW'
+      : '';
+    $$('#fnAgc [data-agc-led]').forEach((led) => {
+      led.classList.toggle('on', led.dataset.agcLed === agcActive);
+    });
+    const agcButton = $('#fnAgc');
+    if (agcButton) agcButton.title = `AGC-${agcCode} — cliquer pour changer FAST / MID / SLOW`;
     setText('fnNotchSub', S.radio.mn ? 'MANUEL' : S.radio.anf ? 'AUTO' : 'OFF');
     $('#fnNotch')?.classList.toggle('on', !!(S.radio.anf || S.radio.mn));
     toggle('#splitKey', S.radio.split);
@@ -10115,7 +10184,7 @@
         const r = zone.getBoundingClientRect();
         const x = e.clientX - r.left;
         const hz = S.scope.center + ((x / state.scope.w) - 0.5) * S.scope.span;
-        const step = S.radio.tuneStep || 10;
+        const step = effectiveTuneStep(S) || 10;
         setFrequency(Math.round(hz / step) * step);
       });
       // Glissement horizontal au doigt sur le waterfall : le pas de réglage
@@ -13246,7 +13315,7 @@
     const m = $('#freqModal');
     m.hidden = false;
     const input = $('#freqInput');
-    input.value = String(Math.round(state.displayFreq || state.snapshot.radio.freq));
+    input.value = String(roundTuneHz(state.displayFreq || state.snapshot.radio.freq));
     state.freqFresh = true;
     updateFreqPreview();
     setTimeout(() => { input.focus({ preventScroll: true }); input.select(); }, 20);
@@ -13278,8 +13347,9 @@
   function updateFreqPreview() {
     const input = $('#freqInput');
     const hz = parseFreqInput(input?.value);
+    const shown = hz ? roundTuneHz(hz) : 0;
     const prev = $('#freqPreview');
-    if (prev) prev.innerHTML = (hz ? freqHTML(hz) : '—') + ' <span class="unit">Hz</span>';
+    if (prev) prev.innerHTML = (shown ? freqHTML(shown) : '—') + ' <span class="unit">Hz</span>';
   }
 
   function applyFreqEntry() {
@@ -13303,10 +13373,10 @@
       if (S.radio.ptt) { stopScan(); toast('Scan arrêté : émission.', 'warn'); return; }
       if ((S.meter.s || 0) >= 6.2) {
         stopScan();
-        toast(`Signal détecté à ${fmtHz(S.radio.freq)} Hz`, 'info', 3200);
+        toast(`Signal détecté à ${fmtHz(roundTuneHz(S.radio.freq, S))} Hz`, 'info', 3200);
         return;
       }
-      applyTune((S.radio.tuneStep || 1000) * 4, { scan: true });
+      applyTune((effectiveTuneStep(S) || 1000) * 4, { scan: true });
     }, 320);
   }
 

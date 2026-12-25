@@ -355,6 +355,12 @@ async function applyRadioSnapshot(snap) {
   };
   const freqA = Number(snap.freqA);
   const freqB = Number(snap.freqB);
+  // RIT/XIT avant les fréquences : le pas de 10 Hz est autorisé pour la
+  // restauration si l'un des deux était actif.
+  if (Number.isFinite(Number(snap.rit))) await cmd('setRit', { value: Number(snap.rit) });
+  await cmd('setFunc', { name: 'RIT', value: snap.ritOn === true });
+  if (Number.isFinite(Number(snap.xit))) await cmd('setXit', { value: Number(snap.xit) });
+  await cmd('setFunc', { name: 'XIT', value: snap.xitOn === true });
   if (Number.isFinite(freqA)) {
     await cmd('setVfo', { value: 'A' });
     await cmd('setFreq', { value: freqA, autoSideband: false });
@@ -367,10 +373,6 @@ async function applyRadioSnapshot(snap) {
   if (snap.mode) await cmd('setMode', { value: snap.mode, width: snap.width });
   if (Number.isFinite(Number(snap.filter))) await cmd('setFilter', { value: Number(snap.filter) });
   if (Number.isFinite(Number(snap.width))) await cmd('setWidth', { value: Number(snap.width) });
-  if (Number.isFinite(Number(snap.rit))) await cmd('setRit', { value: Number(snap.rit) });
-  await cmd('setFunc', { name: 'RIT', value: snap.ritOn === true });
-  if (Number.isFinite(Number(snap.xit))) await cmd('setXit', { value: Number(snap.xit) });
-  await cmd('setFunc', { name: 'XIT', value: snap.xitOn === true });
   await cmd('setSplit', { value: snap.split === true });
   const levels = [
     ['AF', snap.af], ['RF', snap.rf], ['SQL', snap.sql],

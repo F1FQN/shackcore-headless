@@ -6165,3 +6165,39 @@ body.desktop-shell .screen.cw-embedded > #cwOverlay .cw-auto { height: 26px; mar
   #modeHelpOverlay .rade-help-body dl { grid-template-columns: 1fr; gap: 4px; }
   #modeHelpOverlay .rade-help-body dt { margin-top: 8px; }
 }
+
+/* ===================== VOYANTS AGC-F / AGC-M / AGC-S =====================
+   Trois petits rectangles verts empilés sur le bouton AGC : FAST en haut,
+   MID au milieu, SLOW en bas. Le voyant du mode courant s'allume. */
+#fnAgc .agc-leds {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;
+}
+#fnAgc .agc-led {
+  display: block;
+  width: 7px;
+  height: 4px;
+  border: 1px solid #06110d;
+  border-radius: 1px;
+  background: #163329;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+}
+#fnAgc .agc-led.on {
+  background: var(--green);
+  border-color: #2c8a52;
+  box-shadow: 0 0 7px rgba(79,224,139,.7), inset 0 0 2px rgba(232,255,241,.75);
+}
+
+/* Le choix 10 Hz reste visible dans le sélecteur de pas, mais grisé tant que
+   ni le RIT ni le XIT ne sont actifs. */
+#stepCycle .step-cycle-dots { display: flex; }
+#stepCycle .step-cycle-dots i.disabled {
+  background: #3a444b;
+  opacity: .6;
+  box-shadow: none;
+}

@@ -154,7 +154,15 @@
                 <button class="fn-key" data-action="toggleFunc" data-func="NB" id="fnNb"><i class="led"></i><span class="fn-main">NB</span><span class="fn-sub">BLANKER</span></button>
                 <button class="fn-key" data-action="toggleFunc" data-func="NR" id="fnNr"><i class="led"></i><span class="fn-main">NR</span><span class="fn-sub">DSP</span></button>
                 <button class="fn-key" data-action="cycleNotch" id="fnNotch"><i class="led"></i><span class="fn-main">NOTCH</span><span class="fn-sub" id="fnNotchSub">OFF</span></button>
-                <button class="fn-key" data-action="cycleAgc" id="fnAgc"><i class="led"></i><span class="fn-main" id="fnAgcMain">AGC-F</span><span class="fn-sub" id="fnAgcSub">FAST</span></button>
+                <button class="fn-key agc-key" data-action="cycleAgc" id="fnAgc" title="AGC : cliquer pour changer FAST / MID / SLOW">
+                  <span class="agc-leds" aria-hidden="true">
+                    <i class="agc-led" data-agc-led="FAST"></i>
+                    <i class="agc-led" data-agc-led="MID"></i>
+                    <i class="agc-led" data-agc-led="SLOW"></i>
+                  </span>
+                  <span class="fn-main" id="fnAgcMain">AGC-F</span>
+                  <span class="fn-sub" id="fnAgcSub">FAST</span>
+                </button>
               </div>
             </div>
 
@@ -379,7 +387,7 @@
                 <div class="vfo-controls">
                   <button class="key vfo-control rit-under" data-action="toggleRit" id="ritKey" title="Activer le RIT"><i class="led"></i>RIT<small id="ritKeyVal">0</small></button>
                   <button class="key vfo-control xit-under" data-action="toggleXit" id="xitKey" title="Activer le XIT"><i class="led"></i>XIT<small id="xitKeyVal">0</small></button>
-                  <button class="key vfo-control step-cycle" data-action="cycleStep" id="stepCycle" title="Changer le pas d'accord : 10 Hz → 100 Hz → 1 kHz">
+                  <button class="key vfo-control step-cycle" data-action="cycleStep" id="stepCycle" title="Changer le pas d'accord (10 Hz avec RIT/XIT)">
                     <b id="stepCycleValue">1 kHz</b>
                     <span class="step-cycle-dots" aria-hidden="true">
                       <i data-step-dot="10"></i><i data-step-dot="100"></i><i data-step-dot="1000"></i>
@@ -1003,7 +1011,7 @@
       <button data-digit=".">·</button><button data-digit="0">0</button><button data-key="back">⌫</button>
       <button data-key="clear" class="wide">EFFACER</button><button data-key="enter" class="enter">ENTRER</button>
     </div>
-    <div class="freq-help">Saisir en Hz (ex. 14074000) ou en MHz avec un point (ex. 14.074) — résolution 10 Hz.</div>
+    <div class="freq-help">Saisir en Hz (ex. 14074000) ou en MHz avec un point (ex. 14.074) — résolution 100 Hz (10 Hz avec RIT/XIT).</div>
   </div>
 </div>
 
