@@ -73,12 +73,13 @@
 <p>serveur Linux en AppImage unique et clients navigateur multi-plateformes ;</p>
 </li>
 <li>
-<p>VFO A/B, fréquence à 10 Hz, pas par défaut <strong>100 Hz</strong> ;</p>
+<p>VFO A/B, grille <strong>100 Hz</strong> par défaut (10 Hz avec RIT/XIT ou après auto-calage), pas par défaut <strong>100 Hz</strong> ;</p>
 </li>
 <li>LSB, USB, AM, FM, CW, RTTY, DATA et modes DATA associés ;</li>
-<li>filtres FIL1/2/3, PBT, NB, NR, notch, AGC ;</li>
+<li>filtres FIL1/2/3, PBT, NB, NR, notch, AGC (voyants F/M/S) ;</li>
 <li>S-mètre, puissance, TOS, ALC, compression ;</li>
 <li>scope RF réel de l’IC-7300, waterfall et auto-calage ;</li>
+<li>fenêtres de mode intégrées à l’écran et barres d’outils LOG / MACROS / AIDE ;</li>
 <li>16 mémoires persistantes ;</li>
 <li>PTT par bouton ou barre d’espace, sécurité serveur ;</li>
 <li>audio USB reçu et micro TX vers le CODEC USB ;</li>
@@ -442,14 +443,16 @@ numérique : <code>output:iec958-stereo+input:analog-stereo</code>.</p>
 <h2 id="62-frequence-et-vfo">6.2 Fréquence et VFO</h2>
 <ul>
 <li>VFO A/B, échange et copie ;</li>
-<li>pas de 10 Hz à 25 kHz ;</li>
+<li>grille <strong>100 Hz</strong> par défaut : les fréquences se terminent par 0 ;</li>
+<li>le pas de 10 Hz n’est disponible qu’avec RIT/XIT actif ou temporairement après un auto-calage ;</li>
+<li>un réglage manuel de fréquence réactive le verrou 100 Hz ;</li>
 <li><strong>pas par défaut : 100 Hz</strong> ;</li>
 <li>clic sur le scope pour QSY ;</li>
 <li>molette du panneau ;</li>
 <li>flèches <code>↑</code>/<code>↓</code> pour accorder, <code>←</code>/<code>→</code> pour le pas.</li>
 </ul>
 <h2 id="63-modes-et-filtres">6.3 Modes et filtres</h2>
-<p>Les boutons de mode : LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, DATA.</p>
+<p>Les boutons de mode : LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, MERCURY, DATA.</p>
 <p>Les filtres FIL1/2/3 sont propres au mode. CW et RTTY utilisent FIL1 par défaut.</p>
 <p>Le bouton AGC affiche le mode courant :</p>
 <pre><code class="language-text">AGC-F  FAST
@@ -457,6 +460,8 @@ AGC-M  MID
 AGC-S  SLOW
 AGC-O  OFF
 </code></pre>
+<p>Trois petits voyants verts empilés indiquent le mode actif : FAST en haut,
+MID au milieu, SLOW en bas. AGC-O n’allume aucun voyant.</p>
 <h2 id="64-memoires">6.4 Mémoires</h2>
 <p>Les 16 mémoires contiennent nom, fréquence, mode, filtre, largeur et état TUNER.</p>
 <h2 id="65-s-metre-et-metres-tx">6.5 S-mètre et mètres TX</h2>
@@ -513,6 +518,7 @@ identique en bas à droite.</p>
 </blockquote>
 <h1 id="modes">7. Modes de travail</h1>
 <p>En accès distant, CW, RTTY, SSTV, JS8 et RADE utilisent le pont audio du serveur pour l’émission ; le CODEC USB reste sur le PC serveur.</p>
+<p>Les fenêtres de mode sont <strong>intégrées à l’écran du transceiver</strong> : elles ne s’ouvrent plus en modale plein écran. Leur contenu défile à l’intérieur et l’interface principale reste accessible. Les actions <strong>LOG</strong>, <strong>MACROS</strong> et <strong>AIDE</strong> sont placées dans la barre d’outils du mode ; AIDE est toujours présent, MACROS seulement pour CW, RTTY, JS8 et Mercury.</p>
 <h2 id="71-cw">7.1 CW</h2>
 <p><img alt="Mode CW" src="img/cw.png" /></p>
 <ul>
@@ -522,7 +528,8 @@ identique en bas à droite.</p>
 <li>vitesse estimée, pitch et état audio ;</li>
 <li>message, vitesse 10–40 WPM, ENVOYER/STOP ;</li>
 <li>keyer interne de l’IC-7300 ;</li>
-<li>FIL1 (500 Hz) par défaut.</li>
+<li>FIL1 (500 Hz) par défaut ;</li>
+<li>barre d’outils <strong>LOG / MACROS / AIDE</strong>.</li>
 </ul>
 <h2 id="72-rtty">7.2 RTTY</h2>
 <p><img alt="Mode RTTY" src="img/rtty.png" /></p>
@@ -536,9 +543,10 @@ identique en bas à droite.</p>
 <li>second décodeur de secours affiché sous le décodeur principal ;</li>
 <li><strong>AFC</strong> continu et auto-centrage ponctuel <strong>AUTO</strong> ;</li>
 <li>indicatif détecté et alerte <strong>CALL</strong> optionnelle ;</li>
-<li>FIL3 (600 Hz) par défaut ;</li>
+<li>FIL1 (500 Hz) par défaut ;</li>
 <li>sélecteur USB/LSB et inversion ;</li>
-<li>LSB sous 10 MHz, USB au-dessus.</li>
+<li>LSB sous 10 MHz, USB au-dessus ;</li>
+<li>barre d’outils <strong>LOG / MACROS / AIDE</strong>.</li>
 </ul>
 <h2 id="73-sstv">7.3 SSTV</h2>
 <p><img alt="Mode SSTV" src="img/sstv.png" /></p>
@@ -549,7 +557,8 @@ identique en bas à droite.</p>
 <li>bouton ENREGISTRER en PNG ;</li>
 <li><strong>AUTO-SAUVEGARDE</strong> des images reçues, côté serveur ;</li>
 <li>correction automatique du slant ;</li>
-<li>LSB sous 10 MHz, USB au-dessus.</li>
+<li>LSB sous 10 MHz, USB au-dessus ;</li>
+<li>barre d’outils <strong>LOG / AIDE</strong>.</li>
 </ul>
 <h3 id="sauvegarde-automatique-sstv">Sauvegarde automatique SSTV</h3>
 <p>Le bouton <strong>AUTO-SAUVEGARDE : OFF/ON</strong> active l’écriture automatique de
@@ -577,7 +586,8 @@ reste disponible ; la valeur automatique est reportée dans la fenêtre.</p>
 <li>stations, SNR et fréquence audio ;</li>
 <li>messages, CQ, file de trames ;</li>
 <li>émission au créneau suivant ;</li>
-<li><strong>USB-D sur toutes les bandes</strong>.</li>
+<li><strong>USB-D sur toutes les bandes</strong> ;</li>
+<li>barre d’outils <strong>LOG / MACROS / AIDE</strong>.</li>
 </ul>
 <h2 id="75-mercury-1928">7.5 Mercury 1.9.28</h2>
 <p><img alt="Fenêtre Mercury" src="img/mercury.png" /></p>
@@ -591,7 +601,8 @@ intégré au serveur sous forme de moteur natif piloté par son TNC TCP.</p>
 <li>audio PulseAudio du CODEC USB ;</li>
 <li><strong>PTT via rigctld</strong>, partagé avec le CAT de ShackCore ;</li>
 <li>journal ARQ, PTT, buffer, débit et SNR ;</li>
-<li>CQ, écoute, connexion et messages.</li>
+<li>CQ, écoute, connexion et messages ;</li>
+<li>barre d’outils <strong>LOG / MACROS / AIDE</strong>.</li>
 </ul>
 <p>Le moteur est lancé depuis la fenêtre Mercury, puis arrêté lorsqu’elle est
 fermée. Il n’utilise ni Qt ni Xvfb : le binaire Mercury est headless.</p>
@@ -609,7 +620,8 @@ version Mercury compatible.</p>
 <li>écoute analogique ;</li>
 <li>spectres micro TX et bande reçue RX ;</li>
 <li>message FreeDV vide par défaut ;</li>
-<li><strong>RX ONLY</strong> bloque PTT, espace, CQ et messages.</li>
+<li><strong>RX ONLY</strong> bloque PTT, espace, CQ et messages ;</li>
+<li>barre d’outils <strong>LOG / AIDE</strong>.</li>
 </ul>
 <p>RADE V1 utilise <strong>DATA LSB-D</strong> sous 10 MHz (USB-D sur 60 m et au-dessus) ;
 RADE V2 utilise <strong>DATA USB-D</strong> sur toutes les bandes.</p>
@@ -629,7 +641,7 @@ RADE V2 utilise <strong>DATA USB-D</strong> sur toutes les bandes.</p>
 <h2 id="78-journal-qso-et-macros">7.8 Journal QSO et macros</h2>
 <h3 id="journal-qso">Journal QSO</h3>
 <ul>
-<li>journal local persistant, accessible par le bouton <strong>QSO</strong> du bandeau et des fenêtres de mode ;</li>
+<li>journal local persistant, accessible par le bouton <strong>LOG</strong> des barres d’outils des modes ;</li>
 <li>préremplissage de l’indicatif, de la bande, de la fréquence, du mode et des RST ;</li>
 <li>recherche, modification et suppression ;</li>
 <li>export et import <strong>ADIF</strong> ;</li>
@@ -639,8 +651,17 @@ RADE V2 utilise <strong>DATA USB-D</strong> sur toutes les bandes.</p>
 <ul>
 <li>macros configurables pour CW, RTTY, JS8 et Mercury ;</li>
 <li>variables <code>{CALL}</code>, <code>{TO}</code>, <code>{QRA}</code>, <code>{GRID}</code>, <code>{FREQ}</code>, <code>{MODE}</code>, <code>{UTC}</code>, <code>{DATE}</code>, <code>{NAME}</code> et <code>{SERIAL}</code> ;</li>
-<li>barre de boutons dans chaque fenêtre de mode et éditeur dans l’onglet <strong>MACROS</strong> du journal.</li>
+<li>barre de macros dans les fenêtres CW, RTTY, JS8 et Mercury ; le bouton <strong>MACROS</strong> de la barre d’outils ouvre l’éditeur dans une fenêtre flottante.</li>
 </ul>
+<h2 id="79-fenetres-de-mode-et-outils">7.9 Fenêtres de mode et outils</h2>
+<p>Les fenêtres CW, RTTY, SSTV, JS8, Mercury et RADE sont intégrées à l’écran du transceiver. Leur contenu défile dans le panneau et la croix de l’en-tête referme la fenêtre. Les fenêtres LOG, MACROS et AIDE sont flottantes, déplaçables et ne bloquent pas l’interface.</p>
+<ul>
+<li><strong>LOG</strong> ouvre le journal QSO sans quitter le mode ;</li>
+<li><strong>MACROS</strong> ouvre l’éditeur de macros du mode (CW, RTTY, JS8 et Mercury) ;</li>
+<li><strong>AIDE</strong> ouvre le guide du mode ; le guide RADE est dédié ;</li>
+<li><strong>Fermer</strong> (✕) referme le mode et restaure le contexte précédent.</li>
+</ul>
+<p>Les guides intégrés sont disponibles en cinq langues ; ils documentent les réglages, l’exploitation et les boutons de chaque mode.</p>
 <h1 id="frequences">8. Fréquences d'appel</h1>
 <h2 id="81-freedv-rade">8.1 FreeDV / RADE</h2>
 <table>
@@ -889,7 +910,7 @@ RADE V2 utilise <strong>DATA USB-D</strong> sur toutes les bandes.</p>
 <li><strong>À PROPOS</strong> : version et crédits.</li>
 </ul>
 <h2 id="92-aides-de-mode">9.2 Aides de mode</h2>
-<p>Les boutons <strong>AIDE</strong> de CW, RTTY, SSTV, JS8, Mercury et RADE ouvrent un guide intégré.</p>
+<p>Les boutons <strong>AIDE</strong> de CW, RTTY, SSTV, JS8, Mercury et RADE ouvrent un guide flottant non modal, déplaçable. Le guide RADE est dédié ; les cinq autres partagent le même panneau. Les guides sont disponibles en cinq langues et documentent les réglages, l’exploitation et les boutons de chaque mode.</p>
 <h2 id="93-raccourcis">9.3 Raccourcis</h2>
 <table>
 <thead>
@@ -1032,9 +1053,10 @@ tail -50 ~/.config/shackcore-headless/server.log
 <p>Le LAN fiable est le sous-réseau IPv4 de l’interface LAN principale du serveur. La détection est automatique. La boucle locale <code>127.0.0.0/8</code> est également locale. Les autres adresses, y compris les adresses IPv6, sont distantes. ShackCore est utilisé directement, sans reverse proxy ; les en-têtes de proxy ne sont pas pris en compte.</p>
 <ul>
 <li>un navigateur du LAN fiable ouvre le profil opérateur sans mot de passe ;</li>
-<li>une session = un navigateur, un onglet ;</li>
+<li>une session propriétaire = un navigateur, un onglet ;</li>
+<li>pour le propriétaire, un second onglet, un second navigateur ou un autre appareil est refusé ;</li>
+<li>la session SWL, unique, peut être partagée entre les onglets d’un même navigateur ;</li>
 <li>un onglet actif ou en arrière-plan reste connecté, sans délai d’inactivité ;</li>
-<li>un second onglet, un second navigateur ou un autre appareil est refusé ;</li>
 <li>le rafraîchissement du même onglet conserve la session ;</li>
 <li>la fermeture du dernier onglet libère la session, après un court délai de grâce.</li>
 </ul>
@@ -1051,18 +1073,18 @@ tail -50 ~/.config/shackcore-headless/server.log
 </ul>
 <p>Quand un propriétaire est connecté, l’écran distant affiche un bandeau avec son indicatif et la connexion SWL est indisponible.</p>
 <h2 id="124-profil-swl">12.4 Profil SWL</h2>
-<p>Le profil SWL n’est disponible que si aucun propriétaire n’est connecté et si l’interrupteur SWL est activé. Une seule session SWL peut être active et elle est limitée à un onglet.</p>
+<p>Le profil SWL n’est disponible que si aucun propriétaire n’est connecté et si l’interrupteur SWL est activé. Une seule session SWL peut être active. Elle peut être partagée entre les onglets d’un même navigateur (par exemple l’iframe de démonstration et un nouvel onglet), mais reste refusée depuis un autre navigateur ou appareil.</p>
 <h3 id="interrupteur-du-profil-swl">Interrupteur du profil SWL</h3>
 <p>Dans <strong>MENU → SÉCURITÉ</strong>, le propriétaire LAN peut activer ou désactiver le profil SWL avec un interrupteur coulissant : <strong>orange = activé</strong>, <strong>gris = désactivé</strong>. Il est <strong>activé par défaut</strong>.</p>
 <p>Lorsqu’il est désactivé, aucune session SWL ne peut être ouverte ; le bouton <strong>Connexion SWL</strong> reste visible mais grisé sur l’écran de connexion. Une session SWL éventuellement active est terminée immédiatement avec un message cordial, et le blocage de 5 minutes est conservé. Le propriétaire local et le propriétaire distant ne sont pas affectés. Le changement est enregistré dans le journal. Sans mot de passe distant, plus aucun accès distant n’est alors possible.</p>
 <ul>
 <li>durée stricte : <strong>15 minutes</strong> à compter de l’ouverture ;</li>
-<li>autorisé : accorder la fréquence, changer de VFO A/B, permuter VFO A/B, de mode, de filtre ou de largeur, rappeler une mémoire, ajuster RF et SQL ;</li>
+<li>autorisé : accorder la fréquence, changer de VFO A/B, permuter VFO A/B, de mode, de filtre ou de largeur, rappeler une mémoire, ajuster RF et SQL, ainsi que les filtres, la largeur, PBT, NB, NR, notch, AGC, préampli et atténuateur ;</li>
 <li>le premier potentiomètre <strong>AF du transceiver</strong> est forcé à <strong>0</strong> et désactivé pour SWL ;</li>
 <li>RADE V1/V2 : <strong>RX ONLY</strong> est forcé, actif et verrouillé ; le bouton <strong>REPORTER</strong> ouvre le tableau public en <strong>lecture seule</strong> (SWL n’est pas enregistré comme station, l’indicatif « SWL » n’étant pas accepté par FreeDV Reporter) ; les transmissions restent bloquées ;</li>
 <li><strong>EXPERT CAT</strong> est entièrement désactivé ; les commandes <strong>METER</strong> et <strong>pas d’accord</strong> restent actives ;</li>
 <li>un compte à rebours des 15 minutes est affiché dans le bandeau, entre le QRA et la date, au format « XX mn : XX s avant déconnexion » : <strong>vert</strong> jusqu’à la dernière minute, puis <strong>rouge clignotant</strong> la dernière minute.</li>
-<li>interdit : RIT, XIT, split, puissance TX, syntoniseur/ATU, gain microphone, AGC, préampli, atténuateur, PBT, NB, NR, notch, modification de la configuration, CAT brut, écriture de mémoires, TUNE et toute émission (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, audio TX, transmission automatique) ;</li>
+<li>interdit : RIT, XIT, split, puissance TX, syntoniseur/ATU, gain microphone, modification de la configuration, CAT brut, écriture de mémoires, TUNE et toute émission (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, audio TX, transmission automatique) ;</li>
 <li>les boutons et commandes interdits restent visibles mais grisés, y compris en portrait et en écran carré ;</li>
 <li>l’indicatif affiché est remplacé par <strong>SWL</strong> ;</li>
 <li>une arrivée du propriétaire pendant une session SWL affiche un message cordial avec un compte à rebours de 10 secondes, puis déconnecte la session ;</li>
@@ -1080,7 +1102,7 @@ tail -50 ~/.config/shackcore-headless/server.log
 <li>AF, RF, SQL, gain microphone et puissance TX.</li>
 </ul>
 <p>Ces réglages sont restaurés à la fin de chaque session SWL : expiration des 15 minutes, fermeture volontaire, déconnexion ou expulsion par le propriétaire. En l’absence d’état propriétaire enregistré, l’état présent au démarrage du serveur sert de repli.</p>
-<p>Un redémarrage pendant une session SWL restaure l’état du propriétaire et démarre le blocage de 5 minutes. Le profil SWL ne peut donc jamais laisser la station dans un état incohérent ni empêcher le propriétaire de reprendre la main. La limitation à un seul onglet s’applique à tous les profils.</p>
+<p>Un redémarrage pendant une session SWL restaure l’état du propriétaire et démarre le blocage de 5 minutes. Le profil SWL ne peut donc jamais laisser la station dans un état incohérent ni empêcher le propriétaire de reprendre la main. La limitation à un seul onglet s’applique au profil propriétaire ; la session SWL peut être partagée entre les onglets d’un même navigateur.</p>
 <h2 id="126-journal-des-connexions">12.6 Journal des connexions</h2>
 <p>Le journal est conservé 30 jours dans <code>connections.log</code>. Chaque ligne est un objet JSON Lines avec :</p>
 <ul>

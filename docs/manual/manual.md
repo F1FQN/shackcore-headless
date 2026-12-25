@@ -56,11 +56,12 @@ ShackCore n’ouvre **aucune fenêtre d’application**. Le terminal sert unique
 - vérification de version au lancement, consentement réversible et statistiques de station chiffrées ;
 - serveur Linux en AppImage unique et clients navigateur multi-plateformes ;
 
-- VFO A/B, fréquence à 10 Hz, pas par défaut **100 Hz** ;
+- VFO A/B, grille **100 Hz** par défaut (10 Hz avec RIT/XIT ou après auto-calage), pas par défaut **100 Hz** ;
 - LSB, USB, AM, FM, CW, RTTY, DATA et modes DATA associés ;
-- filtres FIL1/2/3, PBT, NB, NR, notch, AGC ;
+- filtres FIL1/2/3, PBT, NB, NR, notch, AGC (voyants F/M/S) ;
 - S-mètre, puissance, TOS, ALC, compression ;
 - scope RF réel de l’IC-7300, waterfall et auto-calage ;
+- fenêtres de mode intégrées à l’écran et barres d’outils LOG / MACROS / AIDE ;
 - 16 mémoires persistantes ;
 - PTT par bouton ou barre d’espace, sécurité serveur ;
 - audio USB reçu et micro TX vers le CODEC USB ;
@@ -401,7 +402,9 @@ L’écran comporte :
 ## 6.2 Fréquence et VFO
 
 - VFO A/B, échange et copie ;
-- pas de 10 Hz à 25 kHz ;
+- grille **100 Hz** par défaut : les fréquences se terminent par 0 ;
+- le pas de 10 Hz n’est disponible qu’avec RIT/XIT actif ou temporairement après un auto-calage ;
+- un réglage manuel de fréquence réactive le verrou 100 Hz ;
 - **pas par défaut : 100 Hz** ;
 - clic sur le scope pour QSY ;
 - molette du panneau ;
@@ -409,7 +412,7 @@ L’écran comporte :
 
 ## 6.3 Modes et filtres
 
-Les boutons de mode : LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, DATA.
+Les boutons de mode : LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, MERCURY, DATA.
 
 Les filtres FIL1/2/3 sont propres au mode. CW et RTTY utilisent FIL1 par défaut.
 
@@ -421,6 +424,9 @@ AGC-M  MID
 AGC-S  SLOW
 AGC-O  OFF
 ```
+
+Trois petits voyants verts empilés indiquent le mode actif : FAST en haut,
+MID au milieu, SLOW en bas. AGC-O n’allume aucun voyant.
 
 ## 6.4 Mémoires
 
@@ -489,6 +495,8 @@ identique en bas à droite.
 
 En accès distant, CW, RTTY, SSTV, JS8 et RADE utilisent le pont audio du serveur pour l’émission ; le CODEC USB reste sur le PC serveur.
 
+Les fenêtres de mode sont **intégrées à l’écran du transceiver** : elles ne s’ouvrent plus en modale plein écran. Leur contenu défile à l’intérieur et l’interface principale reste accessible. Les actions **LOG**, **MACROS** et **AIDE** sont placées dans la barre d’outils du mode ; AIDE est toujours présent, MACROS seulement pour CW, RTTY, JS8 et Mercury.
+
 
 ## 7.1 CW
 
@@ -500,7 +508,8 @@ En accès distant, CW, RTTY, SSTV, JS8 et RADE utilisent le pont audio du serveu
 - vitesse estimée, pitch et état audio ;
 - message, vitesse 10–40 WPM, ENVOYER/STOP ;
 - keyer interne de l’IC-7300 ;
-- FIL1 (500 Hz) par défaut.
+- FIL1 (500 Hz) par défaut ;
+- barre d’outils **LOG / MACROS / AIDE**.
 
 ## 7.2 RTTY
 
@@ -515,9 +524,10 @@ En accès distant, CW, RTTY, SSTV, JS8 et RADE utilisent le pont audio du serveu
 - second décodeur de secours affiché sous le décodeur principal ;
 - **AFC** continu et auto-centrage ponctuel **AUTO** ;
 - indicatif détecté et alerte **CALL** optionnelle ;
-- FIL3 (600 Hz) par défaut ;
+- FIL1 (500 Hz) par défaut ;
 - sélecteur USB/LSB et inversion ;
-- LSB sous 10 MHz, USB au-dessus.
+- LSB sous 10 MHz, USB au-dessus ;
+- barre d’outils **LOG / MACROS / AIDE**.
 
 ## 7.3 SSTV
 
@@ -529,7 +539,8 @@ En accès distant, CW, RTTY, SSTV, JS8 et RADE utilisent le pont audio du serveu
 - bouton ENREGISTRER en PNG ;
 - **AUTO-SAUVEGARDE** des images reçues, côté serveur ;
 - correction automatique du slant ;
-- LSB sous 10 MHz, USB au-dessus.
+- LSB sous 10 MHz, USB au-dessus ;
+- barre d’outils **LOG / AIDE**.
 
 ### Sauvegarde automatique SSTV
 
@@ -560,7 +571,8 @@ reste disponible ; la valeur automatique est reportée dans la fenêtre.
 - stations, SNR et fréquence audio ;
 - messages, CQ, file de trames ;
 - émission au créneau suivant ;
-- **USB-D sur toutes les bandes**.
+- **USB-D sur toutes les bandes** ;
+- barre d’outils **LOG / MACROS / AIDE**.
 
 ## 7.5 Mercury 1.9.28
 
@@ -576,7 +588,8 @@ intégré au serveur sous forme de moteur natif piloté par son TNC TCP.
 - audio PulseAudio du CODEC USB ;
 - **PTT via rigctld**, partagé avec le CAT de ShackCore ;
 - journal ARQ, PTT, buffer, débit et SNR ;
-- CQ, écoute, connexion et messages.
+- CQ, écoute, connexion et messages ;
+- barre d’outils **LOG / MACROS / AIDE**.
 
 Le moteur est lancé depuis la fenêtre Mercury, puis arrêté lorsqu’elle est
 fermée. Il n’utilise ni Qt ni Xvfb : le binaire Mercury est headless.
@@ -597,7 +610,8 @@ version Mercury compatible.
 - écoute analogique ;
 - spectres micro TX et bande reçue RX ;
 - message FreeDV vide par défaut ;
-- **RX ONLY** bloque PTT, espace, CQ et messages.
+- **RX ONLY** bloque PTT, espace, CQ et messages ;
+- barre d’outils **LOG / AIDE**.
 
 RADE V1 utilise **DATA LSB-D** sous 10 MHz (USB-D sur 60 m et au-dessus) ;
 RADE V2 utilise **DATA USB-D** sur toutes les bandes.
@@ -623,7 +637,7 @@ ShackCore 1.0.37 by <indicatif>
 
 ### Journal QSO
 
-- journal local persistant, accessible par le bouton **QSO** du bandeau et des fenêtres de mode ;
+- journal local persistant, accessible par le bouton **LOG** des barres d’outils des modes ;
 - préremplissage de l’indicatif, de la bande, de la fréquence, du mode et des RST ;
 - recherche, modification et suppression ;
 - export et import **ADIF** ;
@@ -633,7 +647,18 @@ ShackCore 1.0.37 by <indicatif>
 
 - macros configurables pour CW, RTTY, JS8 et Mercury ;
 - variables `{CALL}`, `{TO}`, `{QRA}`, `{GRID}`, `{FREQ}`, `{MODE}`, `{UTC}`, `{DATE}`, `{NAME}` et `{SERIAL}` ;
-- barre de boutons dans chaque fenêtre de mode et éditeur dans l’onglet **MACROS** du journal.
+- barre de macros dans les fenêtres CW, RTTY, JS8 et Mercury ; le bouton **MACROS** de la barre d’outils ouvre l’éditeur dans une fenêtre flottante.
+
+## 7.9 Fenêtres de mode et outils
+
+Les fenêtres CW, RTTY, SSTV, JS8, Mercury et RADE sont intégrées à l’écran du transceiver. Leur contenu défile dans le panneau et la croix de l’en-tête referme la fenêtre. Les fenêtres LOG, MACROS et AIDE sont flottantes, déplaçables et ne bloquent pas l’interface.
+
+- **LOG** ouvre le journal QSO sans quitter le mode ;
+- **MACROS** ouvre l’éditeur de macros du mode (CW, RTTY, JS8 et Mercury) ;
+- **AIDE** ouvre le guide du mode ; le guide RADE est dédié ;
+- **Fermer** (✕) referme le mode et restaure le contexte précédent.
+
+Les guides intégrés sont disponibles en cinq langues ; ils documentent les réglages, l’exploitation et les boutons de chaque mode.
 
 # 8. Fréquences d'appel {#frequences}
 
@@ -712,7 +737,7 @@ Pas de fréquence FreeDV par défaut sur 30 m ou 6 m. RADE V2 utilise l’USB su
 
 ## 9.2 Aides de mode
 
-Les boutons **AIDE** de CW, RTTY, SSTV, JS8, Mercury et RADE ouvrent un guide intégré.
+Les boutons **AIDE** de CW, RTTY, SSTV, JS8, Mercury et RADE ouvrent un guide flottant non modal, déplaçable. Le guide RADE est dédié ; les cinq autres partagent le même panneau. Les guides sont disponibles en cinq langues et documentent les réglages, l’exploitation et les boutons de chaque mode.
 
 ## 9.3 Raccourcis
 

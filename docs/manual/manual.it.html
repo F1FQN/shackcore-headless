@@ -73,12 +73,13 @@
 <p>server Linux come AppImage unico e client browser multipiattaforma;</p>
 </li>
 <li>
-<p>VFO A/B, frequenza a 10 Hz, passo predefinito <strong>100 Hz</strong>;</p>
+<p>VFO A/B, griglia <strong>100 Hz</strong> per impostazione predefinita (10 Hz con RIT/XIT o dopo la calibrazione automatica), passo predefinito <strong>100 Hz</strong>;</p>
 </li>
 <li>LSB, USB, AM, FM, CW, RTTY, DATA e modalità DATA associate;</li>
-<li>filtri FIL1/2/3, PBT, NB, NR, notch, AGC;</li>
+<li>filtri FIL1/2/3, PBT, NB, NR, notch, AGC (spie F/M/S);</li>
 <li>S-metro, potenza, SWR, ALC, compressione;</li>
 <li>SCOPE RF reale dell'IC-7300, cascata e calibrazione automatica;</li>
+<li>finestre di modalità integrate nello schermo e barre degli strumenti LOG / MACROS / AIUTO;</li>
 <li>16 memorie persistenti;</li>
 <li>PTT tramite pulsante o barra spaziatrice, sicurezza del server;</li>
 <li>Ricezione audio USB e micro TX al CODEC USB;</li>
@@ -442,14 +443,16 @@ digitale: <code>output:iec958-stereo+input:analog-stereo</code>.</p>
 <h2 id="62-frequenza-e-vfo">6.2 Frequenza e VFO</h2>
 <ul>
 <li>VFO A/B, scambio e copia;</li>
-<li>passi da 10 Hz a 25 kHz;</li>
-<li><strong>non per impostazione predefinita: 100 Hz</strong>;</li>
-<li>cliccare sull'SCOPE per QSY;</li>
-<li>quadrante del pannello;</li>
-<li>frecce <code>↑</code>/<code>↓</code> per accordare, <code>←</code>/<code>→</code> per l'altezza.</li>
+<li>griglia <strong>100 Hz</strong> per impostazione predefinita: le frequenze terminano con 0;</li>
+<li>il passo di 10 Hz è disponibile solo con RIT/XIT attivi o temporaneamente dopo una calibrazione automatica;</li>
+<li>una regolazione manuale della frequenza riattiva il blocco dei 100 Hz;</li>
+<li><strong>passo predefinito: 100 Hz</strong>;</li>
+<li>clic sullo SCOPE per QSY;</li>
+<li>rotella del pannello;</li>
+<li>frecce <code>↑</code>/<code>↓</code> per accordare, <code>←</code>/<code>→</code> per il passo.</li>
 </ul>
 <h2 id="63-modalita-e-filtri">6.3 Modalità e filtri</h2>
-<p>Pulsanti modalità: LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, DATA.</p>
+<p>Pulsanti modalità: LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, MERCURY, DATA.</p>
 <p>I filtri FIL1/2/3 sono specifici della modalità. CW e RTTY usano FIL1 per impostazione predefinita.</p>
 <p>Il pulsante AGC visualizza la modalità corrente:</p>
 <pre><code class="language-text">AGC-F  FAST
@@ -457,6 +460,8 @@ AGC-M  MID
 AGC-S  SLOW
 AGC-O  OFF
 </code></pre>
+<p>Tre piccole spie verdi sovrapposte indicano la modalità attiva: FAST in alto,
+MID al centro, SLOW in basso. AGC-O non accende alcuna spia.</p>
 <h2 id="64-ricordi">6.4 Ricordi</h2>
 <p>Le 16 memorie contengono nome, frequenza, modalità, filtro, larghezza e stato del TUNER.</p>
 <h2 id="65-misuratori-s-e-tx">6,5 misuratori S e TX</h2>
@@ -513,6 +518,7 @@ identico in basso a destra.</p>
 </blockquote>
 <h1 id="modes">7. Modalità di lavoro</h1>
 <p>Nell'accesso remoto, CW, RTTY, SSTV, JS8 e RADE utilizzano il bridge audio del server per la trasmissione; il CODEC USB rimane sul PC server.</p>
+<p>Le finestre di modalità sono <strong>integrate nello schermo del ricetrasmettitore</strong>: non si aprono più come finestre modali a schermo intero. Il loro contenuto scorre all'interno e l'interfaccia principale rimane accessibile. Le azioni <strong>LOG</strong>, <strong>MACROS</strong> e <strong>AIUTO</strong> sono collocate nella barra degli strumenti della modalità; AIUTO è sempre presente, MACROS solo per CW, RTTY, JS8 e Mercury.</p>
 <h2 id="71-cw">7.1 CW</h2>
 <p><img alt="⟦Modalità H31⟧" src="img-it/cw.png" /></p>
 <ul>
@@ -522,7 +528,8 @@ identico in basso a destra.</p>
 <li>velocità stimata, tono e stato dell'audio;</li>
 <li>messaggio, velocità 10–40 WPM, INVIA/STOP;</li>
 <li>keyer interno dell'IC-7300;</li>
-<li>FIL1 (500 Hz) per impostazione predefinita.</li>
+<li>FIL1 (500 Hz) per impostazione predefinita;</li>
+<li>barra degli strumenti <strong>LOG / MACROS / AIUTO</strong>.</li>
 </ul>
 <h2 id="72-rtty">7.2 RTTY</h2>
 <p><img alt="Modalità RTTY" src="img-it/rtty.png" /></p>
@@ -536,9 +543,10 @@ identico in basso a destra.</p>
 <li>secondo decodificatore mostrato sotto quello principale;</li>
 <li><strong>AFC</strong> continuo e centratura automatica puntuale <strong>AUTO</strong>;</li>
 <li>indicativo rilevato e allarme <strong>CALL</strong> opzionale;</li>
-<li>FIL3 (600 Hz) predefinito;</li>
+<li>FIL1 (500 Hz) predefinito;</li>
 <li>selettore USB/LSB e inversione;</li>
-<li>LSB sotto 10 MHz, USB sopra.</li>
+<li>LSB sotto 10 MHz, USB sopra;</li>
+<li>barra degli strumenti <strong>LOG / MACROS / AIUTO</strong>.</li>
 </ul>
 <h2 id="73-sstv">7.3 SSTV</h2>
 <p><img alt="Modalità SSTV" src="img-it/sstv.png" /></p>
@@ -549,7 +557,8 @@ identico in basso a destra.</p>
 <li>pulsante SALVA in PNG;</li>
 <li><strong>SALVATAGGIO AUTOMATICO</strong> delle immagini ricevute, sul server;</li>
 <li>correzione automatica dello slant;</li>
-<li>LSB sotto 10 MHz, USB sopra.</li>
+<li>LSB sotto 10 MHz, USB sopra;</li>
+<li>barra degli strumenti <strong>LOG / AIUTO</strong>.</li>
 </ul>
 <h3 id="salvataggio-automatico-sstv">Salvataggio automatico SSTV</h3>
 <p>Il pulsante <strong>AUTO-SAVE: OFF/ON</strong> attiva la scrittura automatica di ogni
@@ -578,7 +587,8 @@ mostrato nella finestra.</p>
 <li>stazioni, SNR e frequenza audio;</li>
 <li>messaggi, CQ, coda di trame;</li>
 <li>trasmissione allo slot successivo;</li>
-<li><strong>USB-D su tutte le bande</strong>.</li>
+<li><strong>USB-D su tutte le bande</strong>;</li>
+<li>barra degli strumenti <strong>LOG / MACROS / AIUTO</strong>.</li>
 </ul>
 <h2 id="75-mercury-1928">7.5 Mercury 1.9.28</h2>
 <p><img alt="Mercury Finestra" src="img-it/mercury.png" /></p>
@@ -592,7 +602,8 @@ integrato nel server sotto forma di motore nativo pilotato dal suo TNC TCP.</p>
 <li>Audio PulseAudio dal CODEC USB;</li>
 <li><strong>PTT tramite rigctld</strong>, condiviso con ShackCore CAT;</li>
 <li>ARQ, PTT, buffer, flusso e SNR log;</li>
-<li>QC, ascolto, connessione e messaggi.</li>
+<li>CQ, ascolto, connessione e messaggi;</li>
+<li>barra degli strumenti <strong>LOG / MACROS / AIUTO</strong>.</li>
 </ul>
 <p>Il motore viene avviato dalla finestra Mercury, quindi fermato quando lo è
 chiuso. Non utilizza Qt o Xvfb: il binario Mercury è headless.</p>
@@ -610,7 +621,8 @@ versione compatibile Mercury.</p>
 <li>ascolto analogico;</li>
 <li>spettri micro TX e banda ricevuta RX;</li>
 <li>messaggio FreeDV vuoto per impostazione predefinita;</li>
-<li><strong>RX ONLY</strong> blocca PTT, spazio, CQ e messaggi.</li>
+<li><strong>RX ONLY</strong> blocca PTT, spazio, CQ e messaggi;</li>
+<li>barra degli strumenti <strong>LOG / AIUTO</strong>.</li>
 </ul>
 <p>RADE V1 utilizza <strong>DATA LSB-D</strong> sotto 10 MHz (USB-D su 60 m e oltre);
 RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
@@ -630,7 +642,7 @@ RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
 <h2 id="78-registro-qso-e-macro">7.8 Registro QSO e macro</h2>
 <h3 id="registro-qso">Registro QSO</h3>
 <ul>
-<li>registro locale persistente, accessibile dal pulsante <strong>QSO</strong> della barra superiore e delle finestre di modalità;</li>
+<li>registro locale persistente, accessibile dal pulsante <strong>LOG</strong> delle barre degli strumenti delle modalità;</li>
 <li>precompilazione di indicativo, banda, frequenza, modalità e RST;</li>
 <li>ricerca, modifica ed eliminazione;</li>
 <li>esportazione e importazione <strong>ADIF</strong>;</li>
@@ -640,8 +652,17 @@ RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
 <ul>
 <li>macro configurabili per CW, RTTY, JS8 e Mercury;</li>
 <li>variabili <code>{CALL}</code>, <code>{TO}</code>, <code>{QRA}</code>, <code>{GRID}</code>, <code>{FREQ}</code>, <code>{MODE}</code>, <code>{UTC}</code>, <code>{DATE}</code>, <code>{NAME}</code> e <code>{SERIAL}</code>;</li>
-<li>barra di pulsanti in ogni finestra di modalità ed editor nella scheda <strong>MACROS</strong> del registro.</li>
+<li>barra di macro nelle finestre CW, RTTY, JS8 e Mercury; il pulsante <strong>MACROS</strong> della barra degli strumenti apre l'editor in una finestra flottante.</li>
 </ul>
+<h2 id="79-finestre-di-modalita-e-strumenti">7.9 Finestre di modalità e strumenti</h2>
+<p>Le finestre CW, RTTY, SSTV, JS8, Mercury e RADE sono integrate nello schermo del ricetrasmettitore. Il loro contenuto scorre nel pannello e la croce dell'intestazione chiude la finestra. Le finestre LOG, MACROS e AIUTO sono flottanti, spostabili e non bloccano l'interfaccia.</p>
+<ul>
+<li><strong>LOG</strong> apre il registro QSO senza lasciare la modalità;</li>
+<li><strong>MACROS</strong> apre l'editor di macro della modalità (CW, RTTY, JS8 e Mercury);</li>
+<li><strong>AIUTO</strong> apre la guida della modalità; la guida RADE è dedicata;</li>
+<li><strong>Chiudi</strong> (✕) chiude la finestra della modalità e ripristina il contesto precedente.</li>
+</ul>
+<p>Le guide integrate sono disponibili in cinque lingue; documentano le impostazioni, il funzionamento e i pulsanti di ciascuna modalità.</p>
 <h1 id="frequences">8. Frequenze di chiamata</h1>
 <h2 id="81-freedv-rade">8.1 FreeDV / RADE</h2>
 <table>
@@ -889,8 +910,8 @@ RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
 <li><strong>SICUREZZA</strong>: password remota e registro connessioni, solo proprietario LAN;</li>
 <li><strong>INFORMAZIONI</strong>: versione e crediti.</li>
 </ul>
-<h2 id="92-aiuti-alla-moda">9.2 Aiuti alla moda</h2>
-<p>I pulsanti <strong>AIUTO</strong> di CW, RTTY, SSTV, JS8, Mercury e RADE aprono una guida integrata.</p>
+<h2 id="92-aiuti-delle-modalita">9.2 Aiuti delle modalità</h2>
+<p>I pulsanti <strong>AIUTO</strong> di CW, RTTY, SSTV, JS8, Mercury e RADE aprono una guida flottante non modale, spostabile. La guida RADE è dedicata; le altre cinque condividono lo stesso pannello. Le guide sono disponibili in cinque lingue e documentano le impostazioni, il funzionamento e i pulsanti di ciascuna modalità.</p>
 <h2 id="93-scorciatoie">9.3 Scorciatoie</h2>
 <table>
 <thead>
@@ -1033,9 +1054,10 @@ tail -50 ~/.config/shackcore-headless/server.log
 <p>Il LAN affidabile è la sottorete IPv4 dell’interfaccia LAN principale del server. Il rilevamento è automatico. Il loopback <code>127.0.0.0/8</code> è anch’esso locale. Gli altri indirizzi, compresi gli indirizzi IPv6, sono remoti. ShackCore si usa direttamente, senza reverse proxy; le intestazioni di proxy non vengono considerate.</p>
 <ul>
 <li>un browser del LAN affidabile apre il profilo operatore senza password;</li>
-<li>una sessione = un browser, una scheda;</li>
+<li>una sessione proprietario = un browser, una scheda;</li>
+<li>per il proprietario, una seconda scheda, un secondo browser o un altro dispositivo vengono rifiutati;</li>
+<li>l’unica sessione SWL può essere condivisa tra le schede dello stesso browser;</li>
 <li>una scheda attiva o in secondo piano resta connessa, senza timeout di inattività;</li>
-<li>una seconda scheda, un secondo browser o un altro dispositivo vengono rifiutati;</li>
 <li>l’aggiornamento della stessa scheda conserva la sessione;</li>
 <li>la chiusura dell’ultima scheda libera la sessione dopo un breve periodo di tolleranza.</li>
 </ul>
@@ -1052,18 +1074,18 @@ tail -50 ~/.config/shackcore-headless/server.log
 </ul>
 <p>Mentre un proprietario è connesso, lo schermo remoto mostra un avviso con il suo indicativo e la connessione SWL non è disponibile.</p>
 <h2 id="124-profilo-swl">12.4 Profilo SWL</h2>
-<p>Il profilo SWL è disponibile solo quando non è connesso alcun proprietario e l’interruttore SWL è attivo. Può essere attiva una sola sessione SWL ed è limitata a una scheda.</p>
+<p>Il profilo SWL è disponibile solo quando non è connesso alcun proprietario e l’interruttore SWL è attivo. Può essere attiva una sola sessione SWL. Può essere condivisa tra le schede dello stesso browser (per esempio l’iframe della dimostrazione e una nuova scheda), ma resta rifiutata da un altro browser o dispositivo.</p>
 <h3 id="interruttore-del-profilo-swl">Interruttore del profilo SWL</h3>
 <p>In <strong>MENU → SICUREZZA</strong>, il proprietario del LAN può attivare o disattivare il profilo SWL con un interruttore a scorrimento: <strong>arancione = attivo</strong>, <strong>grigio = disattivato</strong>. È <strong>attivo per impostazione predefinita</strong>.</p>
 <p>Quando è disattivato, non è possibile aprire alcuna sessione SWL; il pulsante <strong>Connessione SWL</strong> resta visibile ma in grigio nella schermata di accesso. Qualsiasi sessione SWL attiva viene chiusa immediatamente con un messaggio cordiale e il blocco di 5 minuti viene conservato. I proprietari locale e remoto non sono interessati. La modifica viene registrata nel registro. Senza password remota, non è più possibile alcun accesso remoto.</p>
 <ul>
 <li>durata rigorosa: <strong>15 minuti</strong> dall’apertura;</li>
-<li>consentito: accordare la frequenza, cambiare o scambiare VFO A/B, modo, filtro o larghezza, richiamare una memoria, regolare RF e SQL;</li>
+<li>consentito: accordare la frequenza, cambiare o scambiare VFO A/B, modo, filtro o larghezza, richiamare una memoria, regolare RF e SQL, nonché filtri, PBT, NB, NR, notch, AGC, preamplificatore e attenuatore;</li>
 <li>il primo potenziometro <strong>AF del ricetrasmettitore</strong> viene forzato a <strong>0</strong> e disattivato per SWL;</li>
 <li>RADE V1/V2: <strong>RX ONLY</strong> viene forzato, attivo e bloccato; il pulsante <strong>REPORTER</strong> apre il pannello pubblico in <strong>sola lettura</strong> (SWL non viene registrato come stazione, poiché FreeDV Reporter non accetta il nominativo «SWL»); la trasmissione resta bloccata;</li>
 <li><strong>EXPERT CAT</strong> è completamente disattivato; i comandi <strong>METER</strong> e <strong>passo di sintonia</strong> restano attivi;</li>
 <li>un conto alla rovescia di 15 minuti è mostrato nell’intestazione, tra QRA e data, nel formato «XX min : XX s prima della disconnessione»: <strong>verde</strong> fino all’ultimo minuto, poi <strong>rosso lampeggiante</strong> nell’ultimo minuto.</li>
-<li>vietato: RIT, XIT, split, potenza TX, sintonizzatore/ATU, guadagno microfono, AGC, preamplificatore, attenuatore, PBT, NB, NR, notch, modifica della configurazione, CAT grezzo, scrittura di memorie, TUNE e qualsiasi trasmissione (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, audio TX, trasmissione automatica);</li>
+<li>vietato: RIT, XIT, split, potenza TX, sintonizzatore/ATU, guadagno microfono, modifica della configurazione, CAT grezzo, scrittura di memorie, TUNE e qualsiasi trasmissione (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, audio TX, trasmissione automatica);</li>
 <li>pulsanti e controlli vietati restano visibili ma in grigio, anche in formato verticale e quadrato;</li>
 <li>l’indicativo visualizzato viene sostituito da <strong>SWL</strong>;</li>
 <li>l’arrivo del proprietario durante una sessione SWL mostra un messaggio cordiale con un conto alla rovescia di 10 secondi, poi disconnette la sessione;</li>
@@ -1081,7 +1103,7 @@ tail -50 ~/.config/shackcore-headless/server.log
 <li>AF, RF, SQL, guadagno microfono e potenza TX.</li>
 </ul>
 <p>Queste impostazioni vengono ripristinate alla fine di ogni sessione SWL: scadenza dei 15 minuti, chiusura volontaria, disconnessione o espulsione da parte del proprietario. Se non esiste uno stato del proprietario salvato, si usa come ripiego lo stato presente all’avvio del server.</p>
-<p>Un riavvio durante una sessione SWL ripristina lo stato del proprietario e avvia il blocco di 5 minuti. Il profilo SWL non può quindi mai lasciare la stazione in uno stato incoerente né impedire al proprietario di riprendere il controllo. Il limite di una sola scheda vale per tutti i profili.</p>
+<p>Un riavvio durante una sessione SWL ripristina lo stato del proprietario e avvia il blocco di 5 minuti. Il profilo SWL non può quindi mai lasciare la stazione in uno stato incoerente né impedire al proprietario di riprendere il controllo. Il limite di una sola scheda vale per il profilo proprietario; la sessione SWL può essere condivisa tra le schede dello stesso browser.</p>
 <h2 id="126-registro-connessioni">12.6 Registro connessioni</h2>
 <p>Il registro viene conservato 30 giorni in <code>connections.log</code>. Ogni riga è un oggetto JSON Lines con:</p>
 <ul>

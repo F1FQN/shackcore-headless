@@ -73,12 +73,13 @@
 <p>Linux server as a single AppImage and multi-platform browser clients;</p>
 </li>
 <li>
-<p>VFO A/B, frequency at 10 Hz, default step <strong>100 Hz</strong>;</p>
+<p>VFO A/B, <strong>100 Hz</strong> grid by default (10 Hz with RIT/XIT or after auto-calibration), default step <strong>100 Hz</strong>;</p>
 </li>
 <li>LSB, USB, AM, FM, CW, RTTY, DATA and associated DATA modes;</li>
-<li>FIL1/2/3, PBT, NB, NR, notch, AGC filters;</li>
+<li>FIL1/2/3, PBT, NB, NR, notch, AGC filters (F/M/S LEDs);</li>
 <li>S-meter, power, SWR, ALC, compression;</li>
 <li>real RF scope of the IC-7300, waterfall and auto-calibration;</li>
+<li>mode windows embedded in the screen and LOG / MACROS / HELP toolbars;</li>
 <li>16 persistent memories;</li>
 <li>PTT by button or space bar, server security;</li>
 <li>USB audio received and micro TX to USB CODEC;</li>
@@ -442,14 +443,16 @@ digital: <code>output:iec958-stereo+input:analog-stereo</code>.</p>
 <h2 id="62-frequency-and-vfo">6.2 Frequency and VFO</h2>
 <ul>
 <li>VFO A/B, exchange and copy;</li>
-<li>steps from 10 Hz to 25 kHz;</li>
-<li><strong>not by default: 100 Hz</strong>;</li>
+<li><strong>100 Hz</strong> grid by default: frequencies end in 0;</li>
+<li>the 10 Hz step is only available with RIT/XIT active or temporarily after auto-calibration;</li>
+<li>a manual frequency adjustment re-enables the 100 Hz lock;</li>
+<li><strong>default step: 100 Hz</strong>;</li>
 <li>click on the scope for QSY;</li>
 <li>panel dial;</li>
-<li>arrows <code>↑</code>/<code>↓</code> to tune, <code>←</code>/<code>→</code> for pitch.</li>
+<li>arrows <code>↑</code>/<code>↓</code> to tune, <code>←</code>/<code>→</code> for step.</li>
 </ul>
 <h2 id="63-modes-and-filters">6.3 Modes and filters</h2>
-<p>Mode buttons: LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, DATA.</p>
+<p>Mode buttons: LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, MERCURY, DATA.</p>
 <p>FIL1/2/3 filters are mode specific. CW and RTTY use FIL1 by default.</p>
 <p>The AGC button displays the current mode:</p>
 <pre><code class="language-text">AGC-F  FAST
@@ -457,6 +460,8 @@ AGC-M  MID
 AGC-S  SLOW
 AGC-O  OFF
 </code></pre>
+<p>Three small stacked green LEDs indicate the active mode: FAST at the top,
+MID in the middle, SLOW at the bottom. AGC-O lights none of them.</p>
 <h2 id="64-memories">6.4 Memories</h2>
 <p>The 16 memories contain name, frequency, mode, filter, width and TUNER status.</p>
 <h2 id="65-s-meter-and-tx-meters">6.5 S-meter and TX meters</h2>
@@ -513,6 +518,7 @@ identical at the bottom right.</p>
 </blockquote>
 <h1 id="modes">7. Working Modes</h1>
 <p>In remote access, CW, RTTY, SSTV, JS8 and RADE use the server's audio bridge for transmitting; the USB CODEC remains on the server PC.</p>
+<p>The mode windows are <strong>embedded in the transceiver screen</strong>: they no longer open as a full-screen modal. Their content scrolls inside them and the main interface remains accessible. The <strong>LOG</strong>, <strong>MACROS</strong> and <strong>HELP</strong> actions are located in the mode toolbar; HELP is always present, MACROS only for CW, RTTY, JS8 and Mercury.</p>
 <h2 id="71-cw">7.1 CW</h2>
 <p><img alt="CW Mode" src="img-en/cw.png" /></p>
 <ul>
@@ -522,7 +528,8 @@ identical at the bottom right.</p>
 <li>estimated speed, pitch and audio status;</li>
 <li>message, speed 10–40 WPM, SEND/STOP;</li>
 <li>internal keyer of the IC-7300;</li>
-<li>FIL1 (500 Hz) by default.</li>
+<li>FIL1 (500 Hz) by default;</li>
+<li><strong>LOG / MACROS / HELP</strong> toolbar.</li>
 </ul>
 <h2 id="72-rtty">7.2 RTTY</h2>
 <p><img alt="RTTY mode" src="img-en/rtty.png" /></p>
@@ -536,9 +543,10 @@ identical at the bottom right.</p>
 <li>secondary decoder displayed below the main decoder;</li>
 <li>continuous <strong>AFC</strong> and one-shot <strong>AUTO</strong> centering;</li>
 <li>detected callsign and optional <strong>CALL</strong> alert;</li>
-<li>FIL3 (600 Hz) by default;</li>
+<li>FIL1 (500 Hz) by default;</li>
 <li>USB/LSB and inversion selector;</li>
-<li>LSB below 10 MHz, USB above.</li>
+<li>LSB below 10 MHz, USB above;</li>
+<li><strong>LOG / MACROS / HELP</strong> toolbar.</li>
 </ul>
 <h2 id="73-sstv">7.3 SSTV</h2>
 <p><img alt="SSTV Mode" src="img-en/sstv.png" /></p>
@@ -549,7 +557,8 @@ identical at the bottom right.</p>
 <li>SAVE button in PNG;</li>
 <li><strong>AUTO-SAVE</strong> of received images, server-side;</li>
 <li>automatic slant correction;</li>
-<li>LSB below 10 MHz, USB above.</li>
+<li>LSB below 10 MHz, USB above;</li>
+<li><strong>LOG / HELP</strong> toolbar.</li>
 </ul>
 <h3 id="sstv-auto-save">SSTV auto-save</h3>
 <p>The <strong>AUTO-SAVE: OFF/ON</strong> button activates automatic writing of each image
@@ -577,7 +586,8 @@ value is shown in the window.</p>
 <li>stations, SNR and audio frequency;</li>
 <li>messages, CQ, frame queue;</li>
 <li>transmission at the next slot;</li>
-<li><strong>USB-D on all bands</strong>.</li>
+<li><strong>USB-D on all bands</strong>;</li>
+<li><strong>LOG / MACROS / HELP</strong> toolbar.</li>
 </ul>
 <h2 id="75-mercury-1928">7.5 Mercury 1.9.28</h2>
 <p><img alt="Mercury Window" src="img-en/mercury.png" /></p>
@@ -591,7 +601,8 @@ integrated into the server in the form of a native engine driven by its TNC TCP.
 <li>PulseAudio audio from the USB CODEC;</li>
 <li><strong>PTT via rigctld</strong>, shared with ShackCore CAT;</li>
 <li>ARQ, PTT, buffer, flow and SNR log;</li>
-<li>QC, listening, connection and messages.</li>
+<li>QC, listening, connection and messages;</li>
+<li><strong>LOG / MACROS / HELP</strong> toolbar.</li>
 </ul>
 <p>The engine is started from the Mercury window, then stopped when it is
 closed. It does not use Qt or Xvfb: the Mercury binary is headless.</p>
@@ -609,7 +620,8 @@ compatible Mercury version.</p>
 <li>SWITCH TO ANALOG;</li>
 <li>micro TX spectra and received RX band;</li>
 <li>FreeDV message empty by default;</li>
-<li><strong>RX ONLY</strong> blocks PTT, space, CQ and messages.</li>
+<li><strong>RX ONLY</strong> blocks PTT, space, CQ and messages;</li>
+<li><strong>LOG / HELP</strong> toolbar.</li>
 </ul>
 <p>RADE V1 uses <strong>DATA LSB-D</strong> below 10 MHz (USB-D on 60 m and above);
 RADE V2 uses <strong>DATA USB-D</strong> on all bands.</p>
@@ -629,7 +641,7 @@ RADE V2 uses <strong>DATA USB-D</strong> on all bands.</p>
 <h2 id="78-qso-log-and-macros">7.8 QSO Log and Macros</h2>
 <h3 id="qso-log">QSO Log</h3>
 <ul>
-<li>persistent local log, accessible from the <strong>QSO</strong> button in the top bar and mode windows;</li>
+<li>persistent local log, accessible from the <strong>LOG</strong> button in the mode toolbars;</li>
 <li>callsign, band, frequency, mode and RST pre-fill;</li>
 <li>search, edit and delete;</li>
 <li><strong>ADIF</strong> export and import;</li>
@@ -639,8 +651,17 @@ RADE V2 uses <strong>DATA USB-D</strong> on all bands.</p>
 <ul>
 <li>configurable macros for CW, RTTY, JS8 and Mercury;</li>
 <li>variables <code>{CALL}</code>, <code>{TO}</code>, <code>{QRA}</code>, <code>{GRID}</code>, <code>{FREQ}</code>, <code>{MODE}</code>, <code>{UTC}</code>, <code>{DATE}</code>, <code>{NAME}</code> and <code>{SERIAL}</code>;</li>
-<li>button bar in each mode window and editor in the <strong>MACROS</strong> tab of the log.</li>
+<li>macro bar in the CW, RTTY, JS8 and Mercury windows; the <strong>MACROS</strong> button in the toolbar opens the editor in a floating window.</li>
 </ul>
+<h2 id="79-mode-windows-and-tools">7.9 Mode Windows and Tools</h2>
+<p>The CW, RTTY, SSTV, JS8, Mercury and RADE windows are embedded in the transceiver screen. Their content scrolls in the panel and the cross in the header closes the window. The LOG, MACROS and HELP windows are floating, movable and do not block the interface.</p>
+<ul>
+<li><strong>LOG</strong> opens the QSO log without leaving the mode;</li>
+<li><strong>MACROS</strong> opens the mode's macro editor (CW, RTTY, JS8 and Mercury);</li>
+<li><strong>HELP</strong> opens the mode guide; the RADE guide is dedicated;</li>
+<li><strong>Close</strong> (✕) closes the mode and restores the previous context.</li>
+</ul>
+<p>The integrated guides are available in five languages; they document the settings, operation and buttons of each mode.</p>
 <h1 id="frequences">8. Calling Frequencies</h1>
 <h2 id="81-freedv-rade">8.1 FreeDV / RADE</h2>
 <table>
@@ -888,8 +909,8 @@ RADE V2 uses <strong>DATA USB-D</strong> on all bands.</p>
 <li><strong>SECURITY</strong>: remote password and connection log, LAN owner only;</li>
 <li><strong>ABOUT</strong>: version and credits.</li>
 </ul>
-<h2 id="92-fashion-aids">9.2 Fashion Aids</h2>
-<p>The <strong>HELP</strong> buttons of CW, RTTY, SSTV, JS8, Mercury and RADE open an integrated guide.</p>
+<h2 id="92-mode-help">9.2 Mode Help</h2>
+<p>The <strong>HELP</strong> buttons of CW, RTTY, SSTV, JS8, Mercury and RADE open a floating, non-modal, movable guide. The RADE guide is dedicated; the other five share the same panel. The guides are available in five languages and document the settings, operation and buttons of each mode.</p>
 <h2 id="93-shortcuts">9.3 Shortcuts</h2>
 <table>
 <thead>
@@ -1032,9 +1053,10 @@ tail -50 ~/.config/shackcore-headless/server.log
 <p>The trusted LAN is the IPv4 subnet of the server's primary LAN interface. Detection is automatic. Loopback <code>127.0.0.0/8</code> is also local. Other addresses, including IPv6 addresses, are remote. ShackCore is used directly, without a reverse proxy; proxy headers are not trusted.</p>
 <ul>
 <li>a browser on the trusted LAN opens the operator profile without a password;</li>
-<li>one session = one browser tab;</li>
+<li>one owner session = one browser tab;</li>
+<li>for the owner, a second tab, a second browser or another device is refused;</li>
+<li>the single SWL session can be shared between tabs of the same browser;</li>
 <li>an active or background tab remains connected; there is no inactivity timeout;</li>
-<li>a second tab, a second browser or another device is refused;</li>
 <li>refreshing the same tab preserves the session;</li>
 <li>closing the last tab releases the session after a short grace period.</li>
 </ul>
@@ -1051,18 +1073,18 @@ tail -50 ~/.config/shackcore-headless/server.log
 </ul>
 <p>While an owner is connected, the remote screen shows a banner with their callsign and the SWL connection is unavailable.</p>
 <h2 id="124-swl-profile">12.4 SWL profile</h2>
-<p>The SWL profile is available only when no owner is connected and the SWL switch is enabled. Only one SWL session can be active, and it is limited to one tab.</p>
+<p>The SWL profile is available only when no owner is connected and the SWL switch is enabled. Only one SWL session can be active. It can be shared between tabs of the same browser (for example the demonstration iframe and a new tab), but is still refused from another browser or device.</p>
 <h3 id="swl-profile-switch">SWL profile switch</h3>
 <p>In <strong>MENU → SECURITY</strong>, the LAN owner can enable or disable the SWL profile with a sliding switch: <strong>orange = enabled</strong>, <strong>grey = disabled</strong>. It is <strong>enabled by default</strong>.</p>
 <p>When disabled, no SWL session can be opened; the <strong>SWL connection</strong> button remains visible but greyed out on the login screen. Any active SWL session is ended immediately with a friendly message, and the 5-minute block is preserved. Local and remote owners are unaffected. The change is recorded in the log. Without a remote password, no remote access is then possible.</p>
 <ul>
 <li>strict duration: <strong>15 minutes</strong> from opening;</li>
-<li>allowed: tune the frequency, change or swap VFO A/B, change mode, filter or width, recall a memory, adjust RF and SQL;</li>
+<li>allowed: tune the frequency, change or swap VFO A/B, change mode, filter or width, recall a memory, adjust RF and SQL, and set filters, PBT, NB, NR, notch, AGC, preamp and attenuator;</li>
 <li>the first <strong>transceiver AF</strong> potentiometer is forced to <strong>0</strong> and disabled for SWL;</li>
 <li>RADE V1/V2: <strong>RX ONLY</strong> is forced, active and locked; the <strong>REPORTER</strong> button opens the public dashboard in <strong>read-only mode</strong> (SWL is not registered as a station, as the “SWL” callsign is not accepted by FreeDV Reporter); transmission stays blocked;</li>
 <li><strong>EXPERT CAT</strong> is completely disabled; <strong>METER</strong> and tuning <strong>step</strong> remain active;</li>
 <li>a 15-minute countdown is displayed in the header, between QRA and date, in the format “XX min : XX s before disconnection”: <strong>green</strong> until the last minute, then <strong>blinking red</strong> for the last minute.</li>
-<li>forbidden: RIT, XIT, split, TX power, tuner/ATU, microphone gain, AGC, preamp, attenuator, PBT, NB, NR, notch, configuration changes, raw CAT, memory writes, TUNE and any transmission (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, TX audio, automatic transmission);</li>
+<li>forbidden: RIT, XIT, split, TX power, tuner/ATU, microphone gain, configuration changes, raw CAT, memory writes, TUNE and any transmission (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, TX audio, automatic transmission);</li>
 <li>forbidden buttons and controls remain visible but greyed out, including in portrait and square layouts;</li>
 <li>the displayed callsign is replaced by <strong>SWL</strong>;</li>
 <li>an owner arriving during an SWL session gets a friendly message with a 10-second countdown, then the session is disconnected;</li>
@@ -1080,7 +1102,7 @@ tail -50 ~/.config/shackcore-headless/server.log
 <li>AF, RF, SQL, microphone gain and TX power.</li>
 </ul>
 <p>These settings are restored at the end of every SWL session: 15-minute expiry, voluntary close, logout or owner eviction. If no owner state has been saved, the state at server startup is used as a fallback.</p>
-<p>A restart during an SWL session restores the owner state and starts the 5-minute block. The SWL profile can therefore never leave the station in an inconsistent state or prevent the owner from taking over. The one-tab limit applies to all profiles.</p>
+<p>A restart during an SWL session restores the owner state and starts the 5-minute block. The SWL profile can therefore never leave the station in an inconsistent state or prevent the owner from taking over. The one-tab limit applies to the owner profile; the SWL session can be shared between tabs of the same browser.</p>
 <h2 id="126-connection-log">12.6 Connection log</h2>
 <p>The log is kept for 30 days in <code>connections.log</code>. Each line is a JSON Lines object containing:</p>
 <ul>

@@ -4355,6 +4355,17 @@
     renderRadeGains();
   }
 
+  const MODE_HELP_COMMON = `
+        <section><h3>Écran, VFO et outils communs</h3><dl>
+          <dt>VFO et pas de 10 Hz</dt><dd>Sans RIT/XIT, la fréquence VFO est verrouillée sur une grille de 100 Hz : elle se termine par 0, par exemple 14.076.50. Le pas de 10 Hz reste grisé dans le sélecteur. Il redevient disponible avec RIT ou XIT actif, ou temporairement après un auto-calage. Le premier réglage manuel de fréquence réactive le verrou 100 Hz et remet la fréquence sur la grille. La molette sur la fréquence du mode règle le VFO.</dd>
+          <dt>RIT / XIT et auto-calage</dt><dd>Les boutons RIT et XIT de l’écran principal activent les décalages : le RIT décale la réception et le XIT l’émission, sans changer la fréquence du VFO. L’auto-calage du scope, le centrage CW/RTTY et l’AFC peuvent viser une fréquence fine par pas de 10 Hz ; ils lèvent alors temporairement le verrou 100 Hz.</dd>
+          <dt>AGC</dt><dd>Le bouton AGC de l’écran principal affiche AGC-F, AGC-M, AGC-S ou AGC-O. Trois petits voyants verts empilés indiquent le mode actif : FAST en haut, MID au milieu, SLOW en bas.</dd>
+          <dt>Fenêtres de mode</dt><dd>Le panneau du mode s’affiche dans l’écran du transceiver, avec son propre défilement. L’interface principale reste utilisable ; les fenêtres LOG, MACROS et AIDE sont flottantes et déplaçables.</dd>
+          <dt>LOG / MACROS / AIDE</dt><dd>LOG ouvre le journal QSO. MACROS ouvre l’éditeur de macros du mode lorsqu’il en dispose. AIDE ouvre ce guide. Ces actions sont placées dans la barre d’outils du mode.</dd>
+          <dt>Macros du mode</dt><dd>Les boutons de la rangée de macros insèrent le texte configuré dans la zone d’émission du mode. Ils n’apparaissent que si des macros sont définies.</dd>
+          <dt>Fermer</dt><dd>La croix de l’en-tête ferme la fenêtre du mode et restaure le contexte précédent.</dd>
+        </dl></section>`;
+
   const MODE_HELP = {
     cw: {
       kicker: 'MODE MORSE · GUIDE OPÉRATEUR',
@@ -4367,6 +4378,8 @@
           <dt>FIL1 / FIL2 / FIL3</dt><dd>Filtres CW du poste, du plus large au plus étroit. <b>FIL1</b> est sélectionné par défaut : c'est le plus tolérant et celui qui donne le meilleur décodage tant que le signal n'est pas parfaitement centré. Un filtre plus étroit améliore le rapport S/B mais peut décaler la tonalité perçue.</dd>
           <dt>Ton / WPM / Pitch</dt><dd>Le décodeur affiche la tonalité détectée, la vitesse estimée et la fréquence de battement cible (600 Hz par défaut). Le pavé de tuning indique s’il faut monter ou descendre le VFO.</dd>
           <dt>Vitesse d’émission</dt><dd>De 10 à 40 WPM. La vitesse doit rester proche de celle du correspondant.</dd>
+          <dt>AUTO</dt><dd>Lance le centrage automatique du VFO sur le signal CW. Les corrections se font par pas de 10 Hz et peuvent débloquer temporairement cette précision sans RIT/XIT.</dd>
+          <dt>COPIER / EFFACER</dt><dd>Copie le texte décodé dans le presse-papiers ou vide la zone de décodage.</dd>
           <dt>Message TX</dt><dd>Jusqu’à 300 caractères. L’estimation et le compteur sont affichés avant l’envoi.</dd>
           <dt>ENVOYER / STOP</dt><dd>Transmet le texte avec le keyer du poste ; STOP interrompt la manipulation.</dd>
         </dl></section>
@@ -4390,6 +4403,7 @@
         <p>Le <b>RTTY</b> est un mode téléscripteur historique : le texte est codé en <b>Baudot ITA2</b> (5 bits, start/stop) et transmis en <b>AFSK</b> par deux tonalités, mark et space. La norme courante est <b>45,45 bauds</b> avec un shift de <b>170 Hz</b>. Le poste émet l’AFSK par son CODEC USB ; le décodage est local.</p></section>
         <section><h3>Réglages</h3><dl>
           <dt>Bande / fréquence</dt><dd>Fréquences d’appel RTTY par bande ; le VFO se règle sur la fréquence du signal.</dd>
+          <dt>FIL1 / FIL2 / FIL3</dt><dd>Filtres du poste ; FIL1 est le plus large et sélectionné par défaut pour le RTTY.</dd>
           <dt>Spectre / tuning</dt><dd>Le marqueur mark/space doit être centré sur la cible (environ 2 210 Hz dans le canal). Le bouton AUTO centre ponctuellement le VFO ; AFC suit la dérive en continu avec des corrections lentes.</dd>
           <dt>PROFIL</dt><dd>FLAT, FLUTTER, SELECTIVE, SPREAD ou AUTO : choisit le traitement de démodulation adapté au fading. Le mode AUTO combine normalisation des deux tons et seuil adaptatif.</dd>
           <dt>SECOURS</dt><dd>Un second décodeur, avec un profil différent, s’affiche sous le décodeur principal. Il sert de comparaison lorsque le fading sélectif perturbe un des deux tons.</dd>
@@ -4397,6 +4411,9 @@
           <dt>ALERTE CALL</dt><dd>Signale par un court bip et le clignotement du bouton CALL l’apparition d’un nouvel indicatif. Désactivée par défaut.</dd>
           <dt>SENS USB / LSB</dt><dd>Convention : LSB sous 10 MHz, USB au-dessus. Le sens doit correspondre à celui du correspondant.</dd>
           <dt>INVERSER</dt><dd>Inverse mark et space si le texte décodé est illisible alors que le signal est net.</dd>
+          <dt>AUTO (centre)</dt><dd>Détecte automatiquement la fréquence audio centrale du signal RTTY à partir de la réception.</dd>
+          <dt>COPIER / EFFACER</dt><dd>Copie le texte décodé ou vide la zone de décodage ; le décodeur SECOURS possède son propre bouton COPIER.</dd>
+          <dt>DIDDLE 5 s</dt><dd>Envoie une courte séquence de diddle RY pour maintenir la synchronisation.</dd>
           <dt>Message TX</dt><dd>Jusqu’à 300 caractères ; l’estimation de durée est affichée.</dd>
           <dt>ENVOYER / STOP</dt><dd>Envoie l’AFSK par le CODEC USB ; STOP coupe l’émission.</dd>
         </dl></section>
@@ -4422,6 +4439,10 @@
         <section><h3>Réglages</h3><dl>
           <dt>Mode SSTV</dt><dd>Scottie, Martin, Robot, PD… Choisir le mode annoncé par le correspondant. Les durées vont d’environ 36 s à plusieurs minutes.</dd>
           <dt>SENS USB / LSB</dt><dd>Convention habituelle : LSB sous 10 MHz, USB au-dessus. Un mauvais sens donne une image inversée ou brouillée.</dd>
+          <dt>FIL1 / FIL2 / FIL3</dt><dd>Filtres du poste ; FIL1 est le plus large et adapté à la SSTV.</dd>
+          <dt>SLANT</dt><dd>Corrige l’inclinaison horizontale de l’image reçue.</dd>
+          <dt>AUTO-SAUVEGARDE</dt><dd>Enregistre automatiquement les images reçues sur le serveur ; l’état ON/OFF est mémorisé.</dd>
+          <dt>ID CW après image</dt><dd>Émet l’indicatif en CW à la fin de l’image transmise.</dd>
           <dt>Spectre RF</dt><dd>Affiche le signal reçu et aide à accorder le VFO.</dd>
           <dt>Image reçue</dt><dd>La progression, le mode détecté et l’état audio sont affichés pendant la réception.</dd>
           <dt>CHOISIR IMAGE / MIRE</dt><dd>Charge une image locale ou génère une mire de test avant l’émission.</dd>
@@ -4452,6 +4473,9 @@
           <dt>Offset</dt><dd>Fréquence audio d’émission, par défaut 1500 Hz. Elle doit rester dans le canal USB et être libre.</dd>
           <dt>Indicatif / QRA</dt><dd>Utilisés pour l’identification et les réponses automatiques.</dd>
           <dt>CQ / HB / SNR? / GRID?</dt><dd>Insèrent les messages types : appel général, heartbeat, demande de SNR ou de locator.</dd>
+          <dt>MSG</dt><dd>Prépare un message dirigé vers la station sélectionnée.</dd>
+          <dt>INBOX</dt><dd>Ouvre la boîte des messages JS8 dirigés reçus.</dd>
+          <dt>TOUS</dt><dd>Réinitialise le destinataire sur @ALLCALL.</dd>
           <dt>AUTO ACK</dt><dd>Répond automatiquement aux demandes de répétition ou d’accusé de réception.</dd>
           <dt>DEST</dt><dd>Destinataire du message : @ALLCALL pour tous, ou une station précise.</dd>
           <dt>Message TX</dt><dd>Jusqu’à 1200 caractères ; le texte est découpé en trames si nécessaire.</dd>
@@ -4478,6 +4502,8 @@
         <p>Mercury n’est pas JS8Call : JS8Call est une messagerie faible signal avec trames et relais ; Mercury est un <b>transport fiable point-à-point</b>, adapté aux messages, fichiers et applications comme Winlink ou Reticulum.</p></section>
         <section><h3>Réglages</h3><dl>
           <dt>Moteur</dt><dd><b>DÉMARRER MERCURY</b> lance le moteur 1.9.27 sur le serveur, avec l’audio PulseAudio du CODEC USB et le PTT via rigctld. Le moteur reste local au serveur : le navigateur ne fait que piloter le TNC.</dd>
+          <dt>DÉMARRER / ARRÊTER</dt><dd>Démarre ou arrête complètement le moteur Mercury.</dd>
+          <dt>EFFACER / COPIER LE JOURNAL</dt><dd>Vide le journal ARQ affiché ou copie le journal détaillé du moteur.</dd>
           <dt>Largeur de lien</dt><dd><b>2300 Hz</b> est la largeur normale. <b>500 Hz</b> est plus étroite et plus lente mais adaptée aux canaux étroits. <b>2750 Hz</b> utilise la même échelle que 2300 Hz avec les modes large bande.</dd>
           <dt>Écoute</dt><dd><b>ÉCOUTE ON</b> accepte les appels ARQ entrants. <b>ÉCOUTE OFF</b> n’accepte plus de connexion, sans arrêter le moteur.</dd>
           <dt>Destinataire / CONNECTER</dt><dd>Indicatif de la station à appeler. Mercury émet les trames CALL et attend l’ACCEPT ; l’état passe à <b>CONNECTÉ</b> lorsque la session ARQ est établie.</dd>
@@ -4510,7 +4536,7 @@
     setText('modeHelpKicker', data.kicker);
     setText('modeHelpTitle', data.title);
     const body = $('#modeHelpBody');
-    if (body) { body.innerHTML = data.html; body.scrollTop = 0; }
+    if (body) { body.innerHTML = data.html + MODE_HELP_COMMON; body.scrollTop = 0; }
     overlay.hidden = false;
     raiseFloatingWindow(overlay.querySelector('.floating-window'));
   }
