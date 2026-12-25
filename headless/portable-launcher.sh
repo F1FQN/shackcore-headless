@@ -3,7 +3,7 @@
 # temporaire par son propre runtime, puis ShackCore démarre normalement.
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-APP="$HERE/ShackCore_Headless_1.0.38.AppImage"
+APP="$HERE/ShackCore_Headless_1.0.39.AppImage"
 if [ ! -f "$APP" ]; then
   printf 'AppImage introuvable : %s\n' "$APP" >&2
   exit 1

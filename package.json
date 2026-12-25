@@ -1,6 +1,6 @@
 {
   "name": "shackcore-headless",
-  "version": "1.0.38",
+  "version": "1.0.39",
   "private": true,
   "description": "Serveur de pilotage CAT et audio pour émetteurs compatibles Hamlib",
   "main": "server.js",
