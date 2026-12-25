@@ -206,6 +206,18 @@ test('serveur : LAN automatique, onglet unique, SWL, cooldown et snapshot propri
     assert.equal(guest.data.role, 'guest');
     assert.equal(guest.data.origin, 'remote');
 
+    // Le même cookie SWL peut être partagé par plusieurs onglets du même
+    // navigateur (iframe de démonstration + nouvel onglet).
+    const guestSameBrowser = await request(remoteBase, '/api/auth/session', {
+      tab: 'remote-2', cookie: guest.cookie, body: {},
+    });
+    assert.equal(guestSameBrowser.status, 200);
+    assert.equal(guestSameBrowser.data.role, 'guest');
+    const guestSameBrowserState = await request(remoteBase, '/api/state', {
+      tab: 'remote-2', cookie: guest.cookie,
+    });
+    assert.equal(guestSameBrowserState.status, 200, 'un onglet SWL peut réutiliser la session');
+
     const guestSecond = await request(remoteBase, '/api/auth/guest', { tab: 'remote-2', body: {} });
     assert.equal(guestSecond.status, 409);
 
@@ -223,6 +235,41 @@ test('serveur : LAN automatique, onglet unique, SWL, cooldown et snapshot propri
       tab: 'remote-1', cookie: guest.cookie, body: { action: 'setLevel', name: 'AF', value: 0.5 },
     });
     assert.equal(guestAf.status, 403, 'AF du transceiver verrouillé pour SWL');
+
+    // Filtres et amplification : réglages de réception autorisés en SWL.
+    const rxFilterCommands = [
+      { action: 'setLevel', name: 'PREAMP', value: 10 },
+      { action: 'setLevel', name: 'ATT', value: 20 },
+      { action: 'setLevel', name: 'PBT_IN', value: 0.25 },
+      { action: 'setLevel', name: 'PBT_OUT', value: 0.75 },
+      { action: 'setLevel', name: 'NB', value: 3 },
+      { action: 'setLevel', name: 'NR', value: 0.5 },
+      { action: 'setLevel', name: 'NOTCHF_RAW', value: 1000 },
+      { action: 'setAgc', value: 2 },
+      { action: 'setFunc', name: 'NB', value: true },
+      { action: 'setFunc', name: 'NR', value: true },
+      { action: 'setFunc', name: 'ANF', value: true },
+      { action: 'setFunc', name: 'MN', value: true },
+      { action: 'setFunc', name: 'APF', value: true },
+    ];
+    for (const payload of rxFilterCommands) {
+      const r = await request(remoteBase, '/api/command', {
+        tab: 'remote-1', cookie: guest.cookie, body: payload,
+      });
+      assert.notEqual(r.status, 403, `${payload.action} ${payload.name || ''} autorisé en SWL`);
+    }
+    // Ce qui touche à l'émission reste interdit.
+    for (const payload of [
+      { action: 'setLevel', name: 'MICGAIN', value: 0.5 },
+      { action: 'setFunc', name: 'COMP', value: true },
+      { action: 'setFunc', name: 'TUNER', value: true },
+      { action: 'setFunc', name: 'RIT', value: true },
+    ]) {
+      const r = await request(remoteBase, '/api/command', {
+        tab: 'remote-1', cookie: guest.cookie, body: payload,
+      });
+      assert.equal(r.status, 403, `${payload.action} ${payload.name} refusé en SWL`);
+    }
     for (const action of ['meterMode', 'setTuneStep']) {
       const r = await request(remoteBase, '/api/command', {
         tab: 'remote-1', cookie: guest.cookie, body: { action, value: action === 'meterMode' ? 'PO' : 1000 },

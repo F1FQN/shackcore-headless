@@ -7698,6 +7698,15 @@
     $$(selector).forEach(disableGuestElement);
   }
 
+  function enableGuestElement(el) {
+    if (!el) return;
+    if ('disabled' in el) {
+      try { el.disabled = false; } catch (_) {}
+    }
+    el.classList.remove('guest-disabled');
+    el.removeAttribute('aria-disabled');
+  }
+
   function applyGuestControls() {
     if (!isGuest()) {
       document.body.classList.remove('guest-mode');
@@ -7721,13 +7730,10 @@
     disableGuestSelector('[data-action="toggleRit"], [data-action="toggleXit"], [data-action="toggleSplit"]');
     disableGuestSelector('[data-action="tuneStart"], [data-action="toggleTuner"], #tuneKey, #atuKey');
     disableGuestSelector('[data-action="scan"], [data-action="toggleLock"]');
-    disableGuestSelector('[data-action="openPbt"], [data-action="cycleAgc"], [data-action="cycleNotch"], [data-action="toggleFunc"]');
     disableGuestSelector('#sstvAutoSave');
     disableGuestSelector('#rttyProfile, #rttyCallAlert');
-    disableGuestSelector('[data-action="cyclePreamp"], [data-action="toggleAtt"]');
-    disableGuestSelector('#fnPbt, #fnNb, #fnNr, #fnNotch, #fnAgc, #fnComp, #scanKey, #lockKey');
+    disableGuestSelector('#fnComp, #scanKey, #lockKey');
     disableGuestSelector('#potAf, #potPower, #potMic, #txPower, #txMic, #txComp, #txMon, #txVox, #txAntiVox, #txVoxDelay, #txKeyer, #txPitch');
-    disableGuestSelector('#rxAgc, #rxPreamp, #rxAtt, #rxPbtIn, #rxPbtOut, #rxNb, #rxNr, #rxNotch');
     disableGuestSelector('#audioGoTx, #audioTxEnable, #audioTxDisable, #audioTxGain, #audioTxVolume, #audioTxPtt');
     disableGuestSelector('#diffusionBtn, #diffusionStop, #diffusionFile, #diffusionFile');
     disableGuestSelector('#radePtt, #radeCq, #radeCqPick, #radeMessage, #radeMic');
@@ -7754,6 +7760,19 @@
         if (el.id === 'settingsBack' || el.closest('#settingsTabs')) return;
         disableGuestElement(el);
       });
+    }
+    // Le profil SWL est en réception seule, mais tous les filtres et
+    // l'amplification sont des réglages de réception : ils restent actifs.
+    for (const id of [
+      'rxAgc', 'rxPreamp', 'rxAtt', 'rxRf', 'rxSql', 'rxPbtIn', 'rxPbtOut',
+      'rxNb', 'rxNr', 'rxNotch', 'rxWidth',
+    ]) {
+      enableGuestElement(document.getElementById(id));
+    }
+    for (const el of $$('[data-panel="rx"] .chip[data-func]')) {
+      if (['NB', 'NR', 'ANF', 'MN', 'APF'].includes(String(el.dataset.func || '').toUpperCase())) {
+        enableGuestElement(el);
+      }
     }
     // L'onglet Audio reste utile pour la réception : on ne neutralise que la
     // voie microphone et les contrôles d'émission.

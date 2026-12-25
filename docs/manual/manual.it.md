@@ -843,9 +843,10 @@ Il profilo SWL è una modalità dimostrativa. Non blocca mai il proprietario leg
 Il LAN affidabile è la sottorete IPv4 dell’interfaccia LAN principale del server. Il rilevamento è automatico. Il loopback `127.0.0.0/8` è anch’esso locale. Gli altri indirizzi, compresi gli indirizzi IPv6, sono remoti. ShackCore si usa direttamente, senza reverse proxy; le intestazioni di proxy non vengono considerate.
 
 - un browser del LAN affidabile apre il profilo operatore senza password;
-- una sessione = un browser, una scheda;
+- una sessione proprietario = un browser, una scheda;
+- per il proprietario, una seconda scheda, un secondo browser o un altro dispositivo vengono rifiutati;
+- l’unica sessione SWL può essere condivisa tra le schede dello stesso browser;
 - una scheda attiva o in secondo piano resta connessa, senza timeout di inattività;
-- una seconda scheda, un secondo browser o un altro dispositivo vengono rifiutati;
 - l’aggiornamento della stessa scheda conserva la sessione;
 - la chiusura dell’ultima scheda libera la sessione dopo un breve periodo di tolleranza.
 
@@ -865,7 +866,7 @@ Mentre un proprietario è connesso, lo schermo remoto mostra un avviso con il su
 
 ## 12.4 Profilo SWL
 
-Il profilo SWL è disponibile solo quando non è connesso alcun proprietario e l’interruttore SWL è attivo. Può essere attiva una sola sessione SWL ed è limitata a una scheda.
+Il profilo SWL è disponibile solo quando non è connesso alcun proprietario e l’interruttore SWL è attivo. Può essere attiva una sola sessione SWL. Può essere condivisa tra le schede dello stesso browser (per esempio l’iframe della dimostrazione e una nuova scheda), ma resta rifiutata da un altro browser o dispositivo.
 
 ### Interruttore del profilo SWL
 
@@ -874,12 +875,12 @@ In **MENU → SICUREZZA**, il proprietario del LAN può attivare o disattivare i
 Quando è disattivato, non è possibile aprire alcuna sessione SWL; il pulsante **Connessione SWL** resta visibile ma in grigio nella schermata di accesso. Qualsiasi sessione SWL attiva viene chiusa immediatamente con un messaggio cordiale e il blocco di 5 minuti viene conservato. I proprietari locale e remoto non sono interessati. La modifica viene registrata nel registro. Senza password remota, non è più possibile alcun accesso remoto.
 
 - durata rigorosa: **15 minuti** dall’apertura;
-- consentito: accordare la frequenza, cambiare o scambiare VFO A/B, modo, filtro o larghezza, richiamare una memoria, regolare RF e SQL;
+- consentito: accordare la frequenza, cambiare o scambiare VFO A/B, modo, filtro o larghezza, richiamare una memoria, regolare RF e SQL, nonché filtri, PBT, NB, NR, notch, AGC, preamplificatore e attenuatore;
 - il primo potenziometro **AF del ricetrasmettitore** viene forzato a **0** e disattivato per SWL;
 - RADE V1/V2: **RX ONLY** viene forzato, attivo e bloccato; il pulsante **REPORTER** apre il pannello pubblico in **sola lettura** (SWL non viene registrato come stazione, poiché FreeDV Reporter non accetta il nominativo «SWL»); la trasmissione resta bloccata;
 - **EXPERT CAT** è completamente disattivato; i comandi **METER** e **passo di sintonia** restano attivi;
 - un conto alla rovescia di 15 minuti è mostrato nell’intestazione, tra QRA e data, nel formato «XX min : XX s prima della disconnessione»: **verde** fino all’ultimo minuto, poi **rosso lampeggiante** nell’ultimo minuto.
-- vietato: RIT, XIT, split, potenza TX, sintonizzatore/ATU, guadagno microfono, AGC, preamplificatore, attenuatore, PBT, NB, NR, notch, modifica della configurazione, CAT grezzo, scrittura di memorie, TUNE e qualsiasi trasmissione (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, audio TX, trasmissione automatica);
+- vietato: RIT, XIT, split, potenza TX, sintonizzatore/ATU, guadagno microfono, modifica della configurazione, CAT grezzo, scrittura di memorie, TUNE e qualsiasi trasmissione (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, audio TX, trasmissione automatica);
 - pulsanti e controlli vietati restano visibili ma in grigio, anche in formato verticale e quadrato;
 - l’indicativo visualizzato viene sostituito da **SWL**;
 - l’arrivo del proprietario durante una sessione SWL mostra un messaggio cordiale con un conto alla rovescia di 10 secondi, poi disconnette la sessione;
@@ -899,7 +900,7 @@ Alla disconnessione dell’ultima scheda del proprietario, ShackCore memorizza:
 
 Queste impostazioni vengono ripristinate alla fine di ogni sessione SWL: scadenza dei 15 minuti, chiusura volontaria, disconnessione o espulsione da parte del proprietario. Se non esiste uno stato del proprietario salvato, si usa come ripiego lo stato presente all’avvio del server.
 
-Un riavvio durante una sessione SWL ripristina lo stato del proprietario e avvia il blocco di 5 minuti. Il profilo SWL non può quindi mai lasciare la stazione in uno stato incoerente né impedire al proprietario di riprendere il controllo. Il limite di una sola scheda vale per tutti i profili.
+Un riavvio durante una sessione SWL ripristina lo stato del proprietario e avvia il blocco di 5 minuti. Il profilo SWL non può quindi mai lasciare la stazione in uno stato incoerente né impedire al proprietario di riprendere il controllo. Il limite di una sola scheda vale per il profilo proprietario; la sessione SWL può essere condivisa tra le schede dello stesso browser.
 
 ## 12.6 Registro connessioni
 

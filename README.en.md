@@ -182,9 +182,9 @@ The password defined during setup, or later, controls remote access.
 - **Local network:** no password is requested for a browser on the trusted LAN.
 - **Internet:** the password is required for access to all functions.
 - **No password configured:** remote access is limited to the SWL profile when enabled. If the SWL profile is disabled, no remote access is possible.
-- **SWL mode:** anonymous reception-only access, with transmission and restricted commands disabled, limited to 15 minutes and one tab, followed by a 5-minute lockout.
+- **SWL mode:** anonymous reception-only access, transmission and transmit commands disabled, filters and receive settings allowed, limited to 15 minutes; the session can be shared between tabs of the same browser, followed by a 5-minute lockout.
 - **Operator priority:** if you take control again, locally or remotely, the SWL session is informed by a friendly message with a 10-second countdown, then disconnected. Locally, takeover is immediate. While your browser remains connected as the owner, no anonymous connection is accepted.
-- **Sessions:** one owner session and one SWL session can be active at a time; each session uses one tab. The local owner and the remote owner cannot be connected simultaneously.
+- **Sessions:** one owner session and one SWL session can be active at a time; the owner session is bound to a single tab, while the SWL session can be shared between tabs of the same browser. The local owner and the remote owner cannot be connected simultaneously.
 - **Password management:** initialization, change and reset only in **MENU → SECURITY**, from the local network.
 - **Disabling SWL:** the SWL mode can be disabled at any time in **MENU → SECURITY**; remote access then remains reserved to the owner with the password.
 

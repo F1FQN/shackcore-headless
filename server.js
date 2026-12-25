@@ -480,7 +480,10 @@ function sessionFromRequest(req, url, options = {}) {
   if (ownerSession && ownerSession.token === token) session = ownerSession;
   else if (guestSession && guestSession.token === token) session = guestSession;
   if (!session) return null;
-  if (session.tabId !== tabId) return null;
+  // Le cookie SWL est partagé par les onglets du même navigateur : l'iframe
+  // de démonstration et l'onglet ouvert depuis la page du site utilisent la
+  // même session. La session propriétaire reste, elle, liée à un seul onglet.
+  if (session.role !== 'guest' && session.tabId !== tabId) return null;
   if (session.origin !== zone) return null;
   if (session.pending && options.allowPending !== true) return null;
   if (session.role === 'guest' && Date.now() >= session.expiresAt) return null;
@@ -1388,8 +1391,17 @@ function guestApiAllowed(req, url) {
 
 const GUEST_COMMAND_ACTIONS = new Set([
   'setFreq', 'tune', 'setMode', 'setFilter', 'setWidth', 'setVfo',
-  'band', 'cycleBand', 'setLevel', 'setTuneStep', 'meterMode', 'vfoSwap', 'recallMemory',
+  'band', 'cycleBand', 'setLevel', 'setAgc', 'setFunc', 'setTuneStep',
+  'meterMode', 'vfoSwap', 'recallMemory',
 ]);
+
+// SWL est en réception seule : les filtres, la bande passante, le préampli,
+// l'atténuateur et les DSP de réception sont autorisés. Tout ce qui touche à
+// l'émission (puissance, micro, VOX, compresseur, tuner, PTT…) reste bloqué.
+const GUEST_LEVEL_NAMES = new Set([
+  'RF', 'SQL', 'PREAMP', 'ATT', 'PBT_IN', 'PBT_OUT', 'NB', 'NR', 'NOTCHF_RAW',
+]);
+const GUEST_FUNCTION_NAMES = new Set(['NB', 'NR', 'ANF', 'MN', 'APF']);
 
 // ------------------------------------------------------------------- routes
 async function handleApi(req, res, url) {
@@ -1478,7 +1490,11 @@ async function handleApi(req, res, url) {
       return json(res, 403, { ok: false, error: 'guest_forbidden' });
     }
     if (req.shackAccess?.role === 'guest' && action === 'setLevel'
-        && !['RF', 'SQL'].includes(String(body.name || ''))) {
+        && !GUEST_LEVEL_NAMES.has(String(body.name || '').toUpperCase())) {
+      return json(res, 403, { ok: false, error: 'guest_forbidden' });
+    }
+    if (req.shackAccess?.role === 'guest' && action === 'setFunc'
+        && !GUEST_FUNCTION_NAMES.has(String(body.name || '').toUpperCase())) {
       return json(res, 403, { ok: false, error: 'guest_forbidden' });
     }
     const payload = { ...body };

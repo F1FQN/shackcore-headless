@@ -842,9 +842,10 @@ The SWL profile is a demonstration mode. It never blocks the legitimate owner.
 The trusted LAN is the IPv4 subnet of the server's primary LAN interface. Detection is automatic. Loopback `127.0.0.0/8` is also local. Other addresses, including IPv6 addresses, are remote. ShackCore is used directly, without a reverse proxy; proxy headers are not trusted.
 
 - a browser on the trusted LAN opens the operator profile without a password;
-- one session = one browser tab;
+- one owner session = one browser tab;
+- for the owner, a second tab, a second browser or another device is refused;
+- the single SWL session can be shared between tabs of the same browser;
 - an active or background tab remains connected; there is no inactivity timeout;
-- a second tab, a second browser or another device is refused;
 - refreshing the same tab preserves the session;
 - closing the last tab releases the session after a short grace period.
 
@@ -864,7 +865,7 @@ While an owner is connected, the remote screen shows a banner with their callsig
 
 ## 12.4 SWL profile
 
-The SWL profile is available only when no owner is connected and the SWL switch is enabled. Only one SWL session can be active, and it is limited to one tab.
+The SWL profile is available only when no owner is connected and the SWL switch is enabled. Only one SWL session can be active. It can be shared between tabs of the same browser (for example the demonstration iframe and a new tab), but is still refused from another browser or device.
 
 ### SWL profile switch
 
@@ -873,12 +874,12 @@ In **MENU → SECURITY**, the LAN owner can enable or disable the SWL profile wi
 When disabled, no SWL session can be opened; the **SWL connection** button remains visible but greyed out on the login screen. Any active SWL session is ended immediately with a friendly message, and the 5-minute block is preserved. Local and remote owners are unaffected. The change is recorded in the log. Without a remote password, no remote access is then possible.
 
 - strict duration: **15 minutes** from opening;
-- allowed: tune the frequency, change or swap VFO A/B, change mode, filter or width, recall a memory, adjust RF and SQL;
+- allowed: tune the frequency, change or swap VFO A/B, change mode, filter or width, recall a memory, adjust RF and SQL, and set filters, PBT, NB, NR, notch, AGC, preamp and attenuator;
 - the first **transceiver AF** potentiometer is forced to **0** and disabled for SWL;
 - RADE V1/V2: **RX ONLY** is forced, active and locked; the **REPORTER** button opens the public dashboard in **read-only mode** (SWL is not registered as a station, as the “SWL” callsign is not accepted by FreeDV Reporter); transmission stays blocked;
 - **EXPERT CAT** is completely disabled; **METER** and tuning **step** remain active;
 - a 15-minute countdown is displayed in the header, between QRA and date, in the format “XX min : XX s before disconnection”: **green** until the last minute, then **blinking red** for the last minute.
-- forbidden: RIT, XIT, split, TX power, tuner/ATU, microphone gain, AGC, preamp, attenuator, PBT, NB, NR, notch, configuration changes, raw CAT, memory writes, TUNE and any transmission (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, TX audio, automatic transmission);
+- forbidden: RIT, XIT, split, TX power, tuner/ATU, microphone gain, configuration changes, raw CAT, memory writes, TUNE and any transmission (PTT, CW, RTTY, SSTV, JS8, Mercury, RADE, TX audio, automatic transmission);
 - forbidden buttons and controls remain visible but greyed out, including in portrait and square layouts;
 - the displayed callsign is replaced by **SWL**;
 - an owner arriving during an SWL session gets a friendly message with a 10-second countdown, then the session is disconnected;
@@ -898,7 +899,7 @@ When the last owner tab disconnects, ShackCore records:
 
 These settings are restored at the end of every SWL session: 15-minute expiry, voluntary close, logout or owner eviction. If no owner state has been saved, the state at server startup is used as a fallback.
 
-A restart during an SWL session restores the owner state and starts the 5-minute block. The SWL profile can therefore never leave the station in an inconsistent state or prevent the owner from taking over. The one-tab limit applies to all profiles.
+A restart during an SWL session restores the owner state and starts the 5-minute block. The SWL profile can therefore never leave the station in an inconsistent state or prevent the owner from taking over. The one-tab limit applies to the owner profile; the SWL session can be shared between tabs of the same browser.
 
 ## 12.6 Connection log
 

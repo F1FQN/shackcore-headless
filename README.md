@@ -182,9 +182,9 @@ Le mot de passe défini lors de l’initialisation, ou plus tard, régit l’acc
 - **Réseau local** : aucun mot de passe n’est demandé pour un navigateur du LAN fiable.
 - **Internet** : le mot de passe est requis pour accéder à l’ensemble des fonctions.
 - **Sans mot de passe configuré** : l’accès distant est limité au profil SWL lorsqu’il est activé. Si le profil SWL est désactivé, aucun accès distant n’est possible.
-- **Mode SWL** : accès anonyme en réception seule, émission et commandes interdites, limité à 15 minutes et à un onglet, suivi d’un blocage de 5 minutes.
+- **Mode SWL** : accès anonyme en réception seule, émission et commandes d’émission interdites, filtres et réglages de réception autorisés, limité à 15 minutes ; la session peut être partagée entre les onglets d’un même navigateur, suivi d’un blocage de 5 minutes.
 - **Priorité de l’opérateur** : si vous reprenez le contrôle, localement ou à distance, la session SWL est informée par un message cordial avec compte à rebours de 10 secondes, puis coupée. En local, la reprise est immédiate. Tant que votre navigateur reste connecté en session propriétaire, aucune connexion anonyme n’est acceptée.
-- **Sessions** : une seule session propriétaire et une seule session SWL peuvent être actives à la fois ; chaque session utilise un seul onglet. Le propriétaire local et le propriétaire distant ne peuvent pas être connectés simultanément.
+- **Sessions** : une seule session propriétaire et une seule session SWL peuvent être actives à la fois ; la session propriétaire est liée à un seul onglet, tandis que la session SWL peut être partagée entre les onglets d’un même navigateur. Le propriétaire local et le propriétaire distant ne peuvent pas être connectés simultanément.
 - **Gestion du mot de passe** : initialisation, changement et réinitialisation uniquement dans **MENU → SÉCURITÉ**, depuis le réseau local.
 - **Désactivation** : le mode SWL peut être désactivé à tout moment dans **MENU → SÉCURITÉ** ; l’accès distant reste alors réservé au propriétaire muni du mot de passe.
 

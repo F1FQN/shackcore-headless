@@ -182,9 +182,9 @@ La contraseña definida durante la instalación, o más tarde, controla el acces
 - **Red local:** no se pide contraseña a un navegador de la LAN fiable.
 - **Internet:** la contraseña es necesaria para acceder a todas las funciones.
 - **Sin contraseña configurada:** el acceso remoto se limita al perfil SWL cuando está activado. Si el perfil SWL está desactivado, no hay acceso remoto posible.
-- **Modo SWL:** acceso anónimo de solo recepción, con emisión y comandos restringidos desactivados, limitado a 15 minutos y una pestaña, seguido de un bloqueo de 5 minutos.
+- **Modo SWL:** acceso anónimo de solo recepción, emisión y comandos de emisión desactivados, filtros y ajustes de recepción permitidos, limitado a 15 minutos; la sesión puede compartirse entre pestañas del mismo navegador, seguido de un bloqueo de 5 minutos.
 - **Prioridad del operador:** si retoma el control, local o remotamente, se informa a la sesión SWL mediante un mensaje cordial con cuenta atrás de 10 segundos y luego se desconecta. En local, la toma de control es inmediata. Mientras su navegador permanezca conectado como propietario, no se acepta ninguna conexión anónima.
-- **Sesiones:** solo una sesión de propietario y una sesión SWL pueden estar activas a la vez; cada sesión utiliza una sola pestaña. El propietario local y el propietario remoto no pueden estar conectados simultáneamente.
+- **Sesiones:** solo una sesión de propietario y una sesión SWL pueden estar activas a la vez; la sesión del propietario está vinculada a una sola pestaña, mientras que la sesión SWL puede compartirse entre pestañas del mismo navegador. El propietario local y el propietario remoto no pueden estar conectados simultáneamente.
 - **Gestión de la contraseña:** inicialización, cambio y restablecimiento solo en **MENÚ → SEGURIDAD**, desde la red local.
 - **Desactivación:** el modo SWL puede desactivarse en cualquier momento en **MENÚ → SEGURIDAD**; el acceso remoto queda entonces reservado al propietario con contraseña.
 

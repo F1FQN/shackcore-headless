@@ -182,9 +182,9 @@ A palavra-passe definida durante a instalação, ou mais tarde, controla o acess
 - **Rede local:** não é pedida palavra-passe a um navegador na LAN fiável.
 - **Internet:** a palavra-passe é necessária para aceder a todas as funções.
 - **Sem palavra-passe configurada:** o acesso remoto fica limitado ao perfil SWL quando está ativo. Se o perfil SWL estiver desativado, não é possível qualquer acesso remoto.
-- **Modo SWL:** acesso anónimo de receção apenas, com transmissão e comandos restritos desativados, limitado a 15 minutos e a um separador, seguido de um bloqueio de 5 minutos.
+- **Modo SWL:** acesso anónimo apenas de receção, transmissão e comandos de transmissão desativados, filtros e ajustes de receção permitidos, limitado a 15 minutos; a sessão pode ser partilhada entre separadores do mesmo navegador, seguido de um bloqueio de 5 minutos.
 - **Prioridade do operador:** se retomar o controlo, localmente ou à distância, a sessão SWL é avisada por uma mensagem cordial com contagem decrescente de 10 segundos e depois é desligada. Localmente, a retoma é imediata. Enquanto o navegador permanecer ligado como proprietário, não é aceite qualquer ligação anónima.
-- **Sessões:** só podem estar ativas uma sessão de proprietário e uma sessão SWL; cada sessão utiliza um único separador. O proprietário local e o proprietário remoto não podem estar ligados simultaneamente.
+- **Sessões:** só podem estar ativas uma sessão de proprietário e uma sessão SWL; a sessão do proprietário está vinculada a um único separador, enquanto a sessão SWL pode ser partilhada entre separadores do mesmo navegador. O proprietário local e o proprietário remoto não podem estar ligados simultaneamente.
 - **Gestão da palavra-passe:** inicialização, alteração e reposição apenas em **MENU → SEGURANÇA**, a partir da rede local.
 - **Desativação:** o modo SWL pode ser desativado a qualquer momento em **MENU → SEGURANÇA**; o acesso remoto fica então reservado ao proprietário com palavra-passe.
 

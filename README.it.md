@@ -182,9 +182,9 @@ La password definita durante la configurazione, o in seguito, regola l’accesso
 - **Rete locale:** nessuna password richiesta a un browser sulla LAN affidabile.
 - **Internet:** la password è necessaria per accedere a tutte le funzioni.
 - **Nessuna password configurata:** l’accesso remoto è limitato al profilo SWL quando attivo. Se il profilo SWL è disattivato, non è possibile alcun accesso remoto.
-- **Modalità SWL:** accesso anonimo in sola ricezione, con trasmissione e comandi limitati disattivati, limitato a 15 minuti e a una scheda, seguito da un blocco di 5 minuti.
+- **Modalità SWL:** accesso anonimo in sola ricezione, trasmissione e comandi di trasmissione disattivati, filtri e regolazioni di ricezione consentiti, limitato a 15 minuti; la sessione può essere condivisa tra le schede dello stesso browser, seguito da un blocco di 5 minuti.
 - **Priorità dell’operatore:** se riprende il controllo, localmente o da remoto, la sessione SWL viene informata con un messaggio cordiale e un conto alla rovescia di 10 secondi, poi disconnessa. In locale la ripresa è immediata. Finché il browser resta connesso come proprietario, non viene accettata alcuna connessione anonima.
-- **Sessioni:** possono essere attive una sola sessione proprietario e una sola sessione SWL; ogni sessione utilizza una sola scheda. Il proprietario locale e quello remoto non possono essere connessi contemporaneamente.
+- **Sessioni:** possono essere attive una sola sessione proprietario e una sola sessione SWL; la sessione proprietario è vincolata a una sola scheda, mentre la sessione SWL può essere condivisa tra le schede dello stesso browser. Il proprietario locale e quello remoto non possono essere connessi contemporaneamente.
 - **Gestione password:** inizializzazione, modifica e ripristino solo in **MENU → SICUREZZA**, dalla rete locale.
 - **Disattivazione:** la modalità SWL può essere disattivata in qualsiasi momento in **MENU → SICUREZZA**; l’accesso remoto resta allora riservato al proprietario con password.
 
