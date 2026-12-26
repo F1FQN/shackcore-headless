@@ -33,6 +33,8 @@ test('JS8 : la fenêtre, le mode et les sous-modes sont déclarés', () => {
   assert.match(html, /id="js8AutoAck"/);
   assert.match(app, /@HB HEARTBEAT/);
   assert.match(app, /maybeJs8AutoReply/);
+  assert.match(app, /stopJs8ServerRx\(\);[\s\S]{0,140}state\.js8\.open = false/);
+  assert.match(app, /if \(epoch !== \(state\.js8\.rxEpoch \|\| 0\)\) return/);
 });
 
 test('JS8 : les moteurs CW/RTTY DeepCW et DeepRTTY sont présents et AGPL-compatibles', () => {

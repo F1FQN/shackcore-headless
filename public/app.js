@@ -341,7 +341,6 @@
     vfoSnapFrom: null,
     vfoSnapAt: 0,
     stepFixAt: 0,
-    lastStateAt: 0,
     lastCat: null,
     catLog: [],
     catFilter: '',
@@ -351,7 +350,6 @@
     pttDown: false,
     powerBusy: false,
     spaceDown: false,
-    spaceReleased: false,
     scanOn: false,
     scanTimer: null,
     localLevels: {},
@@ -363,7 +361,6 @@
     audioResumeArmed: false,
     clientLocal: true,
     remoteAudio: false,
-    remoteAudioBlocked: false,
     remoteAudioSocket: null,
     remoteAudioNext: 0,
     remoteAudioDest: null,
@@ -375,13 +372,8 @@
     vuPair: 1,
     meterTxPair: 'PO',
     meterWasTx: false,
-    multiMode: 'RFPOWER',
-    multiModes: ['RFPOWER', 'MICGAIN', 'AF', 'RF', 'SQL', 'NR'],
     dialRot: 0,
-    knobDrag: null,
-    dialDrag: null,
     mouseScope: null,
-    showPeak: true,
     scope: {
       canvas: null, ctx: null, w: 0, h: 0, dpr: 1, specH: 0, waterH: 0,
       wf: null, wfCtx: null, wfW: 512,
@@ -423,7 +415,7 @@
       timer: null, decoding: false, messages: [], stations: new Map(), chains: [],
       txQueue: [], prepared: null, txBusy: false, txCtx: null, txNode: null, txSink: null, txTimer: null,
       status: 'En attente d’un créneau UTC.', lastSpectrum: 0, spectrumW: 0, spectrumH: 0,
-      switchingUntil: 0, lastSignalAt: 0, lastStationSweep: 0, lastHbAt: 0, serverRx: false, serverTimer: null, serverSeq: 0, inbox: [], inboxUnread: 0, inboxTimer: null,
+      switchingUntil: 0, lastSignalAt: 0, lastStationSweep: 0, lastHbAt: 0, serverRx: false, serverTimer: null, serverSeq: 0, rxEpoch: 0, inbox: [], inboxUnread: 0, inboxTimer: null,
     },
     mercury: { open: false, timer: null, status: null, busy: false, error: '', started: false, rxEpoch: 0 },
     qso: { open: false, entries: [], editingId: '', search: '', loaded: false, loading: false, macroDraft: null, macroMode: 'cw', macrosOpen: false },
@@ -435,11 +427,11 @@
     reporter: { open: false, timer: null, stations: [], connected: false, error: '', updatedAt: 0, total: 0 },
     rade: {
       open: false, enabled: false, loading: false, modem: null, returnCtx: null, message: '', version: 'v1', renderedVersion: null, rxOnly: false,
-      filter: 1, switchingUntil: 0, band: null, freq: null, pttActive: false, monitor: false, micGain: 1, micLevel: 0,
+      filter: 1, switchingUntil: 0, band: null, freq: null, pttActive: false, monitor: false,
       cq: { active: false, source: null, gain: null, timer: null, buffer: null, loadedName: '', loadedType: '', bytes: null, duration: 0 },
       rxGain: null, txQueue: [], nextPlay: 0, micNode: null, outNode: null,
       silentNode: null, rawRxConnected: true, rawTxConnected: true, eooTimer: null,
-      sync: false, snr: 0, freqOffset: 0, callsign: '', status: 'INACTIF',
+      sync: false, snr: 0, freqOffset: 0, callsign: '',
       spectra: { rx: null, mic: null, lastDraw: 0 },
     },
     cw: {
@@ -468,7 +460,6 @@
     digitalReturnChecked: false,
     restorePending: false,
     selectedMemory: null,
-    memDirty: false,
     expertSig: '',
     bootStatusText: 'Connexion au serveur…',
     startupComplete: false,
@@ -1924,13 +1915,16 @@
     if (state.js8.serverTimer) { clearInterval(state.js8.serverTimer); state.js8.serverTimer = null; }
     state.js8.serverRx = false;
     state.js8.serverSeq = 0;
+    state.js8.rxEpoch = (state.js8.rxEpoch || 0) + 1;
     api('/api/js8/rx/stop', {}).catch(() => {});
   }
 
   async function pollJs8ServerRx() {
     if (!state.js8.open) return;
+    const epoch = state.js8.rxEpoch || 0;
     try {
       const data = await api('/api/js8/rx/status');
+      if (epoch !== (state.js8.rxEpoch || 0)) return;
       const rx = data?.js8;
       if (!rx) return;
       if (rx.inputError) {
@@ -2092,6 +2086,7 @@
     const restore = options.restore !== false;
     stopJs8Tx(true);
     closeJs8Inbox();
+    stopJs8ServerRx();
     state.js8.open = false;
     state.js8.txQueue = []; state.js8.prepared = null;
     if (state.js8.timer) { clearInterval(state.js8.timer); state.js8.timer = null; }
@@ -2498,11 +2493,6 @@
     input.value = fmtMhz(hz);
   }
 
-  function radeStatus(text) {
-    state.rade.status = text;
-    setText('radeStatus', text);
-  }
-
   // Le message FreeDV reste affiché et mémorisé d'une session à l'autre.
   // CLEAR l'efface explicitement (y compris sur FreeDV Reporter s'il est actif).
   const RADE_MESSAGE_KEY = 'shackcore.rade.message';
@@ -2574,10 +2564,6 @@
     const enabled = !!state.rade.enabled;
     const ptt = !!state.rade.pttActive;
     const enable = $('#radeEnable'); if (enable) enable.disabled = !!state.rade.loading;
-    const pttBtn = $('#radePtt'); if (pttBtn) {
-      pttBtn.disabled = !enabled;
-      pttBtn.classList.toggle('on', !!(ptt || state.pttDown));
-    }
     const rxBtn = $('#radeRxOnly');
     if (rxBtn) {
       rxBtn.classList.toggle('on', guest || !!state.rade.rxOnly);
@@ -2600,7 +2586,6 @@
       cqState.classList.toggle('loaded', loaded);
       cqState.title = loaded ? state.rade.cq.loadedName : 'Aucun message CQ chargé';
     }
-    setText('radeState', !enabled ? 'INACTIF' : ptt ? 'ÉMISSION' : state.rade.sync ? 'SYNC' : (state.rade.version === 'v2' ? 'RADE V2 ACTIF' : 'RADE ACTIF'));
     setText('radeRxState', !enabled ? 'INACTIF' : state.rade.monitor ? 'ÉCOUTE ANALOGIQUE' : 'AUDIO RX');
     const mon = $('#radeMonitor'); if (mon) { mon.disabled = !enabled; mon.textContent = state.rade.monitor ? 'MONITOR · ON' : 'ÉCOUTE ANALOGIQUE'; mon.classList.toggle('on', !!state.rade.monitor); }
     if (enable) {
@@ -2614,29 +2599,6 @@
     setText('radeCallsign', state.rade.callsign || '—');
   }
 
-  function renderRadeGains() {
-    const S = state.snapshot;
-    const micRaw = displayLevel('MICGAIN', S?.levels?.MICGAIN ?? S?.radio?.micGain ?? 0.35);
-    const micPct = Math.round(clamp(Number(micRaw) || 0, 0, 1) * 100);
-    const mic = $('#radeMic');
-    if (!mic || document.activeElement !== mic) state.rade.micGain = micPct / 100;
-    if (mic) {
-      mic.style.setProperty('--p', micPct + '%');
-      if (document.activeElement !== mic) mic.value = micPct;
-    }
-    setText('radeMicValue', micPct + ' %');
-
-    const outPct = Math.round(clamp(state.audio.volume ?? 0.7, 0, 1) * 100);
-    const out = $('#radeOut');
-    if (out) {
-      out.style.setProperty('--p', outPct + '%');
-      if (document.activeElement !== out) out.value = outPct;
-    }
-    setText('radeOutValue', outPct + ' %');
-  }
-
-  // Potentiomètres de la fenêtre RADE : les mêmes réglages que l'écran
-  // principal (GAIN MIC = MICGAIN CAT, GAIN AUDIO SORTIE = volume PC).
   async function syncRadeMessage() {
     let server = null;
     try {
@@ -2657,41 +2619,6 @@
     setRadeMessage(server);
     if (server === '' && local === null) {
       try { await api('/api/rade/message', { message: '' }); } catch (_) {}
-    }
-  }
-
-  function bindRadeGains() {
-    const mic = $('#radeMic');
-    if (mic) {
-      const apply = (final) => {
-        if (!state.snapshot || !state.snapshot.server.powered) {
-          renderRadeGains();
-          return;
-        }
-        const value = clamp(Number(mic.value) / 100, 0, 1);
-        state.rade.micGain = value;
-        setLocalLevel('MICGAIN', value);
-        mic.style.setProperty('--p', Math.round(value * 100) + '%');
-        setText('radeMicValue', Math.round(value * 100) + ' %');
-        scheduleLevel('MICGAIN', value, final ? 0 : 55);
-      };
-      mic.addEventListener('input', () => apply(false));
-      mic.addEventListener('change', () => apply(true));
-    }
-
-    const out = $('#radeOut');
-    if (out) {
-      const apply = () => {
-        const value = clamp(Number(out.value) / 100, 0, 1);
-        state.audio.volume = value;
-        out.style.setProperty('--p', Math.round(value * 100) + '%');
-        setText('radeOutValue', Math.round(value * 100) + ' %');
-        renderPcVolume();
-        applyAudioGains();
-        saveAudioPrefs();
-      };
-      out.addEventListener('input', apply);
-      out.addEventListener('change', apply);
     }
   }
 
@@ -2741,7 +2668,6 @@
     if (state.rade.loading) return null;
     state.rade.loading = true;
     const label = version === 'v2' ? 'V2' : 'V1';
-    setText('radeStatus', `Chargement du codec RADE ${label}…`);
     try {
       const { RadeModem } = await import('/rade-modem.js');
       const modem = version === 'v2' ? await RadeModem.createV2() : await RadeModem.create();
@@ -2758,7 +2684,6 @@
       modem.addEventListener('rxCallsign', (ev) => {
         state.rade.callsign = String(ev.detail?.callsign || '').toUpperCase();
         if (state.rade.callsign) {
-          radeStatus(`Station reçue : ${state.rade.callsign}`);
           if (state.rade.enabled) radeReporterCall('/api/reporter/rx', { callsign: state.rade.callsign, snr: state.rade.snr });
         }
         updateRadeTxUi();
@@ -2772,7 +2697,6 @@
       return modem;
     } catch (err) {
       state.rade.loading = false;
-      radeStatus(`RADE ${version === 'v2' ? 'V2' : 'V1'} indisponible : ` + (err.message || err));
       toast('RADE : ' + (err.message || err), 'error', 5000);
       return null;
     }
@@ -2807,7 +2731,7 @@
     const rx = state.audio;
     const tx = state.txAudio;
     if (!rx.active || !rx.ctx || !tx.active || !tx.ctx) {
-      radeStatus('Activez l’audio RX/TX avant RADE.');
+      toast('RADE : audio RX/TX indisponible.', 'warn', 3500);
       return false;
     }
     // Mute raw radio audio: RADE will play synthesized speech instead.
@@ -2856,7 +2780,7 @@
     rade.micNode = micNode; rade.outNode = outNode; rade.silentNode = silent; rade.zeroNode = zero;
     return true;
     } catch (err) {
-      radeStatus('RADE audio : ' + (err.message || err));
+      toast('RADE audio : ' + (err.message || err), 'error', 4500);
       teardownRadeAudio();
       return false;
     }
@@ -2875,13 +2799,11 @@
         rx.outputGainNode.gain.setTargetAtTime(state.audio.volume, rx.ctx.currentTime, 0.02);
       }
       if (rade.rxGain) rade.rxGain.gain.setTargetAtTime(0, rx.ctx?.currentTime || 0, 0.02);
-      radeStatus('Écoute analogique active · réception brute.');
     } else {
       if (rade.rawRxConnected && rx.inputAnalyser && rx.outputGainNode) {
         try { rx.inputAnalyser.disconnect(rx.outputGainNode); rade.rawRxConnected = false; } catch (_) {}
       }
       if (rade.rxGain) rade.rxGain.gain.setTargetAtTime(state.audio.volume, rx.ctx?.currentTime || 0, 0.02);
-      radeStatus('RADE actif · réception synthétisée.');
     }
     updateRadeTxUi();
   }
@@ -3259,7 +3181,6 @@
     const plotH = Math.max(18, H - axisH);
     const mid = plotH / 2;
     const color = '#ffb03a';
-    const rgb = '255,176,58';
 
     if (!tap) {
       drawRadeSpectrumPlaceholder(g, W, H, 'MICRO INACTIF', 'ACTIVEZ RADE POUR OUVRIR LA VOIE TX');
@@ -3280,10 +3201,11 @@
 
     tap.analyser.getFloatTimeDomainData(tap.data);
     const data = tap.data;
-    // Le potentiomètre GAIN MIC agit sur le MICGAIN CAT en aval du tap
-    // navigateur : on applique le même facteur à l'affichage pour que
-    // l'enveloppe et les niveaux suivent réellement le réglage.
-    const displayGain = clamp(Number(state.rade.micGain ?? 1), 0, 1);
+    // Le fader GAIN MICRO USB (MICGAIN) agit en aval du tap navigateur :
+    // on applique le même facteur à l'affichage pour que l'enveloppe et les
+    // niveaux suivent réellement le réglage de l'écran principal.
+    const displayGain = clamp(Number(displayLevel('MICGAIN',
+      state.snapshot?.levels?.MICGAIN ?? state.snapshot?.radio?.micGain ?? 1)), 0, 1);
     let peak = 0;
     let sumSq = 0;
     for (let i = 0; i < data.length; i++) {
@@ -3330,7 +3252,7 @@
     g.textBaseline = 'bottom';
     g.fillText('ENVELOPPE MICRO', W / 2, H - 1);
 
-    return { rmsDb, peakDb, rms, peak, rgb, level: clamp(peak, 0, 1) };
+    return { rmsDb, peakDb };
   }
 
   function drawRadeSpectra(ts) {
@@ -3344,7 +3266,6 @@
 
     // Voie micro (TX) : enveloppe de modulation, pas un spectre.
     const micEnv = drawRadeMicEnvelope(sp.mic);
-    state.rade.micLevel = micEnv ? micEnv.level : 0;
     if (micEnv) {
       const verdict = RS.classifyMic(micEnv.rmsDb, micEnv.peakDb);
       setRadePill('radeMicSpecVerdict', verdict);
@@ -3401,37 +3322,36 @@
     if (isGuest()) {
       // FreeDV Reporter refuse l'indicatif générique « SWL » comme station
       // émettrice. Le profil SWL consulte donc uniquement la liste publique.
-      radeStatus('RADE actif · FreeDV Reporter');
       return;
     }
     const call = cwCallSign();
     const grid = js8MyGrid();
     if (!call || !grid) {
-      radeStatus('RADE actif · indicatif/QRA absents pour FreeDV Reporter');
+      toast('FreeDV Reporter : indicatif/QRA manquants.', 'warn', 3500);
       return;
     }
     const freq = Number(state.rade.freq) || Number(state.snapshot?.radio?.freq) || radeCallingForBand(state.rade.band);
     const res = await radeReporterCall('/api/reporter/register', { callsign: call, grid, freq, message: state.rade.message || '', mode: state.rade.version === 'v2' ? 'RADEV2' : 'RADEV1', rxOnly: !!state.rade.rxOnly });
     if (res && res.ok !== false) {
-      radeStatus(`RADE actif · FreeDV Reporter ${call}`);
       if (state.rade.enabled) radeReporterCall('/api/reporter/tx', { transmitting: !!state.rade.pttActive });
     }
   }
 
   async function enableRade() {
     if (!state.rade.open) return;
-    if (state.rade.enabled) { radeStatus('RADE déjà actif.'); return; }
+    if (state.rade.enabled) return;
     setText('radeEnable', 'CHARGEMENT…');
     if (!state.audio.active) await enableAudio({ auto: true });
-    if (!state.rade.open || !state.audio.active) { updateRadeTxUi(); return; }
+    if (!state.rade.open) { updateRadeTxUi(); return; }
+    if (!state.audio.active) { toast('RADE : audio RX indisponible.', 'warn', 3500); updateRadeTxUi(); return; }
     if (!state.txAudio.active) await enableTxAudio({ auto: true, rade: true });
-    if (!state.rade.open || !state.txAudio.active) { updateRadeTxUi(); return; }
+    if (!state.rade.open) { updateRadeTxUi(); return; }
+    if (!state.txAudio.active) { toast('RADE : audio TX indisponible.', 'warn', 3500); updateRadeTxUi(); return; }
     const modem = await ensureRadeModem();
     if (!state.rade.open || !modem) { updateRadeTxUi(); return; }
     state.rade.enabled = true;
     if (!setupRadeAudio()) { state.rade.enabled = false; updateRadeTxUi(); return; }
     modem.setTxCallsign(cwCallSign() || '');
-    radeStatus('RADE actif · réception');
     updateRadeTxUi();
     refreshAudioTap();
     registerRadeReporter();
@@ -3445,12 +3365,11 @@
     stopRadeCq(false);
     teardownRadeAudio();
     if (wasEnabled) radeReporterCall('/api/reporter/unregister', {});
-    radeStatus('RADE inactif.');
     updateRadeTxUi();
   }
 
   function announceRadeRxOnly() {
-    radeStatus('RX ONLY actif : désactivez RX ONLY pour émettre.');
+    toast('RX ONLY actif : émission bloquée.', 'warn', 2200);
     const btn = $('#radeRxOnly');
     if (btn) { btn.classList.add('blocked'); setTimeout(() => btn.classList.remove('blocked'), 900); }
   }
@@ -3470,7 +3389,6 @@
     setPtt(true);
     radeReporterCall('/api/reporter/tx', { transmitting: true });
     updateRadeTxUi();
-    radeStatus('Émission RADE…');
   }
 
   function radePttUp() {
@@ -3491,7 +3409,6 @@
       setPtt(false);
       radeReporterCall('/api/reporter/tx', { transmitting: false });
       updateRadeTxUi();
-      radeStatus('RADE actif · réception');
     }, wait);
     updateRadeTxUi();
   }
@@ -3746,7 +3663,6 @@
     const limit = Math.min(45_000, Math.ceil(buffer.duration * 1000)) + 800;
     rade.cq.timer = setTimeout(() => stopRadeCq(true), limit);
     updateRadeTxUi();
-    radeStatus(`CQ ${buffer.duration.toFixed(1)} s · émission RADE`);
     toast('CQ en cours…', 'info', 2500);
   }
 
@@ -3787,10 +3703,8 @@
       await radeReporterCall('/api/reporter/rxonly', { rxOnly: next });
     }
     if (next) {
-      radeStatus('RX ONLY actif : émission bloquée. Désactivez RX ONLY pour émettre.');
       toast('RX ONLY actif — émission bloquée.', 'warn', 2200);
     } else {
-      radeStatus(state.rade.enabled ? 'RADE actif · réception' : 'RX ONLY désactivé.');
     }
   }
 
@@ -3802,11 +3716,6 @@
 
 
   // ------------------------------------------------------------- Mercury 1.9.27
-  function mercuryValue(value, fallback = '—') {
-    if (value === undefined || value === null || value === '') return fallback;
-    return String(value);
-  }
-
   function renderMercuryLog(status) {
     const box = $('#mercuryLog');
     if (!box) return;
@@ -4382,7 +4291,6 @@
     drawRadeWaterfallFrame(null, null, RADE_SPECTRUM_LAYOUT.rx);
     drawRadeMicEnvelope(null);
     updateRadeMeta(S);
-    renderRadeGains();
     refreshAudioTap();
     const side = radeSidebandForBand(band, freq);
     await cmd('setMode', { value: side }, { silent: true });
@@ -4394,10 +4302,8 @@
     const msgInput = $('#radeMessage'); if (msgInput) msgInput.value = state.rade.message || '';
     updateRadeMeta();
     if (restartModem) {
-      radeStatus('Redémarrage automatique du modem RADE…');
       await enableRade();
     } else {
-      radeStatus('Cliquez sur ACTIVER RADE.');
     }
   }
 
@@ -4442,7 +4348,6 @@
       if (state.rade.enabled) radeReporterCall('/api/reporter/freq', { freq });
     }
     updateRadeMeta(S);
-    renderRadeGains();
   }
 
   const MODE_HELP_COMMON = `
@@ -4709,11 +4614,6 @@
     });
     $('#radeGo')?.addEventListener('click', () => applyRadeCustomFrequency());
     $('#radeCustomFreq')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyRadeCustomFrequency(); } });
-    const ptt = $('#radePtt');
-    ptt?.addEventListener('pointerdown', (e) => { e.preventDefault(); radePttDown(); });
-    ptt?.addEventListener('pointerup', (e) => { e.preventDefault(); radePttUp(); });
-    ptt?.addEventListener('pointerleave', () => { if (state.rade.pttActive) radePttUp(); });
-    ptt?.addEventListener('pointercancel', () => { if (state.rade.pttActive) radePttUp(); });
     $('#radeCq')?.addEventListener('click', async () => {
       if (state.rade.cq.active) { stopRadeCq(true); return; }
       if (state.rade.rxOnly) { announceRadeRxOnly(); return; }
@@ -4758,8 +4658,6 @@
       if (state.rade.enabled) radeReporterCall('/api/reporter/message', { message: '' });
       toast('Message FreeDV effacé', 'info', 1600);
     });
-    bindRadeGains();
-    renderRadeGains();
     updateRadeTxUi();
   }
 
@@ -6772,7 +6670,6 @@
         if (msg.type === 'modelLoaded') {
           state.cw.deepReady = true;
           setText('cwDecoderState', 'DEEPCW PRÊT');
-          setText('cwStatus', 'Décodeur DeepCW prêt');
         } else if (msg.type === 'inferenceResult') {
           state.cw.deepBusy = false;
           const committed = (msg.segments || []).map((x) => x.text || '').join('');
@@ -6796,7 +6693,6 @@
           state.cw.useDeep = false;
           state.cw.deepReady = false;
           setText('cwDecoderState', 'DEEPCW INDISPONIBLE');
-          setText('cwStatus', 'DeepCW indisponible');
           toast('DeepCW indisponible : décodage CW arrêté', 'warn', 5000);
         }
       };
@@ -6977,7 +6873,6 @@
       setText('cwDetectedHz', `${Math.round(rx.detectedHz || 0)} Hz`);
       setText('cwTone', rx.tone ? 'SIGNAL CW' : 'SILENCE');
       const tone = $('#cwTone'); if (tone) tone.classList.toggle('active', !!rx.tone);
-      setText('cwDecoderState', 'SERVEUR');
     } catch (err) {
       console.debug('[CW serveur]', err.message);
     }
@@ -8048,7 +7943,7 @@
     disableGuestSelector('#potAf, #potPower, #potMic, #txPower, #txUsbAf, #txComp, #txMon, #txVox, #txAntiVox, #txVoxDelay, #txKeyer, #txPitch');
     disableGuestSelector('#audioGoTx, #audioTxEnable, #audioTxDisable, #audioTxGain, #audioTxVolume, #audioTxPtt');
     disableGuestSelector('#diffusionBtn, #diffusionStop, #diffusionFile, #diffusionFile');
-    disableGuestSelector('#radePtt, #radeCq, #radeCqPick, #radeMessage, #radeMic');
+    disableGuestSelector('#radeCq, #radeCqPick, #radeMessage');
     disableGuestSelector('#mercuryStart, #mercuryStop, #mercuryConnect, #mercuryDisconnect, #mercuryListen, #mercuryCq, #mercurySend, #mercuryAbort, #mercuryPeer, #mercuryBandwidth, #mercuryText');
     disableGuestSelector('#cwSend, #cwStop, #rttySend, #rttyStop, #rttyDiddle, #sstvSend, #sstvStop, #js8Send, #js8Stop, #js8Cq, #js8Hb, #js8Msg, #js8Snr, #js8Grid, #js8AutoAck');
     disableGuestSelector('.cw-tx-card button, .cw-tx-card input, .cw-tx-card select, .cw-tx-card textarea, .js8-tx-card button, .js8-tx-card input, .js8-tx-card select, .js8-tx-card textarea, .sstv-tx-card button, .sstv-tx-card input, .sstv-tx-card select, .sstv-tx-card textarea, .mercury-session-card button, .mercury-session-card input, .mercury-session-card select, .mercury-session-card textarea, #audioTxCard button, #audioTxCard input, #audioTxCard select, #audioTxCard textarea');
@@ -8480,15 +8375,6 @@
     if (error) { error.hidden = true; error.textContent = ''; }
   }
 
-  function countPrivacyFields() {
-    const privacy = state.config?.privacy || {};
-    return {
-      updateCheck: privacy.updateCheck !== false,
-      shareVersion: privacy.shareVersion === true,
-      shareStation: privacy.shareStation === true,
-    };
-  }
-
   function bindPrivacyPrompt() {
     if (privacyPromptBound) return;
     privacyPromptBound = true;
@@ -8873,7 +8759,6 @@
     const prev = state.snapshot;
     // Les capacités statiques sont envoyées avec le premier état seulement.
     state.snapshot = s.caps ? s : { ...s, caps: prev?.caps };
-    state.lastStateAt = now();
     if (!state.defaultProfileApplied && state.config?.setupComplete
         && s.server?.connected
         && !state.cw.open && !state.rtty.open && !state.sstv.open
@@ -9474,7 +9359,6 @@
         beginRadeTxState();
         radeReporterCall('/api/reporter/tx', { transmitting: true });
         updateRadeTxUi();
-        radeStatus('Émission RADE…');
       }
     } else {
       // En RADE, la fin d’émission passe par la trame EOO. Le PTT principal
@@ -9498,7 +9382,6 @@
       if (on) state.pttDown = false;
     } finally {
       pttBusy = false;
-      if (source === 'space' && !on) state.spaceReleased = true;
       renderPtt();
     }
   }
@@ -9617,10 +9500,6 @@
       barRf: Math.round(rf * 100),
       barMic: Math.round(mic * 100),
     };
-    if (state.rade.open) {
-      values.radeBarMic = Math.round(clamp(state.rade.micLevel || 0, 0, 1) * 100);
-      values.radeBarOut = values.barPc;
-    }
     const cache = state.potBarCache || (state.potBarCache = {});
     for (const [id, value] of Object.entries(values)) {
       if (cache[id] === value) continue;
@@ -10193,15 +10072,31 @@
 
   function setVuReadout(parts, spec) {
     if (!parts) return;
+    const isSMeter = spec.scale === 'S';
     if (parts.readout) {
-      parts.readout.classList.toggle('s-meter', spec.scale === 'S');
-      if (spec.readoutHtml) parts.readout.innerHTML = spec.readoutHtml;
-      else parts.readout.textContent = spec.readout;
+      if (parts.readoutIsS !== isSMeter) {
+        parts.readout.classList.toggle('s-meter', isSMeter);
+        parts.readoutIsS = isSMeter;
+      }
+      const key = spec.readoutHtml ? 'h:' + spec.readoutHtml : 't:' + spec.readout;
+      if (parts.readoutKey !== key) {
+        if (spec.readoutHtml) parts.readout.innerHTML = spec.readoutHtml;
+        else parts.readout.textContent = spec.readout;
+        parts.readoutKey = key;
+      }
     }
-    if (parts.sub) parts.sub.textContent = spec.sub || '';
+    const sub = spec.sub || '';
+    if (parts.sub && parts.subKey !== sub) {
+      parts.sub.textContent = sub;
+      parts.subKey = sub;
+    }
     if (parts.root) {
       const title = VU_SCALES[spec.scale]?.title || '';
-      parts.root.setAttribute('aria-label', `${title} : ${spec.readout}`.trim());
+      const label = `${title} : ${spec.readout}`.trim();
+      if (parts.labelKey !== label) {
+        parts.root.setAttribute('aria-label', label);
+        parts.labelKey = label;
+      }
     }
   }
 
@@ -10432,7 +10327,6 @@
     toggle('#ritKey', S.radio.ritOn);
     toggle('#xitKey', S.radio.xitOn);
     toggle('#lockKey', S.radio.locked);
-    toggle('#lockKey2', S.radio.locked);
     toggle('#atuKey', S.radio.tuner);
     toggle('#scanKey', state.scanOn);
     setText('ritKeyVal', S.radio.rit ? (S.radio.rit > 0 ? '+' : '') + S.radio.rit : '0');
@@ -11495,7 +11389,6 @@
   function applyRemoteAudioMode() {
     const remote = state.clientLocal === false;
     state.remoteAudio = remote;
-    state.remoteAudioBlocked = false;
     document.body.classList.toggle('remote-control', remote);
     updateHeadlessAudioWarning();
     if (remote) refreshAudioDevices();

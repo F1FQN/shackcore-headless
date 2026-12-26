@@ -1,5 +1,32 @@
 # Version de référence
 
+## Version locale préparée : 1.0.40 — 2026-12-26
+
+La version **1.0.40** est préparée localement pour le PC et le Raspberry Pi ;
+elle n’est **pas publiée** sur le site ni GitHub. La version stable
+publiquement disponible reste **1.0.39**.
+
+- branche locale : `main`
+- AppImage PC locale : `dist/ShackCore_Headless_1.0.40.AppImage`
+- AppImages Raspberry Pi locales :
+  - `dist/ShackCore_Headless_1.0.40_arm64.AppImage`
+  - `dist/ShackCore_Headless_1.0.40_arm64-pi5.AppImage`
+- documentation préparée : cinq manuels PDF (FR, EN, ES, IT, PT) et cinq fiches
+  de fonctionnement 1.0.40, avec les captures 1.0.40.
+- images SD BASE : inchangées (base 1.0.36) ; le site public restant en 1.0.39,
+  leur mise à jour automatique vers 1.0.40 interviendra après publication.
+
+Cette version locale apporte notamment :
+
+- les deux VU-mètres analogiques S/PC et PO/ROS ou ALC/COMP, avec commutation
+  automatique et bouton METER ;
+- les touches écran SCOPE, AUDIO, MÉMOIRES, AUTO TUNE, SPAN, HOLD et METER ;
+- les paliers de scope 20 kHz et 200 kHz et le cycle SPAN ;
+- les modes de décodage plein écran en portrait avec en-tête collant ;
+- l’effacement complet des données reçues CW, RTTY et Mercury ;
+- les corrections de cycle de vie JS8 et d’état DeepCW, et le nettoyage des
+  résidus RADE et du code mort.
+
 ## Version stable actuelle : 1.0.39 — 2026-12-26
 
 La version **1.0.39** est la version stable actuelle de **ShackCore**.

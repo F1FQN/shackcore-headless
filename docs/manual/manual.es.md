@@ -1,6 +1,6 @@
 # Acerca de este manual
 
-Este manual describe **ShackCore 1.0.39**, software de control remoto para transceptores compatibles con el protocolo CAT / CI-V de ICOM. El servidor funciona en Linux (PC x86_64 o Raspberry Pi); las versiones de Windows y macOS están en desarrollo. La configuración inicial se realiza en la terminal y el uso en un navegador.
+Este manual describe **ShackCore 1.0.40**, software de control remoto para transceptores compatibles con el protocolo CAT / CI-V de ICOM. El servidor funciona en Linux (PC x86_64 o Raspberry Pi); las versiones de Windows y macOS están en desarrollo. La configuración inicial se realiza en la terminal y el uso en un navegador.
 
 **Diseño: Patrick F1FQN**  
 **Asistencia IA: DeepSeek Flash**  
@@ -113,7 +113,7 @@ CAT y PTT pasan por el servidor. El audio es capturado y renderizado por el nave
 ## 2.1 Requisitos previos
 
 - PC Linux x86_64 o Raspberry Pi (véase el anexo);
-- Hamlib 5 con soporte multicast, incluido en la AppImage 1.0.39;
+- Hamlib 5 con soporte multicast, incluido en la AppImage 1.0.40;
 - `ffmpeg` para grabadora MP3;
 - cable USB de buena calidad, preferiblemente blindado, con ferritas de clip posibles en cada extremo;
 - PulseAudio o PipeWire con `parec` y `pacat` para el puente de audio;
@@ -140,18 +140,18 @@ arecord -l
 ## 2.2 Instalación
 
 ```bash
-unzip ShackCore_Headless_1.0.39.zip
-cd ShackCore_Headless_1.0.39
-chmod +x ShackCore_Headless_1.0.39 ShackCore_Headless_1.0.39.AppImage
-./ShackCore_Headless_1.0.39
+unzip ShackCore_Headless_1.0.40.zip
+cd ShackCore_Headless_1.0.40
+chmod +x ShackCore_Headless_1.0.40 ShackCore_Headless_1.0.40.AppImage
+./ShackCore_Headless_1.0.40
 ```
 
-El lanzador `ShackCore_Headless_1.0.39` fuerza la operación sin FUSE. Arranca en todas las distribuciones de Linux x86_64, incluso si `libfuse2` no está instalado. AppImage sigue estando disponible para su lanzamiento directo en sistemas equipados con FUSE.
+El lanzador `ShackCore_Headless_1.0.40` fuerza la operación sin FUSE. Arranca en todas las distribuciones de Linux x86_64, incluso si `libfuse2` no está instalado. AppImage sigue estando disponible para su lanzamiento directo en sistemas equipados con FUSE.
 
 Lanzamiento directo de emergencia:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.39.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.40.AppImage
 ```
 
 El tiempo de ejecución de Node.js está incluido: Node no es necesario en el sistema.
@@ -401,6 +401,8 @@ La pantalla incluye:
 - centro: VFO, frecuencia, S-metro, SCOPE, cascada, teclas;
 - columna derecha: RIT/XIT, volante, modos, bandas, TUNE/PTT;
 - banner inferior: estado y accesos directos.
+- bajo el SCOPE: teclas de pantalla SCOPE, AUDIO, MEMORIAS, AUTO TUNE, SPAN, HOLD y METER;
+
 
 ## 6.2 Frecuencia y VFO
 
@@ -439,18 +441,18 @@ Las 16 memorias contienen nombre, frecuencia, modo, filtro, ancho y estado del S
 
 ## 6,5 medidores S y TX
 
-El medidor S muestra la señal y dBm. Las barras PO, SWR, ALC y COMP indican potencia, SWR, ALC y compresión.
+Dos VU-metros analógicos ocupan la parte derecha de la pantalla. En recepción muestran el S-metro y el nivel del PC. En emisión pasan automáticamente a los pares POTENCIA/ROE y ALC/COMP; el botón METER alterna esos dos pares durante la emisión.
 
 ## 6.6 Alcance de RF
 
 El SCOPE utiliza los marcos CI-V reales del IC-7300. Él sugiere:
 
-- rango de ±2,5 kHz a ±500 kHz;
+- span total de 5 kHz a 1 MHz, mostrado como semiancho (±2,5 kHz a ±500 kHz);
 - retención y retención de pico;
 - paletas;
 - haga clic para sintonizar;
 - haga doble clic para volver a centrar;
-- **AUTO** para bloquear un transportador estable.
+- **AUTO TUNE** para bloquear un portador estable, y tecla de pantalla **SPAN** para cambiar el ancho.
 
 El flujo SSE se envía a 10 Hz, pero la cadencia real de las nuevas tramas depende del CI-V y del equipo. Una trama del IC-7300 ocupa unos 475 bytes: unas 4 imágenes/s corresponden a ~19.200 baudios. Compruebe *Velocidad de baudios USB CI-V* = `115200` y *Puerto USB CI-V* = `Unlink from [REMOTE]`, y compare SLOW/MID/FAST con la pantalla del equipo.
 
@@ -636,7 +638,7 @@ RADE V2 utiliza **DATA USB-D** en todas las bandas.
 Cuando el módem está activo, la estación se registra con:
 
 ```text
-ShackCore 1.0.39 by <indicatif>
+ShackCore 1.0.40 by <indicatif>
 ```
 
 ## 7.8 Registro QSO y macros
@@ -657,13 +659,14 @@ ShackCore 1.0.39 by <indicatif>
 
 ## 7.9 Ventanas de modo y herramientas
 
-Las ventanas CW, RTTY, SSTV, JS8, Mercury y RADE están integradas en la pantalla del transceptor. Su contenido se desplaza en el panel y la cruz de la cabecera cierra la ventana. Las ventanas LOG, MACROS y AYUDA son flotantes, desplazables y no bloquean la interfaz.
+Las ventanas CW, RTTY, SSTV, JS8, Mercury y RADE están integradas en la pantalla del transceptor. Su contenido se desplaza en el panel y la cruz de la cabecera cierra la ventana. En orientación vertical, la ventana del modo ocupa toda la pantalla, oculta los controles principales y mantiene la cruz de cierre accesible en el encabezado fijo. Las ventanas LOG, MACROS y AYUDA son flotantes, desplazables y no bloquean la interfaz.
 
 - **LOG** abre el registro QSO sin salir del modo;
 - **MACROS** abre el editor de macros del modo (CW, RTTY, JS8 y Mercury);
 - **AYUDA** abre la guía del modo; la guía de RADE es específica;
 - **Subventanas**: JS8 Inbox, RADE CQ y FreeDV Reporter se abren en ventanas flotantes, desplazables y no bloqueantes; Escape o su cruz las cierran.
 - **Cerrar** (✕) cierra el modo y restaura el contexto anterior.
+- **BORRAR** borra los datos recibidos y reinicia el decodificador en CW, RTTY y Mercury.
 
 Las guías integradas están disponibles en cinco idiomas; documentan los ajustes, el uso y los botones de cada modo.
 
@@ -801,7 +804,7 @@ No se incluyen archivos personales en AppImage.
 ## 10.3 Apagar
 
 ```bash
-./ShackCore_Headless_1.0.39.AppImage --stop
+./ShackCore_Headless_1.0.40.AppImage --stop
 ```
 
 ## Actualización 10.4
@@ -1004,8 +1007,8 @@ ShackCore está disponible para PC Linux x86_64 y para Raspberry Pi. Esta secci�
 
 | Destino | Imagen SD BASE que grabar | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.39_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.39_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.40_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.40_arm64-pi5.AppImage` |
 
 La imagen SD BASE ya es funcional: contiene una base ShackCore 1.0.36, el runtime Node.js, Hamlib 5, el servicio de arranque y la actualización automática. No hay que instalar un sistema operativo ni copiar una AppImage manualmente. Después de grabar la imagen, la estación arranca y el asistente de primer inicio configura ShackCore.
 

@@ -4,7 +4,7 @@
 
 Diseñado por **Patrick (F1FQN)** con la asistencia de la IA **DeepSeek Flash**.
 
-**Versión documentada: 1.0.39** · **Licencia: AGPL-3.0-only** · **Servidor: Linux x86_64 y Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
+**Versión documentada: 1.0.40** · **Licencia: AGPL-3.0-only** · **Servidor: Linux x86_64 y Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Presentación
 
@@ -30,6 +30,8 @@ El software permite el control local, el control remoto en la red local y el con
 - subventanas flotantes y no bloqueantes JS8 Inbox, RADE CQ y FreeDV Reporter;
 - faders horizontales de precisión y ajuste **GANANCIA AUDIO USB** (USB_AF);
 - restauración del contexto de voz al reconectar tras un modo DATA;
+- dos VU-metros analógicos S/PC en recepción y POTENCIA/ROE o ALC/COMP en emisión, con conmutación automática y tecla **METER**;
+- teclas de pantalla **AUTO TUNE** y **SPAN**, modos de decodificación a pantalla completa en vertical y botón **BORRAR** que también borra los datos recibidos de CW, RTTY y Mercury;
 - recuperación automática del enlace CAT al reconectar rigctld, sesión SWL compartida entre pestañas y filtros SWL desbloqueados;
 - interfaz clara, intuitiva y centrada en lo esencial, con ajustes predefinidos para algunos modos;
 - grabación de audio en formato MP3;
@@ -98,14 +100,14 @@ Encienda el transceptor. Déjelo en espera o apagado según su procedimiento hab
 Desde una terminal:
 
 ```bash
-cd /ruta/a/ShackCore_Headless_1.0.39
-chmod +x ShackCore_Headless_1.0.39.AppImage
-./ShackCore_Headless_1.0.39.AppImage
+cd /ruta/a/ShackCore_Headless_1.0.40
+chmod +x ShackCore_Headless_1.0.40.AppImage
+./ShackCore_Headless_1.0.40.AppImage
 ```
 
 El AppImage también puede iniciarse desde el entorno gráfico. Al hacer doble clic se abre automáticamente una ventana de terminal.
 
-El paquete incluye además el lanzador portátil `ShackCore_Headless_1.0.39`, útil cuando FUSE no está disponible.
+El paquete incluye además el lanzador portátil `ShackCore_Headless_1.0.40`, útil cuando FUSE no está disponible.
 
 ### 3. Seguir el asistente interactivo
 

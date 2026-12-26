@@ -2,11 +2,11 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>ShackCore — Manuale d’uso 1.0.39</title>
+<title>ShackCore — Manuale d’uso 1.0.40</title>
 <meta name="author" content="F1FQN">
-<meta name="description" content="ShackCore 1.0.39 complete manual">
+<meta name="description" content="ShackCore 1.0.40 complete manual">
 <link rel="stylesheet" href="manual.css">
-<style>@page { @bottom-left { content: "ShackCore 1.0.39 — PC Linux / Raspberry Pi — Manuale d’uso"; } }</style>
+<style>@page { @bottom-left { content: "ShackCore 1.0.40 — PC Linux / Raspberry Pi — Manuale d’uso"; } }</style>
 </head>
 <body>
 <div class="cover">
@@ -18,11 +18,11 @@
   <h1>Pilotare la stazione<br>con ShackCore</h1>
   <p class="lead">Installazione, configurazione da terminale, collegamento CAT/USB, HTTPS e audio sicuro, interfaccia browser, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, frequenze di chiamata e risoluzione dei problemi.</p>
   <div class="warning"><b>Trasmissione reale.</b> ShackCore controlla un trasmettitore. Verificare antenna, frequenza, potenza e presenza di un operatore prima di trasmettere.</div>
-  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versione <b>1.0.39</b></span><span>Edizione <b>dicembre 2026</b></span><span><b>F1FQN</b></span></div>
+  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versione <b>1.0.40</b></span><span>Edizione <b>dicembre 2026</b></span><span><b>F1FQN</b></span></div>
 </div>
 <main class="manual">
 <h1 id="informazioni-su-questo-manuale">Informazioni su questo manuale</h1>
-<p>Questo manuale descrive <strong>ShackCore 1.0.39</strong>, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.</p>
+<p>Questo manuale descrive <strong>ShackCore 1.0.40</strong>, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.</p>
 <p><strong>Design: Patrick F1FQN</strong><br />
 <strong>Assistenza IA: DeepSeek Flash</strong><br />
 <strong>Bug e suggerimenti: radio.f1fqn@gmail.com</strong><br />
@@ -153,7 +153,7 @@
 <h2 id="21-prerequisiti">2.1 Prerequisiti</h2>
 <ul>
 <li>PC Linux x86_64 o Raspberry Pi (vedere l’appendice);</li>
-<li>Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.39;</li>
+<li>Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.40;</li>
 <li><code>ffmpeg</code> per registratore MP3;</li>
 <li>cavo USB di buona qualità, preferibilmente schermato, con ferriti a clip possibili a ciascuna estremità;</li>
 <li>PulseAudio o PipeWire con <code>parec</code> e <code>pacat</code> per il ponte audio;</li>
@@ -172,14 +172,14 @@ ls -l /dev/ttyUSB* /dev/ttyACM* 2&gt;/dev/null
 arecord -l
 </code></pre>
 <h2 id="22-installazione">2.2 Installazione</h2>
-<pre><code class="language-bash">unzip ShackCore_Headless_1.0.39.zip
-cd ShackCore_Headless_1.0.39
-chmod +x ShackCore_Headless_1.0.39 ShackCore_Headless_1.0.39.AppImage
-./ShackCore_Headless_1.0.39
+<pre><code class="language-bash">unzip ShackCore_Headless_1.0.40.zip
+cd ShackCore_Headless_1.0.40
+chmod +x ShackCore_Headless_1.0.40 ShackCore_Headless_1.0.40.AppImage
+./ShackCore_Headless_1.0.40
 </code></pre>
-<p>Il lanciatore <code>ShackCore_Headless_1.0.39</code> forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se <code>libfuse2</code> non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.</p>
+<p>Il lanciatore <code>ShackCore_Headless_1.0.40</code> forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se <code>libfuse2</code> non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.</p>
 <p>Lancio diretto di emergenza:</p>
-<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.39.AppImage
+<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.40.AppImage
 </code></pre>
 <p>Il runtime Node.js è incluso: Node non è richiesto sul sistema.</p>
 <p>Facendo doppio clic su AppImage si apre automaticamente una finestra di terminale.
@@ -442,6 +442,7 @@ digitale: <code>output:iec958-stereo+input:analog-stereo</code>.</p>
 <li>centro: VFO, frequenza, S-meter, mirino, cascata, tasti;</li>
 <li>colonna destra: RIT/XIT, volante, modalità, bande, TUNE/PTT;</li>
 <li>banner inferiore: stato e scorciatoie.</li>
+<li>sotto lo scope: tasti schermo SCOPE, AUDIO, MEMORIE, AUTO TUNE, SPAN, HOLD e METER;</li>
 </ul>
 <h2 id="62-frequenza-e-vfo">6.2 Frequenza e VFO</h2>
 <ul>
@@ -469,16 +470,16 @@ MID al centro, SLOW in basso. AGC-O non accende alcuna spia.</p>
 <h2 id="64-ricordi">6.4 Ricordi</h2>
 <p>Le 16 memorie contengono nome, frequenza, modalità, filtro, larghezza e stato del TUNER.</p>
 <h2 id="65-misuratori-s-e-tx">6,5 misuratori S e TX</h2>
-<p>L'S-meter visualizza il segnale e i dBm. Le barre PO, SWR, ALC e COMP indicano potenza, SWR, ALC e compressione.</p>
+<p>Due VU-metri analogici occupano il lato destro dello schermo. In ricezione mostrano l'S-meter e il livello del PC. In trasmissione passano automaticamente alle coppie POTENZA/ROS e ALC/COMP; il pulsante METER alterna queste due coppie durante la trasmissione.</p>
 <h2 id="66-scope-rf">6.6 SCOPE RF</h2>
 <p>L'SCOPE utilizza i frame CI-V effettivi di IC-7300. Egli suggerisce:</p>
 <ul>
-<li>intervallo da ±2,5 kHz a ±500 kHz;</li>
+<li>span totale da 5 kHz a 1 MHz, visualizzato come semiampiezza (±2,5 kHz a ±500 kHz);</li>
 <li>mantenimento e mantenimento del picco;</li>
 <li>pallet;</li>
 <li>fare clic per sintonizzare;</li>
 <li>fare doppio clic per ricentrare;</li>
-<li><strong>AUTO</strong> per bloccare un trasportino stabile.</li>
+<li><strong>AUTO TUNE</strong> per bloccare un portante stabile, e tasto schermo <strong>SPAN</strong> per cambiare la larghezza.</li>
 </ul>
 <p>Il flusso SSE viene inviato a 10 Hz, ma la cadenza reale dei nuovi frame dipende dal CI-V e dalla radio. Un frame dell'IC-7300 è di circa 475 byte: circa 4 immagini/s corrispondono a ~19.200 baud. Controllare <em>Velocità di trasmissione USB CI-V</em> = <code>115200</code> e <em>Porta USB CI-V</em> = <code>Unlink from [REMOTE]</code>, poi confrontare SLOW/MID/FAST con lo schermo della radio.</p>
 <h2 id="67-ptt">6.7 PTT</h2>
@@ -642,7 +643,7 @@ RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
 <li>pulsante <strong>LOG</strong> per aprire il registro QSO con i campi precompilati.</li>
 </ul>
 <p>Quando il modem è attivo, la stazione si registra con:</p>
-<pre><code class="language-text">ShackCore 1.0.39 by &lt;indicatif&gt;
+<pre><code class="language-text">ShackCore 1.0.40 by &lt;indicatif&gt;
 </code></pre>
 <h2 id="78-registro-qso-e-macro">7.8 Registro QSO e macro</h2>
 <h3 id="registro-qso">Registro QSO</h3>
@@ -660,13 +661,14 @@ RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
 <li>barra di macro nelle finestre CW, RTTY, JS8 e Mercury; il pulsante <strong>MACROS</strong> della barra degli strumenti apre l'editor in una finestra flottante.</li>
 </ul>
 <h2 id="79-finestre-di-modalita-e-strumenti">7.9 Finestre di modalità e strumenti</h2>
-<p>Le finestre CW, RTTY, SSTV, JS8, Mercury e RADE sono integrate nello schermo del ricetrasmettitore. Il loro contenuto scorre nel pannello e la croce dell'intestazione chiude la finestra. Le finestre LOG, MACROS e AIUTO sono flottanti, spostabili e non bloccano l'interfaccia.</p>
+<p>Le finestre CW, RTTY, SSTV, JS8, Mercury e RADE sono integrate nello schermo del ricetrasmettitore. Il loro contenuto scorre nel pannello e la croce dell'intestazione chiude la finestra. In orientamento verticale, la finestra della modalità occuperà tutto lo schermo, nasconderà i controlli principali e manterrà la croce di chiusura accessibile nell'intestazione fissa. Le finestre LOG, MACROS e AIUTO sono flottanti, spostabili e non bloccano l'interfaccia.</p>
 <ul>
 <li><strong>LOG</strong> apre il registro QSO senza lasciare la modalità;</li>
 <li><strong>MACROS</strong> apre l'editor di macro della modalità (CW, RTTY, JS8 e Mercury);</li>
 <li><strong>AIUTO</strong> apre la guida della modalità; la guida RADE è dedicata;</li>
 <li><strong>Sottofinestre</strong>: JS8 Inbox, RADE CQ e FreeDV Reporter si aprono in finestre flottanti, spostabili e non bloccanti; Esc o la loro croce le chiude.</li>
 <li><strong>Chiudi</strong> (✕) chiude la finestra della modalità e ripristina il contesto precedente.</li>
+<li><strong>CANCELLA</strong> cancella i dati ricevuti e riavvia il decodificatore in CW, RTTY e Mercury.</li>
 </ul>
 <p>Le guide integrate sono disponibili in cinque lingue; documentano le impostazioni, il funzionamento e i pulsanti di ciascuna modalità.</p>
 <h1 id="frequences">8. Frequenze di chiamata</h1>
@@ -994,7 +996,7 @@ RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
 </ul>
 <p>Nessun file personale è incluso nell'AppImage.</p>
 <h2 id="103-spegnimento">10.3 Spegnimento</h2>
-<pre><code class="language-bash">./ShackCore_Headless_1.0.39.AppImage --stop
+<pre><code class="language-bash">./ShackCore_Headless_1.0.40.AppImage --stop
 </code></pre>
 <h2 id="aggiornamento-104">Aggiornamento 10.4</h2>
 <p>Sostituisci AppImage e riavvia. Il lanciatore:</p>
@@ -1246,12 +1248,12 @@ Bug e suggerimenti: <strong>radio.f1fqn@gmail.com</strong></p>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili</td>
 <td><code>ShackCore_RPi234_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.39_arm64.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.40_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
 <td><code>ShackCore_RPi5_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.39_arm64-pi5.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.40_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>

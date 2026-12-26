@@ -19,3 +19,10 @@ test('CW : DeepCW est le seul décodeur de texte et ggmorse a disparu', () => {
   assert.ok(!fs.existsSync(path.join(root, 'public/ggmorse-worker.js')));
   assert.ok(!fs.existsSync(path.join(root, 'public/ggmorse-wasm.js')));
 });
+
+
+test('CW : l’état DeepCW n’est plus écrasé par le polling serveur', () => {
+  const app = read('public/app.js');
+  assert.equal((app.match(/setText\('cwDecoderState', 'SERVEUR'\)/g) || []).length, 1);
+  assert.doesNotMatch(app, /cwStatus/);
+});

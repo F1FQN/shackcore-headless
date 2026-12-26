@@ -4,7 +4,7 @@
 
 Concebido por **Patrick (F1FQN)** com a assistência da IA **DeepSeek Flash**.
 
-**Versão documentada: 1.0.39** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
+**Versão documentada: 1.0.40** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Apresentação
 
@@ -30,6 +30,8 @@ O software permite o controlo local, o controlo remoto na rede local e o control
 - subjanelas JS8 Inbox, RADE CQ e FreeDV Reporter flutuantes e não bloqueantes;
 - faders horizontais de precisão e regulação **GANHO ÁUDIO USB** (USB_AF);
 - restauração do contexto de voz ao reconectar após um modo DATA;
+- dois VU-metros analógicos S/PC em receção e POTÊNCIA/ROE ou ALC/COMP em transmissão, com comutação automática e botão **METER**;
+- teclas de ecrã **AUTO TUNE** e **SPAN**, modos de descodificação em ecrã inteiro no modo retrato e botão **LIMPAR** que também limpa os dados recebidos CW, RTTY e Mercury;
 - recuperação automática da ligação CAT após reconexão do rigctld, sessão SWL partilhada entre separadores e filtros SWL desbloqueados;
 - interface clara, intuitiva e centrada no essencial, com predefinições para alguns modos;
 - gravação de áudio em formato MP3;
@@ -98,14 +100,14 @@ Ligue o transcetor. Deixe-o em espera ou desligado conforme o procedimento habit
 Num terminal:
 
 ```bash
-cd /caminho/para/ShackCore_Headless_1.0.39
-chmod +x ShackCore_Headless_1.0.39.AppImage
-./ShackCore_Headless_1.0.39.AppImage
+cd /caminho/para/ShackCore_Headless_1.0.40
+chmod +x ShackCore_Headless_1.0.40.AppImage
+./ShackCore_Headless_1.0.40.AppImage
 ```
 
 O AppImage também pode ser iniciado a partir do ambiente gráfico. Um duplo clique abre automaticamente uma janela de terminal.
 
-O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.39`, útil quando o FUSE não está disponível.
+O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.40`, útil quando o FUSE não está disponível.
 
 ### 3. Seguir o assistente interativo
 

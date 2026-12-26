@@ -691,10 +691,6 @@ function startOwnerSession(origin, tabId, ip, options = {}) {
   return session;
 }
 
-function passwordPolicyError(code) {
-  return code || '';
-}
-
 function loginRateRemaining(ip) {
   const now = Date.now();
   const list = (loginFailures.get(ip) || []).filter((t) => now - t < LOGIN_WINDOW_MS);

@@ -1,8 +1,9 @@
 # Veille des sources amont
 
-État au **26 décembre 2026**, pour la publication de la version **1.0.39**.
+État au **26 décembre 2026**, pour la préparation de la version **1.0.40**.
 La version **1.0.39** est la version stable publiée (tag `v1.0.39`, branche
-`main`). La version **1.0.38** reste disponible comme version de repli.
+`main`). La version **1.0.40** est en préparation locale, non publiée sur le
+site ni GitHub ; la version **1.0.38** reste disponible comme version de repli.
 
 ## Procédure
 
@@ -15,7 +16,7 @@ de chaque composant suivi. Aucune mise à jour n’est appliquée automatiquemen
 
 ## État des composants au 25 décembre 2026
 
-| Composant | Intégré | Amont vérifié | Décision pour 1.0.39 |
+| Composant | Intégré | Amont vérifié | Décision pour 1.0.40 |
 |---|---|---|---|
 | Mercury | `v1.9.28`, commit `c336566a` | `v1.9.29` | différé : changements importants du codec LDPC et de l’ARQ, tests croisés nécessaires |
 | JS8Call | `v2.3.1` | `v2.3.1` | inchangé |
@@ -31,8 +32,8 @@ de chaque composant suivi. Aucune mise à jour n’est appliquée automatiquemen
 | NBeeTV | non intégré | `v0.8.3` | hors périmètre, licence des modèles non clarifiée |
 
 **Aucune mise à jour de composant amont n’est appliquée dans la préparation
-1.0.39.** Le lot porte sur les sous-fenêtres flottantes, l’AIDE, les manuels,
-la page Modes du site et la validation matérielle.
+1.0.40.** Le lot porte sur l’interface (VU-mètres analogiques, touches écran,
+plein écran portrait), l’effacement des données reçues et le nettoyage du code.
 
 ## Notes par composant
 
@@ -54,7 +55,7 @@ DeepCW et DeepRTTY. Le remplacement global n’est donc pas appliqué.
 
 ### Hamlib
 
-Le master amont est plus récent que le master intégré dans 1.0.39. Aucun
+Le master amont est plus récent que le master intégré dans 1.0.40. Aucun
 correctif n’est identifié comme bloquant pour les fonctions IC-7300 actuelles.
 La mise à jour reste à évaluer avec les essais réels : CAT, scope, PTT,
 reconnexion USB et redémarrage de `rigctld`.
@@ -87,7 +88,7 @@ un signal décentré.
    versions avant toute intégration.
 4. Hamlib devra être retesté sur IC-7300 réel avant de remplacer le master
    intégré.
-5. Les références stables 1.0.38 et 1.0.39 ne doivent plus être modifiées.
+5. Les références publiées 1.0.38 et 1.0.39 ne doivent plus être modifiées ; la 1.0.40 est en préparation.
 
 ## Sources
 

@@ -54,8 +54,8 @@ test('RADE : fenêtre, bouton de mode et intégration audio déclarés', () => {
   assert.match(app, /api\/rade\/message/);
   assert.match(app, /syncRadeMessage/);
   assert.match(app, /RADE_MESSAGE_KEY/);
-  assert.match(app, /bindRadeGains/);
-  assert.match(app, /renderRadeGains/);
+  assert.doesNotMatch(app, /bindRadeGains|renderRadeGains/);
+  assert.doesNotMatch(app, /radeStatus|radeState/);
   assert.match(app, /setRadeMessage/);
   // Le bargraphe de sortie doit voir la voix RADE et suivre le volume.
   assert.match(app, /rade\.rxGain\.connect\(rx\.outputAnalyser\)/);

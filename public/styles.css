@@ -3775,7 +3775,6 @@ body.cw-open { overflow: hidden; }
 .rade-actions { display: flex; gap: 4px; flex-wrap: nowrap; margin-top: 0; }
 .rade-actions .btn { flex: 1 1 0; min-width: 0; min-height: 30px; padding: 2px 4px; font-size: 8px; line-height: 1.15; white-space: normal; }
 .rade-actions .rade-cq-wrap { flex: 1 1 0; min-width: 0; }
-.rade-actions #radePtt { margin-left: 0; }
 .rade-tool-row .cw-row-actions { margin-left: 0; justify-content: flex-start; }
 .rade-info-card p { color: #8eb1b7; font-size: 10px; line-height: 1.5; }
 @media (max-width: 760px) {
@@ -3841,15 +3840,10 @@ body.cw-open { overflow: hidden; }
 .rade-message-row .rade-clear { flex:0 0 auto; height:25px; padding:0 9px; color:#ffb03a; border-color:#4a3a1c; }
 .rade-message-row .rade-clear:hover { color:#ffe0a3; border-color:#8a6a2a; background:#1a1206; }
 
-.rade-gains { display:flex; flex-direction:column; gap:5px; padding-top:7px; margin-top:2px; border-top:1px solid rgba(40,105,118,.32); }
-.rade-gains-title { font-size:7.5px; letter-spacing:.13em; color:#5f98a3; }
-.rade-gains .pot-head { font-size:7px; }
-.rade-gains .pot-head b { font-size:7.5px; }
-.rade-gains .pot-scale { font-size:5.4px; }
 
 /* Deux spectromètres dans l'espace libre de la fenêtre RADEv1 : micro (TX)
    et bande reçue (RX). Hauteur souple : ils prennent la place restante entre
-   les gains et les actions. */
+   les actions et le message. */
 .rade-spectra {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3935,7 +3929,6 @@ body.cw-open { overflow: hidden; }
 #powerBtn:disabled { cursor: wait; }
 
 .rade-actions { align-items:center; }
-.rade-actions #radePtt { margin-left:auto; }
 .rade-actions #radeCq.on { border-color:#ffb03a; color:#ffb03a; }
 
 #radeEnable.on {
@@ -3956,8 +3949,6 @@ body.cw-open { overflow: hidden; }
 .cq-file-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#ffd66b; }
 .cq-file-size { font-size:8px; color:#5f98a3; }
 .cq-empty { color:#5f98a3; font-size:9px; font-style:italic; padding:18px 8px; text-align:center; }
-#radePtt.on { border-color:#ff5c4d; color:#ffe1dc; background:linear-gradient(180deg,#7d1f17,#59130e 48%,#320a07); box-shadow:0 0 18px rgba(255,60,45,.45), inset 0 0 0 1px rgba(255,120,100,.3); animation:radePttPulse .9s infinite; }
-@keyframes radePttPulse { 0%,100% { box-shadow:0 0 10px rgba(255,60,45,.28), inset 0 0 0 1px rgba(255,120,100,.25); } 50% { box-shadow:0 0 26px rgba(255,60,45,.62), inset 0 0 0 1px rgba(255,150,130,.45); } }
 
 .rade-cq-wrap { display:flex; flex-direction:column; align-items:stretch; gap:2px; }
 .rade-cq-state { text-align:center; font-size:6.5px; letter-spacing:.08em; color:#5f98a3; }
@@ -4854,7 +4845,6 @@ body.desktop-shell .reporter-toolbar { font-size: 12px; }
   .rade-actions .btn { min-height: 34px; padding: 4px 6px; font-size: 8px; white-space: normal; }
   .rade-actions .rade-cq-wrap { display: flex; }
   .rade-actions .rade-cq-wrap .btn { flex: 1 1 auto; }
-  .rade-actions #radePtt { margin-left: 0; }
 }
 @media (orientation: portrait), (max-aspect-ratio: 1/1) {
   .rade-window { height: calc(100dvh - 8px); max-height: calc(100dvh - 8px); }
@@ -6690,7 +6680,6 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   white-space: normal;
 }
 .screen.mode-embedded > .cw-overlay .rade-window .rade-actions .rade-cq-wrap { flex: 1 1 0; min-width: 0; }
-.screen.mode-embedded > .cw-overlay .rade-window .rade-actions #radePtt { margin-left: 0; }
 .screen.mode-embedded > .cw-overlay .rade-window .rade-tool-row .cw-row-actions { margin-left: 0; justify-content: flex-start; }
 
 /* ===================== RÉCEPTION JS8 ET QSY RADE AGRANDIS =====
