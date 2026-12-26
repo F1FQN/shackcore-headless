@@ -425,7 +425,7 @@
       status: 'En attente d’un créneau UTC.', lastSpectrum: 0, spectrumW: 0, spectrumH: 0,
       switchingUntil: 0, lastSignalAt: 0, lastStationSweep: 0, lastHbAt: 0, serverRx: false, serverTimer: null, serverSeq: 0, inbox: [], inboxUnread: 0, inboxTimer: null,
     },
-    mercury: { open: false, timer: null, status: null, busy: false, error: '', started: false },
+    mercury: { open: false, timer: null, status: null, busy: false, error: '', started: false, rxEpoch: 0 },
     qso: { open: false, entries: [], editingId: '', search: '', loaded: false, loading: false, macroDraft: null, macroMode: 'cw', macrosOpen: false },
     recorder: { recording: false, busy: false, mediaRecorder: null, dest: null, source: null, chunks: [], mime: '', startedAt: 0, saveHandle: null },
     diffusion: { running: false, busy: false, name: '', error: '', timer: null },
@@ -445,7 +445,7 @@
     cw: {
       open: false, dismissed: false, decoder: null, tap: null, tapSink: null,
       messageInit: false, messageCall: '', lastSpectrum: 0, audioError: '', txPending: false, workletCtx: null, wasTx: false, needsFilter: false, filterPending: false, filterAttemptAt: 0, returnCtx: null,
-      deepWorker: null, useDeep: false, deepAccum: [], deepLast: 0, deepPhase: 0, deepReady: false, deepCommitted: '', deepPending: '', deepBusy: false, deepPrev: null, deepLp: 0, serverRx: false, serverTimer: null, serverText: '',
+      deepWorker: null, useDeep: false, deepAccum: [], deepLast: 0, deepPhase: 0, deepReady: false, deepCommitted: '', deepPending: '', deepBusy: false, deepPrev: null, deepLp: 0, serverRx: false, serverTimer: null, serverText: '', rxEpoch: 0,
       vfoDir: 1, lastTune: null, tuneAt: 0,
       auto: { active: false, timer: null, dir: 1, checked: false, pending: null, steps: 0, busy: false, lastFreq: null, lastFreqAt: 0, lastSignalAt: 0, commandAt: 0 },
     },
@@ -453,7 +453,7 @@
       open: false, decoder: null, band: null, sideband: 'USB', reverse: false, filter: 1, switchingUntil: 0, returnCtx: null,
       lastSpectrum: 0, lastTune: null, tuneAt: 0, messageInit: false, messageCall: '', txPending: false,
       auto: { active: false, continuous: false, timer: null, dir: 1, checked: false, pending: null, steps: 0, busy: false, lastFreq: null, lastFreqAt: 0, lastSignalAt: 0, commandAt: 0 },
-      needsFilter: false, deepWorker: null, useDeep: false, centerHz: 800, profile: 'auto', altDecoder: null, altText: '', lastCall: '', lastAlertAt: 0, alert: false, serverRx: false, serverTimer: null, serverText: '',
+      needsFilter: false, deepWorker: null, useDeep: false, centerHz: 800, profile: 'auto', altDecoder: null, altText: '', lastCall: '', lastAlertAt: 0, alert: false, serverRx: false, serverTimer: null, serverText: '', rxEpoch: 0,
       tx: { active: false, ctx: null, source: null, sink: null, mediaDest: null, timer: null },
     },
     sstv: {
@@ -3908,8 +3908,10 @@
   }
 
   async function fetchMercuryStatus() {
+    const epoch = state.mercury.rxEpoch || 0;
     try {
       const data = await api('/api/mercury/status');
+      if (epoch !== (state.mercury.rxEpoch || 0)) return state.mercury.status;
       if (data?.mercury) {
         state.mercury.status = data.mercury;
         state.mercury.started = !!data.mercury.running;
@@ -4010,7 +4012,14 @@
     });
     $('#mercuryCq')?.addEventListener('click', () => mercuryAction('cq'));
     $('#mercuryBandwidth')?.addEventListener('change', (e) => mercuryAction('bandwidth', { value: e.target.value }));
-    $('#mercuryClear')?.addEventListener('click', () => mercuryAction('clear'));
+    $('#mercuryClear')?.addEventListener('click', () => {
+      state.mercury.rxEpoch = (state.mercury.rxEpoch || 0) + 1;
+      if (state.mercury.status) {
+        state.mercury.status = { ...state.mercury.status, messages: [] };
+        renderMercuryStatus();
+      }
+      void mercuryAction('clear');
+    });
     $('#mercuryCopyLog')?.addEventListener('click', async () => {
       const log = $('#mercuryEngineLog');
       const text = String(log?.textContent || '').trim();
@@ -5142,7 +5151,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && state.rtty.open) closeRttyWindow();
     });
-    $('#rttyClear')?.addEventListener('click', () => { const el = $('#rttyDecoded'); if (el) el.textContent = ''; });
+    $('#rttyClear')?.addEventListener('click', () => void clearRttyDecoded());
     $('#rttyCopy')?.addEventListener('click', async () => {
       const text = $('#rttyDecoded')?.textContent || '';
       if (!text) return;
@@ -5252,13 +5261,15 @@
     if (state.rtty.serverTimer) { clearInterval(state.rtty.serverTimer); state.rtty.serverTimer = null; }
     state.rtty.serverRx = false;
     state.rtty.serverText = '';
-    api('/api/rtty/rx/stop', {}).catch(() => {});
+    await api('/api/rtty/rx/stop', {}).catch(() => {});
   }
 
   async function pollRttyServerRx() {
     if (!state.rtty.open) return;
+    const epoch = state.rtty.rxEpoch || 0;
     try {
       const data = await api('/api/rtty/rx/status');
+      if (epoch !== (state.rtty.rxEpoch || 0)) return;
       const rx = data?.rtty;
       if (!rx) return;
       if (rx.inputError) {
@@ -5303,6 +5314,23 @@
       state.rtty.serverRx = false;
       setText('rttyAudioState', 'RTTY RX SERVEUR : ' + err.message);
     }
+  }
+
+  async function clearRttyDecoded() {
+    const el = $('#rttyDecoded'); if (el) el.textContent = '';
+    const alt = $('#rttyAltDecoded'); if (alt) alt.textContent = '';
+    state.rtty.rxEpoch = (state.rtty.rxEpoch || 0) + 1;
+    state.rtty.serverText = '';
+    state.rtty.altText = '';
+    updateRttyCallDisplay('');
+    updateRttyAltDisplay('', rttyAltProfileFor(state.rtty.profile));
+    state.rtty.decoder?.reset();
+    state.rtty.altDecoder?.reset();
+    stopDeepRtty();
+    await stopRttyServerRx();
+    if (!state.rtty.open) return;
+    await startRttyServerRx();
+    if (state.rtty.open) startDeepRtty();
   }
 
   async function openRttyWindow() {
@@ -6672,7 +6700,7 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && state.cw.open) closeCwWindow();
     });
-    $('#cwClear')?.addEventListener('click', () => { const el = $('#cwDecoded'); if (el) el.textContent = ''; });
+    $('#cwClear')?.addEventListener('click', () => void clearCwDecoded());
     $('#cwCopy')?.addEventListener('click', async () => {
       const text = $('#cwDecoded')?.textContent || '';
       if (!text) return;
@@ -6919,13 +6947,15 @@
     if (state.cw.serverTimer) { clearInterval(state.cw.serverTimer); state.cw.serverTimer = null; }
     state.cw.serverRx = false;
     state.cw.serverText = '';
-    api('/api/cw/rx/stop', {}).catch(() => {});
+    await api('/api/cw/rx/stop', {}).catch(() => {});
   }
 
   async function pollCwServerRx() {
     if (!state.cw.open) return;
+    const epoch = state.cw.rxEpoch || 0;
     try {
       const data = await api('/api/cw/rx/status');
+      if (epoch !== (state.cw.rxEpoch || 0)) return;
       const rx = data?.cw;
       if (!rx) return;
       if (rx.inputError) {
@@ -6975,6 +7005,18 @@
       setText('cwAudioState', 'CW RX SERVEUR : ' + err.message);
       startDeepCw();
     }
+  }
+
+  async function clearCwDecoded() {
+    const el = $('#cwDecoded'); if (el) el.textContent = '';
+    state.cw.rxEpoch = (state.cw.rxEpoch || 0) + 1;
+    state.cw.serverText = '';
+    state.cw.decoder?.reset();
+    stopDeepCw();
+    await stopCwServerRx();
+    if (!state.cw.open) return;
+    await startCwServerRx();
+    if (state.cw.open) startDeepCw();
   }
 
   function openCwWindow() {
