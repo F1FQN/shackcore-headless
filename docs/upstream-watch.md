@@ -1,9 +1,8 @@
 # Veille des sources amont
 
-État au **26 décembre 2026**, pour la préparation de la version **1.0.40**.
-La version **1.0.39** est la version stable publiée (tag `v1.0.39`, branche
-`main`). La version **1.0.40** est en préparation locale, non publiée sur le
-site ni GitHub ; la version **1.0.38** reste disponible comme version de repli.
+État au **26 décembre 2026**, après la publication de la version **1.0.40**.
+La version **1.0.40** est la version stable publiée (tag `v1.0.40`, branche
+`main`). La version **1.0.39** reste disponible comme version de repli.
 
 ## Procédure
 
@@ -31,7 +30,7 @@ de chaque composant suivi. Aucune mise à jour n’est appliquée automatiquemen
 | PiRO | `f08c380` | `71ac22df` | codec JS8 local identique, pas d’action |
 | NBeeTV | non intégré | `v0.8.3` | hors périmètre, licence des modèles non clarifiée |
 
-**Aucune mise à jour de composant amont n’est appliquée dans la préparation
+**Aucune mise à jour de composant amont n’est appliquée dans la publication
 1.0.40.** Le lot porte sur l’interface (VU-mètres analogiques, touches écran,
 plein écran portrait), l’effacement des données reçues et le nettoyage du code.
 
@@ -88,7 +87,7 @@ un signal décentré.
    versions avant toute intégration.
 4. Hamlib devra être retesté sur IC-7300 réel avant de remplacer le master
    intégré.
-5. Les références publiées 1.0.38 et 1.0.39 ne doivent plus être modifiées ; la 1.0.40 est en préparation.
+5. Les références publiées 1.0.38, 1.0.39 et 1.0.40 ne doivent plus être modifiées.
 
 ## Sources
 
