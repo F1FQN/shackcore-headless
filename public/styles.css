@@ -673,7 +673,8 @@ code {
   grid-row: 2 / 4;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
-  grid-template-rows: 128px minmax(0, 1fr);
+  grid-template-rows: var(--vu-row) minmax(0, 1fr);
+  --vu-row: 100px;
   min-height: 0;
   min-width: 0;
 }
@@ -745,7 +746,7 @@ code {
 .meter-zone {
   grid-column: 2;
   grid-row: 1;
-  height: 128px;
+  height: var(--vu-row);
   padding: 0;
   border-left: 1px solid #10333d;
   background: linear-gradient(90deg, rgba(3, 14, 18, .4), rgba(2, 9, 12, .9));
@@ -846,7 +847,7 @@ code {
 .analog-label {
   fill: #1d1b18;
   font-family: var(--ui);
-  font-size: 7.5px;
+  font-size: 9.6px;
   font-weight: 700;
   letter-spacing: .02em;
 }
@@ -854,7 +855,7 @@ code {
 .analog-legend {
   fill: #2a2118;
   font-family: var(--ui);
-  font-size: 6px;
+  font-size: 7.7px;
   font-weight: 700;
   letter-spacing: .09em;
   font-style: italic;
@@ -864,7 +865,7 @@ code {
 .analog-title {
   fill: #25201a;
   font-family: var(--ui);
-  font-size: 9px;
+  font-size: 11.5px;
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -898,12 +899,12 @@ code {
 .analog-screw.br { bottom: 2px; right: 2px; }
 .vu-readout {
   position: absolute;
-  top: 3px;
+  top: calc(var(--vu-row) * 0.025);
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;
-  min-width: 54px;
-  padding: 2px 5px 3px;
+  min-width: calc(var(--vu-row) * 0.48);
+  padding: calc(var(--vu-row) * 0.015) calc(var(--vu-row) * 0.04) calc(var(--vu-row) * 0.025);
   border: 1px solid rgba(38,27,11,.82);
   border-radius: 2px;
   background: linear-gradient(180deg, #1b140b 0%, #090602 100%);
@@ -914,7 +915,7 @@ code {
 .vu-readout-value {
   display: block;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: calc(var(--vu-row) * 0.102);
   line-height: 1;
   color: #ffc266;
   text-shadow: 0 0 8px rgba(255,176,58,.35);
@@ -925,9 +926,9 @@ code {
 .vu-readout-value .s-over { color: #ff4b3e; text-shadow: 0 0 8px rgba(255,75,62,.65); }
 .vu-readout-sub {
   display: block;
-  margin-top: 2px;
+  margin-top: calc(var(--vu-row) * 0.012);
   font-family: var(--ui);
-  font-size: 5.5px;
+  font-size: calc(var(--vu-row) * 0.043);
   line-height: 1.1;
   color: #b58b4f;
   letter-spacing: .04em;
