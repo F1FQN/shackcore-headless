@@ -95,3 +95,98 @@ test('AUTO TUNE ne change pas la bande latérale', () => {
   const source = app.slice(start, end);
   assert.match(source, /autoSideband:\s*false/);
 });
+
+function extractFunction(name) {
+  const start = app.indexOf(`function ${name}(`);
+  assert.ok(start >= 0, `${name} doit exister`);
+  let depth = 0;
+  let end = -1;
+  for (let i = app.indexOf('{', start); i < app.length; i++) {
+    if (app[i] === '{') depth += 1;
+    else if (app[i] === '}') {
+      depth -= 1;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start, `${name} doit être complète`);
+  return app.slice(start, end);
+}
+
+function loadCwSyncHelper() {
+  const source = [
+    extractFunction('findScopePeak'),
+    extractFunction('isCwMode'),
+    extractFunction('cwSyncReturnTarget'),
+  ].join('\n');
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  return new Function('clamp', `${source}\nreturn cwSyncReturnTarget;`)(clamp);
+}
+
+test('Le décalage SSB→CW est compensé si le VFO était sur la porteuse', () => {
+  const helper = loadCwSyncHelper();
+  const state = spectrum({
+    current: 14_059_400,
+    peaks: [{ freq: 14_060_000, db: -60 }],
+  });
+  state.radio.mode = 'CW';
+  const target = helper(14_060_000, state);
+  assert.ok(target);
+  assert.ok(Math.abs(target - 14_060_000) < 50);
+});
+
+test('Un accord SSB volontairement décalé n’est pas ramené sur la porteuse', () => {
+  const helper = loadCwSyncHelper();
+  const state = spectrum({
+    current: 14_060_000,
+    peaks: [{ freq: 14_060_000, db: -60 }],
+  });
+  state.radio.mode = 'CW';
+  assert.equal(helper(14_060_600, state), null);
+});
+
+test('Aucune compensation sans décalage de mode', () => {
+  const helper = loadCwSyncHelper();
+  const state = spectrum({
+    current: 14_060_000,
+    peaks: [{ freq: 14_060_000, db: -60 }],
+  });
+  state.radio.mode = 'CW';
+  assert.equal(helper(14_060_000, state), null);
+});
+
+test('La compensation ne s’applique qu’en mode CW', () => {
+  const helper = loadCwSyncHelper();
+  const state = spectrum({
+    current: 14_059_400,
+    peaks: [{ freq: 14_060_000, db: -60 }],
+  });
+  state.radio.mode = 'LSB';
+  assert.equal(helper(14_060_000, state), null);
+});
+
+test('Le chemin CW arme et consomme la compensation de décalage', () => {
+  assert.match(app, /state\.cw\.syncGuard\s*=\s*\{ preFreq/);
+  assert.match(app, /maybeRestoreCwSyncShift\(S\)/);
+});
+
+test('Le décalage inverse USB→CW est aussi compensé', () => {
+  const helper = loadCwSyncHelper();
+  const state = spectrum({
+    current: 14_060_600,
+    peaks: [{ freq: 14_060_000, db: -60 }],
+  });
+  state.radio.mode = 'CW';
+  const target = helper(14_060_000, state);
+  assert.ok(target);
+  assert.ok(Math.abs(target - 14_060_000) < 50);
+});
+
+test('Un décalage trop important n’est pas interprété comme le pitch CW', () => {
+  const helper = loadCwSyncHelper();
+  const state = spectrum({
+    current: 14_063_000,
+    peaks: [{ freq: 14_060_000, db: -60 }],
+  });
+  state.radio.mode = 'CW';
+  assert.equal(helper(14_060_000, state), null);
+});

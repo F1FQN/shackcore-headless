@@ -435,7 +435,7 @@
       spectra: { rx: null, mic: null, lastDraw: 0 },
     },
     cw: {
-      open: false, dismissed: false, decoder: null, tap: null, tapSink: null,
+      open: false, dismissed: false, syncGuard: null, decoder: null, tap: null, tapSink: null,
       messageInit: false, messageCall: '', lastSpectrum: 0, audioError: '', txPending: false, workletCtx: null, wasTx: false, needsFilter: false, filterPending: false, filterAttemptAt: 0, returnCtx: null,
       deepWorker: null, useDeep: false, deepAccum: [], deepLast: 0, deepPhase: 0, deepReady: false, deepCommitted: '', deepPending: '', deepBusy: false, deepPrev: null, deepLp: 0, serverRx: false, serverTimer: null, serverText: '', rxEpoch: 0,
       vfoDir: 1, lastTune: null, tuneAt: 0,
@@ -5987,6 +5987,35 @@
     return mode === 'CW' || mode === 'CWR' || mode === 'CW-R';
   }
 
+  // L'IC-7300, lorsque « SSB/CW Synchronous Tuning » est actif, décale le VFO
+  // de la valeur du pitch CW en passant de SSB à CW. Si le VFO était déjà sur
+  // la porteuse (cas d'un AUTO TUNE en LSB/USB), ce décalage éloigne le CW du
+  // signal. On ne revient sur l'ancienne fréquence que si elle était bien la
+  // porteuse, pour ne pas gêner un accord SSB volontairement décalé.
+  function cwSyncReturnTarget(preFreq, S) {
+    if (!(preFreq > 0) || !S || !isCwMode(S.radio.mode)) return null;
+    const shift = Number(S.radio.freq) - preFreq;
+    if (Math.abs(shift) < 100 || Math.abs(shift) > 1000) return null;
+    const p = findScopePeak(S, 2000);
+    if (!p || Math.abs(p.freq - preFreq) > 200) return null;
+    return p.freq;
+  }
+
+  function maybeRestoreCwSyncShift(S) {
+    const g = state.cw.syncGuard;
+    if (!g) return;
+    const age = Date.now() - g.startedAt;
+    if (!isCwMode(S?.radio?.mode) || age > 2500) { state.cw.syncGuard = null; return; }
+    if (age < 250) return;
+    const target = cwSyncReturnTarget(g.preFreq, S);
+    if (!target) {
+      if (age > 1200) state.cw.syncGuard = null;
+      return;
+    }
+    state.cw.syncGuard = null;
+    void setAutoTuneFrequency(target, { autoSideband: false }).catch(() => {});
+  }
+
   function cwCallSign() {
     return String(state.config?.station?.callsign || state.snapshot?.station?.callsign || '').trim().toUpperCase();
   }
@@ -6975,6 +7004,7 @@
       if (state.startupComplete && !state.cw.open && !state.cw.dismissed) openCwWindow();
       if (state.cw.open) {
         if (state.cw.needsFilter) applyCwDefaultFilter();
+        maybeRestoreCwSyncShift(S);
         updateCwMeta(S);
         updateCwTxUi();
       }
@@ -9693,7 +9723,13 @@
       return;
     }
     if (value === 'CW') {
+      const before = state.snapshot?.radio;
+      const preMode = String(before?.mode || '').toUpperCase();
+      const preFreq = Number(before?.freq) || 0;
       openCwWindow();
+      if ((preMode === 'LSB' || preMode === 'USB') && preFreq > 0) {
+        state.cw.syncGuard = { preFreq, preMode, startedAt: Date.now() };
+      }
       cmd('setMode', { value });
       return;
     }
