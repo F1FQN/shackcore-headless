@@ -11197,11 +11197,11 @@
   function renderScopeHud(S) {
     const spanText = fmtSpan(S.scope.span);
     setText('scopeSpan', spanText);
-    setText('topSpanValue', spanText);
-    const topSpan = $('#topSpanBtn');
-    if (topSpan) {
-      topSpan.title = `Changer la largeur du spectre (actuel : ${spanText})`;
-      topSpan.setAttribute('aria-label', `SPAN, ${spanText}`);
+    setText('spanValue', spanText);
+    const spanBtn = $('#spanBtn');
+    if (spanBtn) {
+      spanBtn.title = `Changer la largeur du spectre (actuel : ${spanText})`;
+      spanBtn.setAttribute('aria-label', `SPAN, ${spanText}`);
     }
     setText('scopeRef', 'REF ' + (S.scope.ref ?? -10) + ' dB');
     toggle('#scopeHold', !!S.scope.hold);

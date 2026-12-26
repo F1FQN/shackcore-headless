@@ -228,34 +228,6 @@ code {
 .top-button.primary { border-color: #195261; color: var(--cyan); background: linear-gradient(180deg, #0c2a33, #07171c); }
 .top-button.icon { width: 30px; padding: 0; display: grid; place-items: center; }
 .top-button.icon svg { width: 14px; height: 14px; }
-.top-button.span-button {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  height: 38px;
-  min-width: 76px;
-  padding: 2px 7px;
-  line-height: 1;
-  letter-spacing: .04em;
-}
-.top-button.span-button .span-button-label {
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: .14em;
-  color: #9aa7b5;
-}
-.top-button.span-button .span-button-value {
-  font-family: 'DejaVu Sans Mono', monospace;
-  font-size: 7.5px;
-  font-weight: 700;
-  color: #ffb03a;
-  letter-spacing: .01em;
-  text-shadow: 0 0 8px rgba(255,176,58,.3);
-  white-space: nowrap;
-}
-.top-button.span-button:hover .span-button-label { color: #d8e1ea; }
 
 .stage {
   flex: 1 1 auto;
@@ -1048,6 +1020,23 @@ code {
 }
 .screen-softkeys button:last-child { border-right: none; }
 .screen-softkeys button b { font-size: 6px; color: #2d6673; letter-spacing: .08em; }
+.screen-softkeys button.softkey-span { gap: 0; }
+.screen-softkeys button .softkey-span-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: nowrap;
+}
+.screen-softkeys button .softkey-span-value {
+  color: #ffb03a;
+  font-family: 'DejaVu Sans Mono', monospace;
+  font-size: 6px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-shadow: 0 0 6px rgba(255,176,58,.25);
+  white-space: nowrap;
+}
 .screen-softkeys button:hover { background: #082b35; color: #c8f7ff; }
 .screen-softkeys button:active { background: #0b3b48; }
 
@@ -3068,7 +3057,6 @@ body.power-off .power-tools { opacity: .45; pointer-events: none; }
 .rig-top .topbar-actions { flex: 0 0 auto; gap: 5px; }
 .rig-top .top-clock { margin-right: 3px; }
 .rig-top .top-button { height: 27px; padding: 0 9px; }
-.rig-top .top-button.span-button { height: 38px; min-width: 76px; padding: 2px 7px; }
 
 /* Ligne d'état dans le bas du châssis, à la place des anciennes inscriptions */
 .rig-foot {
