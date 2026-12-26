@@ -306,11 +306,6 @@
                       <span class="analog-screw br" aria-hidden="true"></span>
                       <div class="analog-face">
                         <svg class="analog-svg" viewBox="0 0 360 80" preserveAspectRatio="none" aria-hidden="true">
-                          <defs>
-                            <filter id="analogNeedleShadow" x="-60%" y="-20%" width="220%" height="150%">
-                              <feDropShadow dx="0.7" dy="1.3" stdDeviation="0.8" flood-color="#000000" flood-opacity="0.32"></feDropShadow>
-                            </filter>
-                          </defs>
                           <path id="analogArc" class="analog-arc" d=""></path>
                           <path id="analogRedArc" class="analog-red-arc" d=""></path>
                           <g id="analogTicks"></g>
@@ -318,9 +313,9 @@
                           <text id="analogLegendLeft" class="analog-legend" x="18" y="72">S-UNITS</text>
                           <text id="analogLegendRight" class="analog-legend red" x="342" y="72" text-anchor="end">dB OVER S9</text>
                           <text id="meterTitle" class="analog-title" x="180" y="63" text-anchor="middle">S-MÈTRE</text>
-                          <g id="analogNeedle" filter="url(#analogNeedleShadow)">
-                            <line x1="180" y1="80" x2="180" y2="14" stroke="#181818" stroke-width="1.5" stroke-linecap="round"></line>
-                            <line x1="180" y1="80" x2="180" y2="89" stroke="#181818" stroke-width="2.6" stroke-linecap="round"></line>
+                          <g id="analogNeedle">
+                            <polygon points="177.6,80 180,13 182.4,80" fill="#181818"></polygon>
+                            <line x1="180" y1="80" x2="180" y2="88" stroke="#181818" stroke-width="2.4" stroke-linecap="round"></line>
                           </g>
                           <circle class="analog-hub" cx="180" cy="80" r="6"></circle>
                           <circle class="analog-hub-dot" cx="180" cy="80" r="2"></circle>
