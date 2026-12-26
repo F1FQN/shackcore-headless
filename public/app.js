@@ -6023,10 +6023,18 @@
   // Calage ponctuel à l'ouverture d'un mode de décodage (CW/RTTY). On exige
   // deux trames cohérentes avant de déplacer le VFO et on ne laisse jamais
   // AUTO TUNE actif. La fenêtre reste volontairement étroite (±3 kHz).
-  function armModeOpenAlign(mode) {
+  function armModeOpenAlign(mode, S = state.snapshot) {
     if (!state.autoAlignOnOpen || state.autoTune.enabled) return;
     if (mode !== 'CW' && mode !== 'RTTY') return;
-    state.openAlign = { mode, startedAt: Date.now(), candidate: null, stable: 0 };
+    // Pour le CW, la porteuse est déjà visible avant le changement de mode :
+    // on la mémorise pour ne pas dépendre d'un pic de bruit après la bascule.
+    // Le RTTY, lui, vient de sauter sur sa fréquence d'appel : on cherchera
+    // la porteuse après l'ouverture.
+    const prePeak = mode === 'CW' && S ? findScopePeak(S, 3000, 'strongest') : null;
+    state.openAlign = {
+      mode, startedAt: Date.now(), candidate: null, stable: 0,
+      prePeak: prePeak ? { freq: prePeak.freq, bin: prePeak.bin } : null,
+    };
   }
 
   function modeOpenAlignActive(mode, S) {
@@ -6051,14 +6059,33 @@
       state.openAlign = null;
       return;
     }
+    const cur = Number(S.radio.freq);
+    if (p.prePeak) {
+      // La cible a été relevée avant le changement de mode. On ne la suit que
+      // si le VFO n'a pas été franchement éloigné entre-temps (décalage du
+      // poste ou au contraire retune manuel).
+      if (!Number.isFinite(cur) || Math.abs(p.prePeak.freq - cur) > 4000) {
+        state.openAlign = null;
+        return;
+      }
+      const target = p.prePeak.freq;
+      state.openAlign = null;
+      if (Math.abs(target - cur) < 80) return;
+      void setAutoTuneFrequency(target, { autoSideband: false }).then((res) => {
+        if (res?.ok) toast('Auto-calage → ' + fmtHz(Number.isFinite(Number(res.freq)) ? Number(res.freq) : target) + ' Hz', 'info', 1800);
+      }).catch(() => {});
+      return;
+    }
     if (!S.scope?.trueData || S.scope.stale) return;
     const peak = findScopePeak(S, 3000, 'strongest');
     if (!peak) { p.candidate = null; p.stable = 0; return; }
+    // Le RTTY comme le CW sans porteuse mémorisée exigent une porteuse
+    // franchement au-dessus du médian pour éviter un pic de bruit.
+    if (peak.peak - peak.median < 8) { p.candidate = null; p.stable = 0; return; }
     const same = p.candidate && Math.abs(p.candidate.freq - peak.freq) < 120;
     p.stable = same ? p.stable + 1 : 1;
     p.candidate = { freq: peak.freq, bin: peak.bin };
-    if (p.stable < 2) return;
-    const cur = Number(S.radio.freq);
+    if (p.stable < 4) return;
     state.openAlign = null;
     if (!Number.isFinite(cur) || Math.abs(peak.freq - cur) < 80) return;
     void setAutoTuneFrequency(peak.freq, { autoSideband: false }).then((res) => {
@@ -7009,7 +7036,7 @@
     refreshModeCqMessages();
     state.cw.returnCtx = captureVoiceContext();
     state.cw.open = true;
-    armModeOpenAlign('CW');
+    armModeOpenAlign('CW', state.snapshot);
     state.cw.needsFilter = true;
     state.cw.dismissed = false;
     state.cw.vfoDir = cwModeDir(state.snapshot);

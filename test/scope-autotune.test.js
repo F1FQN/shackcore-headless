@@ -228,7 +228,7 @@ test('La préférence de calage à l’ouverture CW/RTTY est chargée et mémori
 });
 
 test('Les ouvertures CW et RTTY arment le calage ponctuel', () => {
-  assert.match(app, /state\.cw\.open = true;\s*armModeOpenAlign\('CW'\)/);
+  assert.match(app, /state\.cw\.open = true;\s*armModeOpenAlign\('CW', state\.snapshot\)/);
   assert.match(app, /armModeOpenAlign\('RTTY'\)/);
   assert.match(app, /maybeModeOpenAlign\(S\)/);
 });
@@ -267,6 +267,9 @@ test('Le calage ponctuel CW stabilise puis cale une seule fois sur la porteuse',
   harness.maybeModeOpenAlign(s);
   assert.equal(calls.length, 0, 'une seule trame ne suffit pas');
   harness.maybeModeOpenAlign(s);
+  harness.maybeModeOpenAlign(s);
+  assert.equal(calls.length, 0, 'quatre trames stables sont nécessaires');
+  harness.maybeModeOpenAlign(s);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].hz, 14_060_000);
   assert.equal(calls[0].opts.autoSideband, false);
@@ -291,6 +294,9 @@ test('Le calage ponctuel RTTY utilise la fréquence USB/LSB de la page RTTY', ()
   });
   s.radio.mode = 'USB';
   harness.maybeModeOpenAlign(s);
+  harness.maybeModeOpenAlign(s);
+  harness.maybeModeOpenAlign(s);
+  assert.equal(calls.length, 0);
   harness.maybeModeOpenAlign(s);
   assert.equal(calls.length, 1);
   assert.ok(Math.abs(calls[0] - 14_080_350) < 150);
@@ -317,10 +323,62 @@ test('Le calage ponctuel choisit la porteuse forte, pas un pic faible plus proch
   s.radio.mode = 'CW';
   harness.maybeModeOpenAlign(s);
   harness.maybeModeOpenAlign(s);
+  harness.maybeModeOpenAlign(s);
+  assert.equal(calls.length, 0);
+  harness.maybeModeOpenAlign(s);
   assert.equal(calls.length, 1);
   assert.ok(Math.abs(calls[0] - 14_061_477) < 150);
 });
 
 test('Le calage ponctuel utilise la fenêtre forte de 3 kHz', () => {
   assert.match(app, /findScopePeak\(S, 3000, 'strongest'\)/);
+});
+
+
+test('Le calage CW mémorise la porteuse avant la bascule et y revient sans dépendre du bruit', () => {
+  const preS = spectrum({
+    current: 14_060_000,
+    peaks: [{ freq: 14_060_000, db: -60 }],
+  });
+  preS.radio.mode = 'LSB';
+  const state = openAlignState({ snapshot: preS, cw: { open: true } });
+  const calls = [];
+  const harness = loadOpenAlign()(
+    state,
+    () => {},
+    (hz) => { calls.push(hz); return Promise.resolve({ ok: true, freq: hz }); },
+    (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
+  );
+  harness.armModeOpenAlign('CW', preS);
+  assert.ok(state.openAlign.prePeak);
+  state.openAlign.startedAt = Date.now() - 500;
+  const postS = spectrum({
+    current: 14_059_400,
+    peaks: [{ freq: 14_060_000, db: -60 }],
+  });
+  postS.radio.mode = 'CW';
+  harness.maybeModeOpenAlign(postS);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0], 14_060_000);
+  assert.equal(state.autoTune.enabled, false);
+});
+
+test('Le calage par recherche après ouverture ignore une porteuse trop faible', () => {
+  const state = openAlignState({ cw: { open: true } });
+  const calls = [];
+  const harness = loadOpenAlign()(
+    state,
+    () => {},
+    (hz) => { calls.push(hz); return Promise.resolve({ ok: true, freq: hz }); },
+    (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
+  );
+  harness.armModeOpenAlign('CW');
+  state.openAlign.startedAt = Date.now() - 500;
+  const s = spectrum({
+    current: 14_060_400,
+    peaks: [{ freq: 14_060_000, db: -75 }],
+  });
+  s.radio.mode = 'CW';
+  for (let i = 0; i < 6; i++) harness.maybeModeOpenAlign(s);
+  assert.equal(calls.length, 0);
 });
