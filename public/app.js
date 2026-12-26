@@ -45,6 +45,8 @@
     return (Math.round(Number(hz) || 0) / 1_000_000).toFixed(3);
   }
 
+  const SCOPE_SPANS = [5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+
   function fmtSpan(span) {
     const s = Number(span) || 0;
     if (s >= 1_000_000) return '± ' + (s / 2_000_000).toFixed(1) + ' MHz';
@@ -9819,6 +9821,7 @@
         cmd('setAgc', { value: values[next] });
       } break;
       case 'cycleMeter': cycleMeter(); break;
+      case 'cycleSpan': cycleScopeSpan(); break;
       case 'cycleNotch': if (ensurePower()) cycleNotch(); break;
       case 'openPbt': if (ensurePower()) openFilterPopover(); break;
       case 'openMemory': openSettings('memo'); break;
@@ -9865,6 +9868,21 @@
     state.meterTxPair = state.meterTxPair === 'ALC' ? 'PO' : 'ALC';
     renderMeter(S);
     toast(state.meterTxPair === 'ALC' ? 'Mètre : ALC et compression' : 'Mètre : puissance et ROS', 'info', 1300);
+  }
+
+  function cycleScopeSpan() {
+    const S = state.snapshot;
+    if (!S) return;
+    const current = Number(S.scope?.span) || 50000;
+    let index = SCOPE_SPANS.indexOf(current);
+    if (index < 0) {
+      // Si la valeur vient d'ailleurs (fichier de config), on repart sur la
+      // première largeur supérieure, puis on continue le cycle normal.
+      const higher = SCOPE_SPANS.findIndex((value) => value > current);
+      index = higher >= 0 ? higher - 1 : SCOPE_SPANS.length - 1;
+    }
+    const next = SCOPE_SPANS[(index + 1) % SCOPE_SPANS.length];
+    cmd('setScope', { span: next });
   }
 
   function toggleHold() {
@@ -11177,7 +11195,14 @@
   }
 
   function renderScopeHud(S) {
-    setText('scopeSpan', fmtSpan(S.scope.span));
+    const spanText = fmtSpan(S.scope.span);
+    setText('scopeSpan', spanText);
+    setText('topSpanValue', spanText);
+    const topSpan = $('#topSpanBtn');
+    if (topSpan) {
+      topSpan.title = `Changer la largeur du spectre (actuel : ${spanText})`;
+      topSpan.setAttribute('aria-label', `SPAN, ${spanText}`);
+    }
     setText('scopeRef', 'REF ' + (S.scope.ref ?? -10) + ' dB');
     toggle('#scopeHold', !!S.scope.hold);
     $('#scopeAuto')?.classList.toggle('on', !!state.autoTune.enabled);
