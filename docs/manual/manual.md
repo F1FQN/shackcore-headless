@@ -1,6 +1,6 @@
 # À propos de ce manuel
 
-Ce manuel décrit **ShackCore 1.0.38**, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux (PC x86_64 ou Raspberry Pi) ; les versions Windows et macOS sont en cours de développement. La configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.
+Ce manuel décrit **ShackCore 1.0.39**, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux (PC x86_64 ou Raspberry Pi) ; les versions Windows et macOS sont en cours de développement. La configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.
 
 **Conception : Patrick F1FQN**  
 **Assistance IA : DeepSeek Flash**  
@@ -62,6 +62,9 @@ ShackCore n’ouvre **aucune fenêtre d’application**. Le terminal sert unique
 - S-mètre, puissance, TOS, ALC, compression ;
 - scope RF réel de l’IC-7300, waterfall et auto-calage ;
 - fenêtres de mode intégrées à l’écran et barres d’outils LOG / MACROS / AIDE ;
+- sous-fenêtres JS8 Inbox, RADE CQ et FreeDV Reporter flottantes et non bloquantes ;
+- bloc RÉGLAGES à faders horizontaux de précision, dont GAIN MICRO USB (MICGAIN) et PUISSANCE TX ;
+- réglage GAIN AUDIO USB (USB_AF) dans MENU → ÉMISSION ;
 - 16 mémoires persistantes ;
 - PTT par bouton ou barre d’espace, sécurité serveur ;
 - audio USB reçu et micro TX vers le CODEC USB ;
@@ -110,7 +113,7 @@ Le CAT et le PTT passent par le serveur. L’audio est capturé et restitué par
 ## 2.1 Prérequis
 
 - PC Linux x86_64 ou Raspberry Pi (voir annexe) ;
-- Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.38 ;
+- Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.39 ;
 - `ffmpeg` pour l’enregistreur MP3 ;
 - câble USB de bonne qualité, blindé de préférence, avec ferrites clipsables possibles à chaque extrémité ;
 - PulseAudio ou PipeWire avec `parec` et `pacat` pour le pont audio ;
@@ -137,18 +140,18 @@ arecord -l
 ## 2.2 Installation
 
 ```bash
-unzip ShackCore_Headless_1.0.38.zip
-cd ShackCore_Headless_1.0.38
-chmod +x ShackCore_Headless_1.0.38 ShackCore_Headless_1.0.38.AppImage
-./ShackCore_Headless_1.0.38
+unzip ShackCore_Headless_1.0.39.zip
+cd ShackCore_Headless_1.0.39
+chmod +x ShackCore_Headless_1.0.39 ShackCore_Headless_1.0.39.AppImage
+./ShackCore_Headless_1.0.39
 ```
 
-Le lanceur `ShackCore_Headless_1.0.38` force le fonctionnement sans FUSE. Il démarre sur toutes les distributions Linux x86_64, même si `libfuse2` n’est pas installé. L’AppImage reste disponible pour un lancement direct sur les systèmes équipés de FUSE.
+Le lanceur `ShackCore_Headless_1.0.39` force le fonctionnement sans FUSE. Il démarre sur toutes les distributions Linux x86_64, même si `libfuse2` n’est pas installé. L’AppImage reste disponible pour un lancement direct sur les systèmes équipés de FUSE.
 
 Lancement direct de secours :
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.38.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.39.AppImage
 ```
 
 Le runtime Node.js est inclus : Node n’est pas requis sur le système.
@@ -416,6 +419,8 @@ Les boutons de mode : LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, MER
 
 Les filtres FIL1/2/3 sont propres au mode. CW et RTTY utilisent FIL1 par défaut.
 
+En mode DATA (JS8 ou RADE), le mode est transitoire : en cas de rechargement de la page ou de reconnexion, ShackCore restaure le contexte de voix précédent (mode, fréquence, filtre, largeur).
+
 Le bouton AGC affiche le mode courant :
 
 ```text
@@ -454,6 +459,7 @@ Le flux SSE est diffusé à 10 Hz, mais la cadence réelle des nouvelles trames 
 - maintenir le bouton PTT ;
 - maintenir la barre d’espace hors champ de saisie ;
 - relâcher pour arrêter ;
+- en RADE, le PTT principal conserve la trame EOO et la signalisation FreeDV Reporter ;
 - coupure de sécurité après 3 minutes ;
 - relâchement si l’interface disparaît.
 
@@ -630,7 +636,7 @@ RADE V2 utilise **DATA USB-D** sur toutes les bandes.
 Quand le modem est actif, la station s’enregistre avec :
 
 ```text
-ShackCore 1.0.38 by <indicatif>
+ShackCore 1.0.39 by <indicatif>
 ```
 
 ## 7.8 Journal QSO et macros
@@ -727,7 +733,7 @@ Pas de fréquence FreeDV par défaut sur 30 m ou 6 m. RADE V2 utilise l’USB su
 - **CONNEXION** : modèle, port, CI-V, indicatif, langue, fuseau, QRA ;
 - **LANGUE DE L’INTERFACE** : français, anglais, espagnol, italien ou portugais, au premier lancement et dans les réglages ;
 - **RÉCEPTION** : AF, RF, squelch, AGC, préampli, atténuateur ;
-- **ÉMISSION** : puissance, micro, compresseur, VOX, TUNE ;
+- **ÉMISSION** : puissance, GAIN AUDIO USB (USB_AF), micro, compresseur, VOX, TUNE ;
 - **SCOPE** : span, vitesse, moyenne, palette, hold, peak ;
 - **AUDIO** : périphériques et niveaux ;
 - **MÉMOIRES** : 16 canaux ;
@@ -795,7 +801,7 @@ Aucun fichier personnel n’est inclus dans l’AppImage.
 ## 10.3 Arrêt
 
 ```bash
-./ShackCore_Headless_1.0.38.AppImage --stop
+./ShackCore_Headless_1.0.39.AppImage --stop
 ```
 
 ## 10.4 Mise à jour
@@ -998,8 +1004,8 @@ ShackCore est disponible pour PC Linux x86_64 et pour Raspberry Pi. Cette sectio
 
 | Cible | Image SD BASE à graver | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.38_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.38_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.39_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.39_arm64-pi5.AppImage` |
 
 L’image SD BASE est déjà fonctionnelle : elle contient une base ShackCore 1.0.36, le runtime Node.js, Hamlib 5, le service de démarrage et la mise à jour automatique. Il n’y a ni système d’exploitation à installer ni AppImage à copier manuellement. Après la gravure, la station démarre et l’assistant de premier login configure ShackCore.
 

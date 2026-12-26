@@ -4,7 +4,7 @@ CAT control, USB audio and digital modes for Hamlib-compatible transceivers, wit
 
 - **Design**: Patrick F1FQN
 - **Contact**: radio.f1fqn@gmail.com
-- **Version**: 1.0.38
+- **Version**: 1.0.39
 - **License**: AGPL-3.0-only
 
 
@@ -13,10 +13,10 @@ CAT control, USB audio and digital modes for Hamlib-compatible transceivers, wit
 ## Install
 
 ```bash
-unzip ShackCore_Headless_1.0.38.zip
-cd ShackCore_Headless_1.0.38
-chmod +x ShackCore_Headless_1.0.38 ShackCore_Headless_1.0.38.AppImage
-./ShackCore_Headless_1.0.38
+unzip ShackCore_Headless_1.0.39.zip
+cd ShackCore_Headless_1.0.39
+chmod +x ShackCore_Headless_1.0.39 ShackCore_Headless_1.0.39.AppImage
+./ShackCore_Headless_1.0.39
 ```
 
 A double-click on the AppImage opens a terminal automatically. On first launch, choose **French** or **English** and enter the station profile. The USB/CAT link is validated before the server starts.
@@ -38,8 +38,8 @@ The portable launcher forces the no-FUSE mode. The AppImage can also be started 
 ## Documentation
 
 ```text
-ShackCore_Headless_Manuel_1.0.38_FR.pdf
-ShackCore_Headless_Manual_1.0.38_EN.pdf
+ShackCore_Headless_Manuel_1.0.39_FR.pdf
+ShackCore_Headless_Manual_1.0.39_EN.pdf
 ```
 
 ## Updates and privacy
@@ -53,7 +53,7 @@ Privacy policy: https://shackcore.eu/en/privacy
 ## Stop
 
 ```bash
-./ShackCore_Headless_1.0.38.AppImage --stop
+./ShackCore_Headless_1.0.39.AppImage --stop
 ```
 
 ## Warranty and support / Garantía y soporte / Garanzia e supporto

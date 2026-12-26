@@ -4,7 +4,7 @@
 
 Designed by **Patrick (F1FQN)** with assistance from **DeepSeek Flash** AI.
 
-**Documented version: 1.0.38** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
+**Documented version: 1.0.39** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
 
 ## Overview
 
@@ -27,6 +27,9 @@ The software supports local control, remote control on the local network and rem
 - CW, RTTY, SSTV, JS8, Mercury and RADE mode windows embedded in the transceiver screen, with floating LOG, MACROS and HELP tools;
 - 100 Hz VFO grid by default, 10 Hz fine step with RIT/XIT or after auto-calibration, and AGC F/M/S LEDs;
 - complete mode HELP translated into five languages, documenting the buttons;
+- floating, non-blocking JS8 Inbox, RADE CQ and FreeDV Reporter subwindows;
+- precision horizontal faders and **USB AUDIO GAIN** (USB_AF) control;
+- voice context restoration on reconnect after a DATA mode;
 - automatic CAT recovery after rigctld reconnects, SWL session shared across tabs and unlocked SWL filters;
 - clear, intuitive, essentials-first interface with presets for selected modes;
 - MP3 audio recording;
@@ -95,14 +98,14 @@ Power on the transceiver. Leave it in standby or switched off according to your 
 From a terminal:
 
 ```bash
-cd /path/to/ShackCore_Headless_1.0.38
-chmod +x ShackCore_Headless_1.0.38.AppImage
-./ShackCore_Headless_1.0.38.AppImage
+cd /path/to/ShackCore_Headless_1.0.39
+chmod +x ShackCore_Headless_1.0.39.AppImage
+./ShackCore_Headless_1.0.39.AppImage
 ```
 
 The AppImage can also be launched from the graphical desktop. Double-clicking it automatically opens a terminal window.
 
-The package also includes the portable launcher `ShackCore_Headless_1.0.38`, useful when FUSE is unavailable.
+The package also includes the portable launcher `ShackCore_Headless_1.0.39`, useful when FUSE is unavailable.
 
 ### 3. Follow the interactive setup
 

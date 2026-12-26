@@ -4,7 +4,7 @@ Controllo CAT, audio USB e modi digitali per ricetrasmettitori compatibili con H
 
 - **Design**: Patrick F1FQN
 - **Contatti**: radio.f1fqn@gmail.com
-- **Versione**: 1.0.38
+- **Versione**: 1.0.39
 - **Licenza**: AGPL-3.0-only
 
 
@@ -13,10 +13,10 @@ Controllo CAT, audio USB e modi digitali per ricetrasmettitori compatibili con H
 ## Installazione
 
 ```bash
-unzip ShackCore_Headless_1.0.38.zip
-cd ShackCore_Headless_1.0.38
-chmod +x ShackCore_Headless_1.0.38 ShackCore_Headless_1.0.38.AppImage
-./ShackCore_Headless_1.0.38
+unzip ShackCore_Headless_1.0.39.zip
+cd ShackCore_Headless_1.0.39
+chmod +x ShackCore_Headless_1.0.39 ShackCore_Headless_1.0.39.AppImage
+./ShackCore_Headless_1.0.39
 ```
 
 Al primo avvio scegliere **Français**, **English**, **Español** o **Italiano** e inserire il profilo della stazione. Il collegamento USB/CAT viene verificato prima dell’avvio del server.
@@ -32,7 +32,7 @@ Informativa sulla privacy: https://shackcore.eu/it/privacy
 ## Arresto
 
 ```bash
-./ShackCore_Headless_1.0.38.AppImage --stop
+./ShackCore_Headless_1.0.39.AppImage --stop
 ```
 
 ## Warranty and support / Garantía y soporte / Garanzia e supporto

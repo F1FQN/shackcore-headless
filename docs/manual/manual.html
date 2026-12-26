@@ -2,11 +2,11 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>ShackCore — Manuel d’utilisation 1.0.38</title>
+<title>ShackCore — Manuel d’utilisation 1.0.39</title>
 <meta name="author" content="F1FQN">
-<meta name="description" content="ShackCore 1.0.38 complete manual">
+<meta name="description" content="ShackCore 1.0.39 complete manual">
 <link rel="stylesheet" href="manual.css">
-<style>@page { @bottom-left { content: "ShackCore 1.0.38 — PC Linux / Raspberry Pi — Manuel d’utilisation"; } }</style>
+<style>@page { @bottom-left { content: "ShackCore 1.0.39 — PC Linux / Raspberry Pi — Manuel d’utilisation"; } }</style>
 </head>
 <body>
 <div class="cover">
@@ -18,11 +18,11 @@
   <h1>Piloter la station<br>avec ShackCore</h1>
   <p class="lead">Installation, configuration terminale, liaison CAT/USB, HTTPS et audio sécurisé, interface navigateur, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, fréquences d’appel et dépannage.</p>
   <div class="warning"><b>Émission réelle.</b> ShackCore commande un émetteur. Vérifiez l’antenne, la fréquence, la puissance et la présence d’un opérateur avant toute émission.</div>
-  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Version <b>1.0.38</b></span><span>Édition <b>décembre 2026</b></span><span><b>F1FQN</b></span></div>
+  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Version <b>1.0.39</b></span><span>Édition <b>décembre 2026</b></span><span><b>F1FQN</b></span></div>
 </div>
 <main class="manual">
 <h1 id="a-propos-de-ce-manuel">À propos de ce manuel</h1>
-<p>Ce manuel décrit <strong>ShackCore 1.0.38</strong>, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux (PC x86_64 ou Raspberry Pi) ; les versions Windows et macOS sont en cours de développement. La configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.</p>
+<p>Ce manuel décrit <strong>ShackCore 1.0.39</strong>, logiciel de contrôle à distance pour émetteurs-récepteurs compatibles avec le protocole CAT / CI-V d’ICOM. Le serveur fonctionne sous Linux (PC x86_64 ou Raspberry Pi) ; les versions Windows et macOS sont en cours de développement. La configuration initiale se fait dans le terminal et l’exploitation dans un navigateur.</p>
 <p><strong>Conception : Patrick F1FQN</strong><br />
 <strong>Assistance IA : DeepSeek Flash</strong><br />
 <strong>Bugs et suggestions : radio.f1fqn@gmail.com</strong><br />
@@ -80,6 +80,9 @@
 <li>S-mètre, puissance, TOS, ALC, compression ;</li>
 <li>scope RF réel de l’IC-7300, waterfall et auto-calage ;</li>
 <li>fenêtres de mode intégrées à l’écran et barres d’outils LOG / MACROS / AIDE ;</li>
+<li>sous-fenêtres JS8 Inbox, RADE CQ et FreeDV Reporter flottantes et non bloquantes ;</li>
+<li>bloc RÉGLAGES à faders horizontaux de précision, dont GAIN MICRO USB (MICGAIN) et PUISSANCE TX ;</li>
+<li>réglage GAIN AUDIO USB (USB_AF) dans MENU → ÉMISSION ;</li>
 <li>16 mémoires persistantes ;</li>
 <li>PTT par bouton ou barre d’espace, sécurité serveur ;</li>
 <li>audio USB reçu et micro TX vers le CODEC USB ;</li>
@@ -150,7 +153,7 @@
 <h2 id="21-prerequis">2.1 Prérequis</h2>
 <ul>
 <li>PC Linux x86_64 ou Raspberry Pi (voir annexe) ;</li>
-<li>Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.38 ;</li>
+<li>Hamlib 5 avec support multicast, inclus dans l’AppImage 1.0.39 ;</li>
 <li><code>ffmpeg</code> pour l’enregistreur MP3 ;</li>
 <li>câble USB de bonne qualité, blindé de préférence, avec ferrites clipsables possibles à chaque extrémité ;</li>
 <li>PulseAudio ou PipeWire avec <code>parec</code> et <code>pacat</code> pour le pont audio ;</li>
@@ -169,14 +172,14 @@ ls -l /dev/ttyUSB* /dev/ttyACM* 2&gt;/dev/null
 arecord -l
 </code></pre>
 <h2 id="22-installation">2.2 Installation</h2>
-<pre><code class="language-bash">unzip ShackCore_Headless_1.0.38.zip
-cd ShackCore_Headless_1.0.38
-chmod +x ShackCore_Headless_1.0.38 ShackCore_Headless_1.0.38.AppImage
-./ShackCore_Headless_1.0.38
+<pre><code class="language-bash">unzip ShackCore_Headless_1.0.39.zip
+cd ShackCore_Headless_1.0.39
+chmod +x ShackCore_Headless_1.0.39 ShackCore_Headless_1.0.39.AppImage
+./ShackCore_Headless_1.0.39
 </code></pre>
-<p>Le lanceur <code>ShackCore_Headless_1.0.38</code> force le fonctionnement sans FUSE. Il démarre sur toutes les distributions Linux x86_64, même si <code>libfuse2</code> n’est pas installé. L’AppImage reste disponible pour un lancement direct sur les systèmes équipés de FUSE.</p>
+<p>Le lanceur <code>ShackCore_Headless_1.0.39</code> force le fonctionnement sans FUSE. Il démarre sur toutes les distributions Linux x86_64, même si <code>libfuse2</code> n’est pas installé. L’AppImage reste disponible pour un lancement direct sur les systèmes équipés de FUSE.</p>
 <p>Lancement direct de secours :</p>
-<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.38.AppImage
+<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.39.AppImage
 </code></pre>
 <p>Le runtime Node.js est inclus : Node n’est pas requis sur le système.</p>
 <p>Un double-clic sur l’AppImage ouvre automatiquement une fenêtre de terminal.
@@ -454,6 +457,7 @@ numérique : <code>output:iec958-stereo+input:analog-stereo</code>.</p>
 <h2 id="63-modes-et-filtres">6.3 Modes et filtres</h2>
 <p>Les boutons de mode : LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, MERCURY, DATA.</p>
 <p>Les filtres FIL1/2/3 sont propres au mode. CW et RTTY utilisent FIL1 par défaut.</p>
+<p>En mode DATA (JS8 ou RADE), le mode est transitoire : en cas de rechargement de la page ou de reconnexion, ShackCore restaure le contexte de voix précédent (mode, fréquence, filtre, largeur).</p>
 <p>Le bouton AGC affiche le mode courant :</p>
 <pre><code class="language-text">AGC-F  FAST
 AGC-M  MID
@@ -482,6 +486,7 @@ MID au milieu, SLOW en bas. AGC-O n’allume aucun voyant.</p>
 <li>maintenir le bouton PTT ;</li>
 <li>maintenir la barre d’espace hors champ de saisie ;</li>
 <li>relâcher pour arrêter ;</li>
+<li>en RADE, le PTT principal conserve la trame EOO et la signalisation FreeDV Reporter ;</li>
 <li>coupure de sécurité après 3 minutes ;</li>
 <li>relâchement si l’interface disparaît.</li>
 </ul>
@@ -636,7 +641,7 @@ RADE V2 utilise <strong>DATA USB-D</strong> sur toutes les bandes.</p>
 <li>bouton <strong>LOG</strong> pour ouvrir le journal QSO avec les champs préremplis.</li>
 </ul>
 <p>Quand le modem est actif, la station s’enregistre avec :</p>
-<pre><code class="language-text">ShackCore 1.0.38 by &lt;indicatif&gt;
+<pre><code class="language-text">ShackCore 1.0.39 by &lt;indicatif&gt;
 </code></pre>
 <h2 id="78-journal-qso-et-macros">7.8 Journal QSO et macros</h2>
 <h3 id="journal-qso">Journal QSO</h3>
@@ -659,6 +664,7 @@ RADE V2 utilise <strong>DATA USB-D</strong> sur toutes les bandes.</p>
 <li><strong>LOG</strong> ouvre le journal QSO sans quitter le mode ;</li>
 <li><strong>MACROS</strong> ouvre l’éditeur de macros du mode (CW, RTTY, JS8 et Mercury) ;</li>
 <li><strong>AIDE</strong> ouvre le guide du mode ; le guide RADE est dédié ;</li>
+<li><strong>Sous-fenêtres</strong> : JS8 Inbox, RADE CQ et FreeDV Reporter s’ouvrent en fenêtres flottantes, déplaçables et non bloquantes ; Échap ou leur croix les referme.</li>
 <li><strong>Fermer</strong> (✕) referme le mode et restaure le contexte précédent.</li>
 </ul>
 <p>Les guides intégrés sont disponibles en cinq langues ; ils documentent les réglages, l’exploitation et les boutons de chaque mode.</p>
@@ -900,7 +906,7 @@ RADE V2 utilise <strong>DATA USB-D</strong> sur toutes les bandes.</p>
 <li><strong>CONNEXION</strong> : modèle, port, CI-V, indicatif, langue, fuseau, QRA ;</li>
 <li><strong>LANGUE DE L’INTERFACE</strong> : français, anglais, espagnol, italien ou portugais, au premier lancement et dans les réglages ;</li>
 <li><strong>RÉCEPTION</strong> : AF, RF, squelch, AGC, préampli, atténuateur ;</li>
-<li><strong>ÉMISSION</strong> : puissance, micro, compresseur, VOX, TUNE ;</li>
+<li><strong>ÉMISSION</strong> : puissance, GAIN AUDIO USB (USB_AF), micro, compresseur, VOX, TUNE ;</li>
 <li><strong>SCOPE</strong> : span, vitesse, moyenne, palette, hold, peak ;</li>
 <li><strong>AUDIO</strong> : périphériques et niveaux ;</li>
 <li><strong>MÉMOIRES</strong> : 16 canaux ;</li>
@@ -987,7 +993,7 @@ RADE V2 utilise <strong>DATA USB-D</strong> sur toutes les bandes.</p>
 </ul>
 <p>Aucun fichier personnel n’est inclus dans l’AppImage.</p>
 <h2 id="103-arret">10.3 Arrêt</h2>
-<pre><code class="language-bash">./ShackCore_Headless_1.0.38.AppImage --stop
+<pre><code class="language-bash">./ShackCore_Headless_1.0.39.AppImage --stop
 </code></pre>
 <h2 id="104-mise-a-jour">10.4 Mise à jour</h2>
 <p>Remplacer l’AppImage et relancer. Le lanceur :</p>
@@ -1239,12 +1245,12 @@ Bugs et suggestions : <strong>radio.f1fqn@gmail.com</strong></p>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles</td>
 <td><code>ShackCore_RPi234_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.38_arm64.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.39_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
 <td><code>ShackCore_RPi5_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.38_arm64-pi5.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.39_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>

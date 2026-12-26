@@ -4,7 +4,7 @@
 
 Conçu par **Patrick (F1FQN)** avec l’assistance de l’IA **DeepSeek Flash**.
 
-**Version documentée : 1.0.38** · **Licence : AGPL-3.0-only** · **Serveur : Linux x86_64 et Raspberry Pi (AppImage unique)** · **Clients : navigateurs web**
+**Version documentée : 1.0.39** · **Licence : AGPL-3.0-only** · **Serveur : Linux x86_64 et Raspberry Pi (AppImage unique)** · **Clients : navigateurs web**
 
 ## Présentation
 
@@ -27,6 +27,9 @@ Le logiciel permet le contrôle local, le contrôle déporté sur le réseau loc
 - fenêtres de mode CW, RTTY, SSTV, JS8, Mercury et RADE intégrées à l’écran du poste, avec LOG, MACROS et AIDE flottants ;
 - grille VFO 100 Hz par défaut, pas fin 10 Hz avec RIT/XIT ou après auto-calage, et voyants AGC F/M/S ;
 - AIDE des modes complète et traduite en cinq langues, avec la documentation des boutons ;
+- sous-fenêtres JS8 Inbox, RADE CQ et FreeDV Reporter flottantes et non bloquantes ;
+- faders horizontaux de précision et réglage **GAIN AUDIO USB** (USB_AF) ;
+- restauration du contexte de voix à la reconnexion après un mode DATA ;
 - reprise automatique de la liaison CAT après reconnexion de rigctld, session SWL partagée entre les onglets et filtres SWL débloqués ;
 - interface claire, intuitive et centrée sur l’essentiel, avec des préréglages pour certains modes ;
 - enregistrement audio au format MP3 ;
@@ -95,14 +98,14 @@ Mettez l’émetteur-récepteur sous tension. Laissez-le en veille ou éteint se
 Depuis un terminal :
 
 ```bash
-cd /chemin/vers/ShackCore_Headless_1.0.38
-chmod +x ShackCore_Headless_1.0.38.AppImage
-./ShackCore_Headless_1.0.38.AppImage
+cd /chemin/vers/ShackCore_Headless_1.0.39
+chmod +x ShackCore_Headless_1.0.39.AppImage
+./ShackCore_Headless_1.0.39.AppImage
 ```
 
 L’AppImage peut également être lancée depuis l’interface graphique. Un double-clic ouvre automatiquement une fenêtre de terminal.
 
-Le paquet fournit aussi le lanceur portable `ShackCore_Headless_1.0.38`, utile lorsque FUSE n’est pas disponible.
+Le paquet fournit aussi le lanceur portable `ShackCore_Headless_1.0.39`, utile lorsque FUSE n’est pas disponible.
 
 ### 3. Suivre l’assistant interactif
 

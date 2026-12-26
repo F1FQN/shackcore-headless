@@ -79,6 +79,10 @@ test('RADE : fenêtre, bouton de mode et intégration audio déclarés', () => {
   assert.match(app, /feedRadeRx/);
   assert.match(app, /setupRadeAudio/);
   assert.match(app, /generateEooAudio/);
+  // Le PTT principal doit piloter le début et la fin RADE (EOO, Reporter).
+  assert.match(app, /function beginRadeTxState\(\)/);
+  assert.match(app, /if \(state\.rade\.pttActive && !state\.rade\.cq\.active\) \{ radePttUp\(\); return; \}/);
+  assert.match(app, /beginRadeTxState\(\);[\s\S]{0,180}radeReporterCall\('\/api\/reporter\/tx'/);
 });
 
 test('RADE : spectromètres micro et bande reçue étalonnés', () => {

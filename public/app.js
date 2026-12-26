@@ -3432,12 +3432,18 @@
     if (btn) { btn.classList.add('blocked'); setTimeout(() => btn.classList.remove('blocked'), 900); }
   }
 
-  function radePttDown() {
-    if (!state.rade.enabled) return;
-    if (state.rade.rxOnly) { announceRadeRxOnly(); return; }
+  function beginRadeTxState() {
+    if (state.rade.eooTimer) clearTimeout(state.rade.eooTimer);
+    state.rade.eooTimer = null;
     state.rade.pttActive = true;
     state.rade.txQueue = [];
     state.rade.modem?.setTxCallsign(cwCallSign() || '');
+  }
+
+  function radePttDown() {
+    if (!state.rade.enabled) return;
+    if (state.rade.rxOnly) { announceRadeRxOnly(); return; }
+    beginRadeTxState();
     setPtt(true);
     radeReporterCall('/api/reporter/tx', { transmitting: true });
     updateRadeTxUi();
@@ -9398,7 +9404,16 @@
       document.body.classList.add('tx');
       $('#pttBtn')?.classList.add('on');
       renderPtt();
+      if (state.rade.open && state.rade.enabled && !state.rade.pttActive && !state.rade.cq.active) {
+        beginRadeTxState();
+        radeReporterCall('/api/reporter/tx', { transmitting: true });
+        updateRadeTxUi();
+        radeStatus('Émission RADE…');
+      }
     } else {
+      // En RADE, la fin d’émission passe par la trame EOO. Le PTT principal
+      // reste affiché le temps de l’émission de cette trame.
+      if (state.rade.pttActive && !state.rade.cq.active) { radePttUp(); return; }
       if (!state.pttDown && !S.radio.ptt) { state.pttDown = false; return; }
       state.pttDown = false;
       document.body.classList.remove('tx');

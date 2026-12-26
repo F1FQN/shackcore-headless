@@ -1,8 +1,8 @@
 # Veille des sources amont
 
-État au **25 décembre 2026**, pour la préparation de la version **1.0.39**.
-La version **1.0.38** est la version stable publiée (tag `v1.0.38`, branche
-`main`). La version **1.0.37** reste disponible comme version de repli.
+État au **26 décembre 2026**, pour la publication de la version **1.0.39**.
+La version **1.0.39** est la version stable publiée (tag `v1.0.39`, branche
+`main`). La version **1.0.38** reste disponible comme version de repli.
 
 ## Procédure
 
@@ -54,7 +54,7 @@ DeepCW et DeepRTTY. Le remplacement global n’est donc pas appliqué.
 
 ### Hamlib
 
-Le master amont est plus récent que le master intégré dans 1.0.38. Aucun
+Le master amont est plus récent que le master intégré dans 1.0.39. Aucun
 correctif n’est identifié comme bloquant pour les fonctions IC-7300 actuelles.
 La mise à jour reste à évaluer avec les essais réels : CAT, scope, PTT,
 reconnexion USB et redémarrage de `rigctld`.
@@ -87,7 +87,7 @@ un signal décentré.
    versions avant toute intégration.
 4. Hamlib devra être retesté sur IC-7300 réel avant de remplacer le master
    intégré.
-5. Les références stables 1.0.37 et 1.0.38 ne doivent plus être modifiées.
+5. Les références stables 1.0.38 et 1.0.39 ne doivent plus être modifiées.
 
 ## Sources
 

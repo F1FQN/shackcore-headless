@@ -1,6 +1,6 @@
 # Informazioni su questo manuale
 
-Questo manuale descrive **ShackCore 1.0.38**, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.
+Questo manuale descrive **ShackCore 1.0.39**, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.
 
 **Design: Patrick F1FQN**  
 **Assistenza IA: DeepSeek Flash**  
@@ -62,6 +62,9 @@ ShackCore non apre **alcuna finestra dell’applicazione**. Il terminale serve s
 - S-metro, potenza, SWR, ALC, compressione;
 - SCOPE RF reale dell'IC-7300, cascata e calibrazione automatica;
 - finestre di modalità integrate nello schermo e barre degli strumenti LOG / MACROS / AIUTO;
+- sottofinestre JS8 Inbox, RADE CQ e FreeDV Reporter flottanti e non bloccanti;
+- blocco IMPOSTAZIONI con fader orizzontali di precisione, tra cui GUADAGNO MICRO USB (MICGAIN) e POTENZA TX;
+- regolazione GUADAGNO AUDIO USB (USB_AF) in MENU → EMISSIONE;
 - 16 memorie persistenti;
 - PTT tramite pulsante o barra spaziatrice, sicurezza del server;
 - Ricezione audio USB e micro TX al CODEC USB;
@@ -110,7 +113,7 @@ CAT e PTT passano attraverso il server. L'audio viene catturato e renderizzato d
 ## 2.1 Prerequisiti
 
 - PC Linux x86_64 o Raspberry Pi (vedere l’appendice);
-- Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.38;
+- Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.39;
 - `ffmpeg` per registratore MP3;
 - cavo USB di buona qualità, preferibilmente schermato, con ferriti a clip possibili a ciascuna estremità;
 - PulseAudio o PipeWire con `parec` e `pacat` per il ponte audio;
@@ -137,18 +140,18 @@ arecord -l
 ## 2.2 Installazione
 
 ```bash
-unzip ShackCore_Headless_1.0.38.zip
-cd ShackCore_Headless_1.0.38
-chmod +x ShackCore_Headless_1.0.38 ShackCore_Headless_1.0.38.AppImage
-./ShackCore_Headless_1.0.38
+unzip ShackCore_Headless_1.0.39.zip
+cd ShackCore_Headless_1.0.39
+chmod +x ShackCore_Headless_1.0.39 ShackCore_Headless_1.0.39.AppImage
+./ShackCore_Headless_1.0.39
 ```
 
-Il lanciatore `ShackCore_Headless_1.0.38` forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se `libfuse2` non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.
+Il lanciatore `ShackCore_Headless_1.0.39` forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se `libfuse2` non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.
 
 Lancio diretto di emergenza:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.38.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.39.AppImage
 ```
 
 Il runtime Node.js è incluso: Node non è richiesto sul sistema.
@@ -416,6 +419,8 @@ Pulsanti modalità: LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, MERCU
 
 I filtri FIL1/2/3 sono specifici della modalità. CW e RTTY usano FIL1 per impostazione predefinita.
 
+In modalità DATA (JS8 o RADE), la modalità è transitoria: al ricaricamento della pagina o alla riconnessione della sessione, ShackCore ripristina il precedente contesto voce (modo, frequenza, filtro, larghezza).
+
 Il pulsante AGC visualizza la modalità corrente:
 
 ```text
@@ -454,6 +459,7 @@ Il flusso SSE viene inviato a 10 Hz, ma la cadenza reale dei nuovi frame dipende
 - tieni premuto il pulsante PTT;
 - mantieni la barra spaziatrice fuori dal campo di input;
 - release to stop;
+- in RADE, il PTT principale conserva il frame EOO e la segnalazione FreeDV Reporter;
 - interruzione di sicurezza dopo 3 minuti;
 - rilasciare se l'interfaccia scompare.
 
@@ -631,7 +637,7 @@ RADE V2 utilizza **DATA USB-D** su tutte le bande.
 Quando il modem è attivo, la stazione si registra con:
 
 ```text
-ShackCore 1.0.38 by <indicatif>
+ShackCore 1.0.39 by <indicatif>
 ```
 
 ## 7.8 Registro QSO e macro
@@ -728,7 +734,7 @@ Nessuna frequenza FreeDV per impostazione predefinita su 30m o 6m. RADE V2 utili
 - **CONNECTION**: modello, porto, CI-V, nominativo, lingua, fuso orario, QRA;
 - **LINGUA INTERFACCIA**: francese, inglese, spagnolo, italiano o portoghese, al primo avvio e in Impostazioni;
 - **RICEZIONE**: AF, RF, squelch, AGC, preamplificatore, attenuatore;
-- **EMISSIONE**: alimentazione, microfono, compressore, VOX, TUNE;
+- **EMISSIONE**: alimentazione, GUADAGNO AUDIO USB (USB_AF), microfono, compressore, VOX, TUNE;
 - **SCOPE**: span, velocità, media, palette, hold, picco;
 - **AUDIO**: dispositivi e livelli;
 - **MEMORIE**: 16 canali;
@@ -796,7 +802,7 @@ Nessun file personale è incluso nell'AppImage.
 ## 10.3 Spegnimento
 
 ```bash
-./ShackCore_Headless_1.0.38.AppImage --stop
+./ShackCore_Headless_1.0.39.AppImage --stop
 ```
 
 ## Aggiornamento 10.4
@@ -999,8 +1005,8 @@ ShackCore è disponibile per PC Linux x86_64 e per Raspberry Pi. Questa sezione 
 
 | Destinazione | Immagine SD BASE da masterizzare | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.38_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.38_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.39_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.39_arm64-pi5.AppImage` |
 
 L’immagine SD BASE è già operativa: contiene una base ShackCore 1.0.36, il runtime Node.js, Hamlib 5, il servizio di avvio e l’aggiornamento automatico. Non c’è nessun sistema operativo da installare né AppImage da copiare manualmente. Dopo la masterizzazione, la stazione si avvia e l’assistente di primo accesso configura ShackCore.
 
