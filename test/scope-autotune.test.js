@@ -7,6 +7,7 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
+const index = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 
 function extractFindScopePeak() {
   const start = app.indexOf('function findScopePeak(');
@@ -189,4 +190,137 @@ test('Un décalage trop important n’est pas interprété comme le pitch CW', (
   });
   state.radio.mode = 'CW';
   assert.equal(helper(14_060_000, state), null);
+});
+
+
+function loadOpenAlign() {
+  const source = [
+    extractFunction('findScopePeak'),
+    extractFunction('isCwMode'),
+    extractFunction('armModeOpenAlign'),
+    extractFunction('modeOpenAlignActive'),
+    extractFunction('maybeModeOpenAlign'),
+  ].join('\n');
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  return new Function(
+    'state', 'toast', 'setAutoTuneFrequency', 'clamp',
+    `${source}\nreturn { armModeOpenAlign, maybeModeOpenAlign };`,
+  );
+}
+
+function openAlignState(overrides = {}) {
+  return {
+    autoAlignOnOpen: true,
+    autoTune: { enabled: false },
+    pttDown: false,
+    cw: { open: true },
+    rtty: { open: false },
+    openAlign: null,
+    ...overrides,
+  };
+}
+
+test('La préférence de calage à l’ouverture CW/RTTY est chargée et mémorisée', () => {
+  assert.match(index, /id="rxAutoAlignOnOpen"[^>]*checked/);
+  assert.match(app, /localStorage\.getItem\('shackcore\.autoAlignOnOpen'\)/);
+  assert.match(app, /localStorage\.setItem\('shackcore\.autoAlignOnOpen'/);
+  assert.match(app, /state\.autoAlignOnOpen = !!openAlignToggle\.checked/);
+});
+
+test('Les ouvertures CW et RTTY arment le calage ponctuel', () => {
+  assert.match(app, /state\.cw\.open = true;\s*armModeOpenAlign\('CW'\)/);
+  assert.match(app, /armModeOpenAlign\('RTTY'\)/);
+  assert.match(app, /maybeModeOpenAlign\(S\)/);
+});
+
+test('Le calage ponctuel ne s’arme pas si AUTO TUNE continu est actif', () => {
+  const state = openAlignState({ autoTune: { enabled: true } });
+  const { armModeOpenAlign } = loadOpenAlign()(state, () => {}, () => Promise.resolve({ ok: true }), null);
+  armModeOpenAlign('CW');
+  assert.equal(state.openAlign, null);
+});
+
+test('Le calage ponctuel ne s’arme pas si la préférence est désactivée', () => {
+  const state = openAlignState({ autoAlignOnOpen: false });
+  const { armModeOpenAlign } = loadOpenAlign()(state, () => {}, () => Promise.resolve({ ok: true }), null);
+  armModeOpenAlign('CW');
+  assert.equal(state.openAlign, null);
+});
+
+test('Le calage ponctuel CW stabilise puis cale une seule fois sur la porteuse', () => {
+  const state = openAlignState({ cw: { open: true } });
+  const calls = [];
+  const harness = loadOpenAlign()(
+    state,
+    () => {},
+    (hz, opts) => { calls.push({ hz, opts }); return Promise.resolve({ ok: true, freq: hz }); },
+    (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
+  );
+  harness.armModeOpenAlign('CW');
+  assert.ok(state.openAlign);
+  state.openAlign.startedAt = Date.now() - 500;
+  const s = spectrum({
+    current: 14_059_400,
+    peaks: [{ freq: 14_060_000, db: -60 }],
+  });
+  s.radio.mode = 'CW';
+  harness.maybeModeOpenAlign(s);
+  assert.equal(calls.length, 0, 'une seule trame ne suffit pas');
+  harness.maybeModeOpenAlign(s);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].hz, 14_060_000);
+  assert.equal(calls[0].opts.autoSideband, false);
+  assert.equal(state.autoTune.enabled, false, 'AUTO TUNE ne doit pas être activé');
+  assert.equal(state.openAlign, null);
+});
+
+test('Le calage ponctuel RTTY utilise la fréquence USB/LSB de la page RTTY', () => {
+  const state = openAlignState({ cw: { open: false }, rtty: { open: true } });
+  const calls = [];
+  const harness = loadOpenAlign()(
+    state,
+    () => {},
+    (hz) => { calls.push(hz); return Promise.resolve({ ok: true, freq: hz }); },
+    (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
+  );
+  harness.armModeOpenAlign('RTTY');
+  state.openAlign.startedAt = Date.now() - 500;
+  const s = spectrum({
+    current: 14_080_000,
+    peaks: [{ freq: 14_080_350, db: -60 }],
+  });
+  s.radio.mode = 'USB';
+  harness.maybeModeOpenAlign(s);
+  harness.maybeModeOpenAlign(s);
+  assert.equal(calls.length, 1);
+  assert.ok(Math.abs(calls[0] - 14_080_350) < 150);
+});
+
+test('Le calage ponctuel choisit la porteuse forte, pas un pic faible plus proche', () => {
+  const state = openAlignState({ cw: { open: true } });
+  const calls = [];
+  const harness = loadOpenAlign()(
+    state,
+    () => {},
+    (hz) => { calls.push(hz); return Promise.resolve({ ok: true, freq: hz }); },
+    (v, lo, hi) => Math.min(hi, Math.max(lo, v)),
+  );
+  harness.armModeOpenAlign('CW');
+  state.openAlign.startedAt = Date.now() - 500;
+  const s = spectrum({
+    current: 14_059_400,
+    peaks: [
+      { freq: 14_058_300, db: -70 },
+      { freq: 14_061_477, db: -60 },
+    ],
+  });
+  s.radio.mode = 'CW';
+  harness.maybeModeOpenAlign(s);
+  harness.maybeModeOpenAlign(s);
+  assert.equal(calls.length, 1);
+  assert.ok(Math.abs(calls[0] - 14_061_477) < 150);
+});
+
+test('Le calage ponctuel utilise la fenêtre forte de 3 kHz', () => {
+  assert.match(app, /findScopePeak\(S, 3000, 'strongest'\)/);
 });

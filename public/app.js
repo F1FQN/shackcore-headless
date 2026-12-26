@@ -466,6 +466,8 @@
     startupReady: false,
     autoTune: { enabled: false, candidate: null, stable: 0, lastTune: 0, busy: false },
     autoModeProfiles: true,
+    autoAlignOnOpen: true,
+    openAlign: null,
     defaultProfileApplied: false,
     lastStatusMessage: '',
     lastStatusAt: 0,
@@ -5282,6 +5284,7 @@
     state.rtty.filter = RTTY_DEFAULT_FILTER;
     state.rtty.needsFilter = false;
     await applyModeProfile('RTTY');
+    armModeOpenAlign('RTTY');
     updateRttyMeta();
     toast(`RTTY ${state.rtty.sideband} — ${fmtMhz(call)} MHz`, 'info', 2600);
   }
@@ -5294,6 +5297,7 @@
     stopRttyTx();
     void stopRttyServerRx();
     state.rtty.open = false;
+    if (state.openAlign?.mode === 'RTTY') state.openAlign = null;
     const overlay = $('#rttyOverlay');
     if (overlay) overlay.hidden = true;
     releaseModeOverlay(overlay);
@@ -6014,6 +6018,52 @@
     }
     state.cw.syncGuard = null;
     void setAutoTuneFrequency(target, { autoSideband: false }).catch(() => {});
+  }
+
+  // Calage ponctuel à l'ouverture d'un mode de décodage (CW/RTTY). On exige
+  // deux trames cohérentes avant de déplacer le VFO et on ne laisse jamais
+  // AUTO TUNE actif. La fenêtre reste volontairement étroite (±3 kHz).
+  function armModeOpenAlign(mode) {
+    if (!state.autoAlignOnOpen || state.autoTune.enabled) return;
+    if (mode !== 'CW' && mode !== 'RTTY') return;
+    state.openAlign = { mode, startedAt: Date.now(), candidate: null, stable: 0 };
+  }
+
+  function modeOpenAlignActive(mode, S) {
+    const m = String(S?.radio?.mode || '').toUpperCase();
+    if (mode === 'CW') return !!state.cw.open && isCwMode(m);
+    if (mode === 'RTTY') return !!state.rtty.open && (m === 'USB' || m === 'LSB');
+    return false;
+  }
+
+  function maybeModeOpenAlign(S) {
+    const p = state.openAlign;
+    if (!p || !S) return;
+    const age = Date.now() - p.startedAt;
+    if (age > 3000) { state.openAlign = null; return; }
+    if (!modeOpenAlignActive(p.mode, S)) {
+      if (age > 1800) state.openAlign = null;
+      return;
+    }
+    if (age < 300) return;
+    if (S.radio.ptt || state.pttDown || S.radio.ritOn || S.radio.xitOn
+        || S.radio.locked || S.radio.split || state.autoTune.enabled) {
+      state.openAlign = null;
+      return;
+    }
+    if (!S.scope?.trueData || S.scope.stale) return;
+    const peak = findScopePeak(S, 3000, 'strongest');
+    if (!peak) { p.candidate = null; p.stable = 0; return; }
+    const same = p.candidate && Math.abs(p.candidate.freq - peak.freq) < 120;
+    p.stable = same ? p.stable + 1 : 1;
+    p.candidate = { freq: peak.freq, bin: peak.bin };
+    if (p.stable < 2) return;
+    const cur = Number(S.radio.freq);
+    state.openAlign = null;
+    if (!Number.isFinite(cur) || Math.abs(peak.freq - cur) < 80) return;
+    void setAutoTuneFrequency(peak.freq, { autoSideband: false }).then((res) => {
+      if (res?.ok) toast('Auto-calage → ' + fmtHz(Number.isFinite(Number(res.freq)) ? Number(res.freq) : peak.freq) + ' Hz', 'info', 1800);
+    }).catch(() => {});
   }
 
   function cwCallSign() {
@@ -6959,6 +7009,7 @@
     refreshModeCqMessages();
     state.cw.returnCtx = captureVoiceContext();
     state.cw.open = true;
+    armModeOpenAlign('CW');
     state.cw.needsFilter = true;
     state.cw.dismissed = false;
     state.cw.vfoDir = cwModeDir(state.snapshot);
@@ -6982,6 +7033,7 @@
     stopCwAuto();
     if (state.snapshot?.cw?.active) stopCwMessage(true);
     state.cw.open = false;
+    if (state.openAlign?.mode === 'CW') state.openAlign = null;
     state.cw.dismissed = isCwMode(state.snapshot?.radio?.mode);
     overlay.hidden = true;
     releaseModeOverlay(overlay);
@@ -8900,6 +8952,7 @@
     syncSstvWindow(S);
     syncJs8Window(S);
     syncRadeWindow(S);
+    maybeModeOpenAlign(S);
     renderBootOverlay(S);
     renderStartupGate(S);
     renderConnectionAlert(S);
@@ -9727,7 +9780,7 @@
       const preMode = String(before?.mode || '').toUpperCase();
       const preFreq = Number(before?.freq) || 0;
       openCwWindow();
-      if ((preMode === 'LSB' || preMode === 'USB') && preFreq > 0) {
+      if (!state.autoAlignOnOpen && (preMode === 'LSB' || preMode === 'USB') && preFreq > 0) {
         state.cw.syncGuard = { preFreq, preMode, startedAt: Date.now() };
       }
       cmd('setMode', { value });
@@ -11152,7 +11205,7 @@
       : 'Auto-calage désactivé.', 'info', 2600);
   }
 
-  function findScopePeak(S, maxOffset = 10000) {
+  function findScopePeak(S, maxOffset = 10000, strategy = 'nearest') {
     const sc = S.scope;
     if (!sc?.trueData || sc.stale) return null;
     const bins = sc.bins;
@@ -11178,12 +11231,16 @@
     let peak = -Infinity;
     let idx = -1;
     let bestDistance = Infinity;
+    const strongest = strategy === 'strongest';
     for (let i = lo; i <= hi; i++) {
       if (bins[i] < threshold || bins[i] < -78) continue;
       if (bins[i] < bins[i - 1] || bins[i] < bins[i + 1]) continue;
       const distance = Math.abs(i - curIdx);
-      if (distance < bestDistance - 1e-9
-          || (Math.abs(distance - bestDistance) <= 1e-9 && bins[i] > peak)) {
+      const take = strongest
+        ? bins[i] > peak
+        : (distance < bestDistance - 1e-9
+          || (Math.abs(distance - bestDistance) <= 1e-9 && bins[i] > peak));
+      if (take) {
         peak = bins[i];
         idx = i;
         bestDistance = distance;
@@ -12821,6 +12878,7 @@
 
     bindSelect('rxAgc', (v) => cmd('setAgc', { value: { OFF: 0, FAST: 2, MID: 5, SLOW: 3 }[v] ?? 2 }));
     try { state.autoModeProfiles = localStorage.getItem('shackcore.modeProfiles') !== '0'; } catch (_) {}
+    try { state.autoAlignOnOpen = localStorage.getItem('shackcore.autoAlignOnOpen') !== '0'; } catch (_) {}
     const profilesToggle = $('#rxModeProfiles');
     if (profilesToggle) {
       profilesToggle.checked = !!state.autoModeProfiles;
@@ -12828,6 +12886,15 @@
         state.autoModeProfiles = !!profilesToggle.checked;
         try { localStorage.setItem('shackcore.modeProfiles', state.autoModeProfiles ? '1' : '0'); } catch (_) {}
         if (!state.autoModeProfiles) void restoreModeProfile();
+      });
+    }
+    const openAlignToggle = $('#rxAutoAlignOnOpen');
+    if (openAlignToggle) {
+      openAlignToggle.checked = !!state.autoAlignOnOpen;
+      openAlignToggle.addEventListener('change', () => {
+        state.autoAlignOnOpen = !!openAlignToggle.checked;
+        try { localStorage.setItem('shackcore.autoAlignOnOpen', state.autoAlignOnOpen ? '1' : '0'); } catch (_) {}
+        if (!state.autoAlignOnOpen) state.openAlign = null;
       });
     }
     bindSelect('rxPreamp', (v) => cmd('setLevel', { name: 'PREAMP', value: Number(v) * 10 }));
