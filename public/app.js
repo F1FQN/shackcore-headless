@@ -731,6 +731,7 @@
     screen.classList.add('mode-embedded');
     screen.classList.add('cw-embedded');
     document.body.classList.remove('cw-open');
+    syncPortraitModeClass();
   }
 
   function releaseModeOverlay(overlay) {
@@ -741,7 +742,22 @@
       screen.classList.remove('cw-embedded');
     }
     document.body.classList.remove('cw-open');
+    syncPortraitModeClass();
   }
+
+  // En portrait, une fenêtre de mode devient une vraie modale plein écran :
+  // elle masque les commandes principales, verrouille le défilement de la
+  // page et la croix reste accessible dans l'en-tête collant.
+  function syncPortraitModeClass() {
+    const open = document.querySelector('.screen.mode-embedded > .cw-overlay:not([hidden])');
+    const portrait = window.matchMedia('(orientation: portrait)').matches
+      || window.innerWidth <= window.innerHeight;
+    const on = !!open && portrait;
+    document.body.classList.toggle('mode-portrait-open', on);
+    document.documentElement.classList.toggle('mode-portrait-open', on);
+  }
+  window.matchMedia('(orientation: portrait)').addEventListener?.('change', syncPortraitModeClass);
+  window.addEventListener('resize', syncPortraitModeClass);
 
   async function openSstvWindow() {
     if (state.sstv.open) { closeSstvWindow(); return; }
