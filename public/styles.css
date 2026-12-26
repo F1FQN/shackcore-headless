@@ -1039,7 +1039,7 @@ code {
 }
 .screen-softkeys button:hover { background: #082b35; color: #c8f7ff; }
 .screen-softkeys button:active { background: #0b3b48; }
-.screen-softkeys button.on { color: #c8f7ff; background: rgba(8,43,53,.65); }
+.screen-softkeys button.on { color: #ffb03a; background: rgba(255,176,58,.10); }
 
 /* Popovers écran */
 .screen-popover {
@@ -2352,10 +2352,10 @@ body.cat-offline .ptt { opacity: .45; filter: saturate(.25); pointer-events: non
 }
 .scope-badge.action:hover { color: #c8f6ff; border-color: #2b6572; }
 .scope-badge.action.on {
-  color: #041014;
-  background: var(--cyan);
-  border-color: var(--cyan);
-  box-shadow: 0 0 8px var(--cyan-glow);
+  color: #ffb03a;
+  background: rgba(255, 176, 58, .12);
+  border-color: #6a4a16;
+  box-shadow: 0 0 8px rgba(255, 176, 58, .35);
   font-weight: 700;
 }
 
