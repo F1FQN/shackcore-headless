@@ -1,0 +1,97 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const app = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
+
+function extractFindScopePeak() {
+  const start = app.indexOf('function findScopePeak(');
+  assert.ok(start >= 0, 'findScopePeak doit exister');
+  let depth = 0;
+  let end = -1;
+  for (let i = app.indexOf('{', start); i < app.length; i++) {
+    if (app[i] === '{') depth += 1;
+    else if (app[i] === '}') {
+      depth -= 1;
+      if (depth === 0) { end = i + 1; break; }
+    }
+  }
+  assert.ok(end > start, 'findScopePeak doit être complète');
+  const source = app.slice(start, end);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  return new Function('clamp', `${source}\nreturn findScopePeak;`)(clamp);
+}
+
+function spectrum({ current, peaks, center = 14_060_000, span = 100_000, noise = -80 }) {
+  const n = 475;
+  const binHz = span / (n - 1);
+  const centerIdx = (n - 1) / 2;
+  const bins = new Array(n).fill(noise);
+  for (const p of peaks) {
+    const idx = Math.round((p.freq - center) / binHz + centerIdx);
+    bins[idx - 1] = Math.max(bins[idx - 1], p.db - 6);
+    bins[idx] = Math.max(bins[idx], p.db);
+    bins[idx + 1] = Math.max(bins[idx + 1], p.db - 6);
+  }
+  return {
+    scope: { trueData: true, stale: false, center, span, bins },
+    radio: { freq: current },
+  };
+}
+
+test('AUTO TUNE privilégie la porteuse la plus proche du VFO', () => {
+  const find = extractFindScopePeak();
+  const state = spectrum({
+    current: 14_060_000,
+    peaks: [
+      { freq: 14_060_000, db: -74 },
+      { freq: 14_068_000, db: -60 },
+    ],
+  });
+  const peak = find(state, 10_000);
+  assert.ok(peak);
+  assert.equal(peak.freq, 14_060_000);
+  assert.equal(peak.peak, -74);
+});
+
+test('AUTO TUNE accepte une porteuse CW faible à +6 dB du bruit médian', () => {
+  const find = extractFindScopePeak();
+  const state = spectrum({
+    current: 14_060_400,
+    peaks: [
+      { freq: 14_060_000, db: -74 },
+      { freq: 14_068_000, db: -60 },
+    ],
+  });
+  const peak = find(state, 10_000);
+  assert.ok(peak, 'la porteuse à 6 dB doit être reconnue');
+  assert.equal(peak.freq, 14_060_000);
+});
+
+test('AUTO TUNE retombe sur la porteuse forte si elle seule est présente', () => {
+  const find = extractFindScopePeak();
+  const state = spectrum({
+    current: 14_060_000,
+    peaks: [{ freq: 14_068_000, db: -60 }],
+  });
+  const peak = find(state, 10_000);
+  assert.ok(peak);
+  assert.ok(Math.abs(peak.freq - 14_068_000) < 50, 'fréquence interpolée autour du pic');
+});
+
+test('AUTO TUNE ne déclenche pas sur le seul bruit', () => {
+  const find = extractFindScopePeak();
+  assert.equal(find(spectrum({ current: 14_060_000, peaks: [] }), 10_000), null);
+});
+
+test('AUTO TUNE ne change pas la bande latérale', () => {
+  const start = app.indexOf('async function setAutoTuneFrequency(');
+  assert.ok(start >= 0);
+  const end = app.indexOf('\n  }', start);
+  const source = app.slice(start, end);
+  assert.match(source, /autoSideband:\s*false/);
+});

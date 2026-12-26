@@ -9015,7 +9015,7 @@
   // Les routines de centrage automatique sont autorisées à viser une
   // fréquence fine. Le backend lève alors temporairement le verrou 10 Hz.
   async function setAutoTuneFrequency(hz, extra = {}) {
-    const res = await cmd('setFreq', { value: hz, allowFine: true, ...extra }, { silent: true });
+    const res = await cmd('setFreq', { value: hz, allowFine: true, autoSideband: false, ...extra }, { silent: true });
     if (res?.ok) {
       const S = state.snapshot;
       if (S?.radio) {
@@ -11112,7 +11112,7 @@
     $('#scopeAuto')?.classList.toggle('on', a.enabled);
     $('#softAutoTuneBtn')?.classList.toggle('on', a.enabled);
     toast(a.enabled
-      ? 'Auto-calage activé : recherche d’une porteuse stable à moins de 10 kHz.'
+      ? 'Auto-calage activé : recherche de la porteuse la plus proche (moins de 10 kHz).'
       : 'Auto-calage désactivé.', 'info', 2600);
   }
 
@@ -11135,12 +11135,25 @@
     const hi = Math.min(n - 3, Math.ceil(curIdx + half));
     const sorted = bins.slice().sort((a, b) => a - b);
     const median = sorted[Math.floor(sorted.length / 2)];
+    // Choisir la porteuse significative la plus proche du VFO, et non la
+    // plus forte de toute la fenêtre : un signal FT8 puissant à 8 kHz ne doit
+    // pas détourner le calage loin de la station CW sélectionnée.
+    const threshold = median + 6;
     let peak = -Infinity;
     let idx = -1;
+    let bestDistance = Infinity;
     for (let i = lo; i <= hi; i++) {
-      if (bins[i] > peak) { peak = bins[i]; idx = i; }
+      if (bins[i] < threshold || bins[i] < -78) continue;
+      if (bins[i] < bins[i - 1] || bins[i] < bins[i + 1]) continue;
+      const distance = Math.abs(i - curIdx);
+      if (distance < bestDistance - 1e-9
+          || (Math.abs(distance - bestDistance) <= 1e-9 && bins[i] > peak)) {
+        peak = bins[i];
+        idx = i;
+        bestDistance = distance;
+      }
     }
-    if (idx < 0 || peak < median + 8 || peak < -78) return null;
+    if (idx < 0) return null;
     const y0 = bins[idx - 1], y1 = bins[idx], y2 = bins[idx + 1];
     const den = y0 - 2 * y1 + y2;
     const delta = Math.abs(den) > 0.001 ? 0.5 * (y0 - y2) / den : 0;
