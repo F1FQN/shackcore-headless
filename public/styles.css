@@ -745,13 +745,13 @@ code {
 .meter-zone {
   grid-column: 2;
   grid-row: 1;
-  padding: 7px 11px 4px;
+  height: 128px;
+  padding: 0;
   border-left: 1px solid #10333d;
   background: linear-gradient(90deg, rgba(3, 14, 18, .4), rgba(2, 9, 12, .9));
   overflow: hidden;
 }
 .meter-head { display: flex; align-items: baseline; gap: 5px; }
-.meter-head.analog-head { justify-content: flex-end; }
 .meter-title { font-size: 7px; letter-spacing: .16em; color: #4f8793; flex: 1; }
 .meter-readout {
   font-family: var(--mono);
@@ -800,12 +800,20 @@ code {
 .meter-scale span:nth-child(7) { left: 85%; }
 .meter-scale span:nth-child(8) { left: 99%; transform: translateX(-100%); }
 /* Cadran analogique S-mètre / multimètre */
+.vu-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+}
 .analog-meter {
   position: relative;
-  height: 86px;
-  margin-top: 1px;
-  padding: 4px;
-  border-radius: 7px;
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 3px;
+  border-radius: 6px;
   background:
     linear-gradient(90deg, #4b5052 0%, #9ba1a2 8%, #5d6365 18%, #8f9596 32%, #4a4f51 50%, #8e9495 68%, #5a6062 82%, #9aa0a1 92%, #4b5052 100%);
   box-shadow:
@@ -888,6 +896,42 @@ code {
 .analog-screw.tr { top: 2px; right: 2px; }
 .analog-screw.bl { bottom: 2px; left: 2px; }
 .analog-screw.br { bottom: 2px; right: 2px; }
+.vu-readout {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  min-width: 54px;
+  padding: 2px 5px 3px;
+  border: 1px solid rgba(38,27,11,.82);
+  border-radius: 2px;
+  background: linear-gradient(180deg, #1b140b 0%, #090602 100%);
+  box-shadow: inset 0 0 6px rgba(0,0,0,.85), 0 1px 0 rgba(255,235,190,.24);
+  text-align: center;
+  pointer-events: none;
+}
+.vu-readout-value {
+  display: block;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1;
+  color: #ffc266;
+  text-shadow: 0 0 8px rgba(255,176,58,.35);
+  letter-spacing: .02em;
+}
+.vu-readout-value.s-meter { color: #59d8ff; text-shadow: 0 0 8px rgba(60,200,255,.45); }
+.vu-readout-value .s-base { color: #59d8ff; }
+.vu-readout-value .s-over { color: #ff4b3e; text-shadow: 0 0 8px rgba(255,75,62,.65); }
+.vu-readout-sub {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--ui);
+  font-size: 5.5px;
+  line-height: 1.1;
+  color: #b58b4f;
+  letter-spacing: .04em;
+}
 .analog-glare {
   position: absolute;
   inset: 0;
@@ -4139,7 +4183,7 @@ body.setup-open { overflow: hidden; }
   .screen-main { grid-row: auto; grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
   .freq-zone { grid-column: 1; grid-row: 1; padding: 5px 7px 4px; }
   .freq { font-size: clamp(34px, 12vw, 48px); }
-  .meter-zone { grid-column: 1; grid-row: 2; border-left: 0; border-top: 1px solid #10333d; padding: 6px 7px 5px; }
+  .meter-zone { grid-column: 1; grid-row: 2; border-left: 0; border-top: 1px solid #10333d; padding: 0; }
   .scope-zone { grid-column: 1; grid-row: 3; min-height: 180px; }
   .screen-softkeys { grid-row: auto; }
   .screen-softkeys button { font-size: 6px; }

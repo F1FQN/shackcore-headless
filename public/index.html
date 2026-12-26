@@ -294,36 +294,39 @@
 
 
                 <div class="meter-zone">
-                  <div class="meter-head analog-head">
-                    <span class="meter-readout" id="sReadout">57</span>
-                    <span class="meter-dbm" id="dbmReadout">-80 dBm</span>
-                  </div>
-                  <div class="analog-meter" id="analogMeter" role="img" aria-label="S-mètre analogique">
-                    <div class="analog-bezel">
-                      <span class="analog-screw tl" aria-hidden="true"></span>
-                      <span class="analog-screw tr" aria-hidden="true"></span>
-                      <span class="analog-screw bl" aria-hidden="true"></span>
-                      <span class="analog-screw br" aria-hidden="true"></span>
-                      <div class="analog-face">
-                        <svg class="analog-svg" viewBox="0 0 360 80" preserveAspectRatio="none" aria-hidden="true">
-                          <path id="analogArc" class="analog-arc" d=""></path>
-                          <path id="analogRedArc" class="analog-red-arc" d=""></path>
-                          <g id="analogTicks"></g>
-                          <g id="analogLabels"></g>
-                          <text id="analogLegendLeft" class="analog-legend" x="18" y="72">S-UNITS</text>
-                          <text id="analogLegendRight" class="analog-legend red" x="342" y="72" text-anchor="end">dB OVER S9</text>
-                          <text id="meterTitle" class="analog-title" x="180" y="63" text-anchor="middle">S-MÈTRE</text>
-                          <g id="analogNeedle">
-                            <polygon points="177.6,80 180,13 182.4,80" fill="#181818"></polygon>
-                            <line x1="180" y1="80" x2="180" y2="88" stroke="#181818" stroke-width="2.4" stroke-linecap="round"></line>
-                          </g>
-                          <circle class="analog-hub" cx="180" cy="80" r="6"></circle>
-                          <circle class="analog-hub-dot" cx="180" cy="80" r="2"></circle>
-                        </svg>
-                        <span class="analog-glare" aria-hidden="true"></span>
+                  <div class="vu-pair" id="vuPair"></div>
+                  <template id="vuMeterTemplate">
+                    <div class="analog-meter" role="img" aria-label="VU-mètre analogique">
+                      <div class="analog-bezel">
+                        <span class="analog-screw tl" aria-hidden="true"></span>
+                        <span class="analog-screw tr" aria-hidden="true"></span>
+                        <span class="analog-screw bl" aria-hidden="true"></span>
+                        <span class="analog-screw br" aria-hidden="true"></span>
+                        <div class="analog-face">
+                          <svg class="analog-svg" viewBox="0 0 180 120" preserveAspectRatio="none" aria-hidden="true">
+                            <path class="analog-arc" data-role="arc" d=""></path>
+                            <path class="analog-red-arc" data-role="red-arc" d=""></path>
+                            <g data-role="ticks"></g>
+                            <g data-role="labels"></g>
+                            <text class="analog-legend" data-role="legend-left" x="10" y="116"></text>
+                            <text class="analog-legend red" data-role="legend-right" x="170" y="116" text-anchor="end"></text>
+                            <text class="analog-title" data-role="title" x="90" y="108" text-anchor="middle"></text>
+                            <g data-role="needle">
+                              <polygon points="87.6,132 90,43 92.4,132" fill="#181818"></polygon>
+                              <line x1="90" y1="132" x2="90" y2="140" stroke="#181818" stroke-width="2.4" stroke-linecap="round"></line>
+                            </g>
+                            <circle class="analog-hub" cx="90" cy="120" r="5"></circle>
+                            <circle class="analog-hub-dot" cx="90" cy="120" r="1.8"></circle>
+                          </svg>
+                          <div class="vu-readout" data-role="readout-dock">
+                            <span class="vu-readout-value" data-role="readout"></span>
+                            <span class="vu-readout-sub" data-role="sub"></span>
+                          </div>
+                          <span class="analog-glare" aria-hidden="true"></span>
+                        </div>
                       </div>
                     </div>
-                  </div>
+                  </template>
                 </div>
 
                 <div class="scope-zone" id="scopeZone">
@@ -409,7 +412,7 @@
                     </span>
                   </button>
                   <button class="key vfo-control lock-side" data-action="toggleLock" id="lockKey" title="Verrouillage du dial">LOCK</button>
-                  <button class="key vfo-control meter-under" data-action="cycleMeter" id="meterBtn" title="Changer le bargraphe multifonction">
+                  <button class="key vfo-control meter-under" data-action="cycleMeter" id="meterBtn" title="Changer le couple de VU-mètres (en émission)">
                     <span class="meter-label">METER</span>
                     <span class="meter-leds" aria-hidden="true">
                       <i data-meter-led="S"></i><i data-meter-led="PO"></i><i data-meter-led="SWR"></i><i data-meter-led="ALC"></i><i data-meter-led="COMP"></i>

@@ -368,6 +368,10 @@
     meterSmooth: null,
     meterTargetFrac: null,
     meterLastAnim: 0,
+    meterAnimating: false,
+    vuPair: 1,
+    meterTxPair: 'PO',
+    meterWasTx: false,
     multiMode: 'RFPOWER',
     multiModes: ['RFPOWER', 'MICGAIN', 'AF', 'RF', 'SQL', 'NR'],
     dialRot: 0,
@@ -9854,10 +9858,13 @@
   function cycleMeter() {
     const S = state.snapshot;
     if (!S) return;
-    const list = ['S', 'PO', 'SWR', 'ALC', 'COMP'];
-    const next = list[(list.indexOf(S.radio.meterMode) + 1) % list.length];
-    cmd('meterMode', { value: next });
-    toast('Mètre : ' + ({ S: 'S-mètre', PO: 'puissance', SWR: 'SWR', ALC: 'ALC', COMP: 'compression' }[next]), 'info', 1300);
+    if (!S.radio.ptt) {
+      toast('Les couples de mesure se commutent en émission.', 'info', 1600);
+      return;
+    }
+    state.meterTxPair = state.meterTxPair === 'ALC' ? 'PO' : 'ALC';
+    renderMeter(S);
+    toast(state.meterTxPair === 'ALC' ? 'Mètre : ALC et compression' : 'Mètre : puissance et ROS', 'info', 1300);
   }
 
   function toggleHold() {
@@ -9875,9 +9882,14 @@
     document.querySelectorAll('.cw-smeter .cw-smeter-segments').forEach((el) => { el.innerHTML = html; });
   }
 
-  const ANALOG_VIEW = { cx: 180, cy: 80, r: 66, labelR: 71, sweep: 55 };
-  const ANALOG_SCALES = {
+  const VU_VIEW = { cx: 90, cy: 132, r: 88, labelR: 94, sweep: 55 };
+  const VU_100_LABELS = [
+    { f: 0, text: '0' }, { f: 0.25, text: '25' }, { f: 0.5, text: '50' },
+    { f: 0.75, text: '75' }, { f: 1, text: '100' },
+  ];
+  const VU_SCALES = {
     S: {
+      title: 'S-MÈTRE',
       labels: [
         { f: (1 / 9) * 0.55, text: 'S1' },
         { f: (3 / 9) * 0.55, text: 'S3' },
@@ -9893,121 +9905,261 @@
       right: 'dB OVER S9',
       rightRed: true,
     },
-    PO: {
-      labels: [
-        { f: 0, text: '0' }, { f: 0.25, text: '25' }, { f: 0.5, text: '50' },
-        { f: 0.75, text: '75' }, { f: 1, text: '100' },
-      ],
+    PC: {
+      title: 'NIVEAU PC',
+      labels: VU_100_LABELS,
       redFrom: 0.8,
-      left: 'TX',
+      left: 'SPEAKER PC',
+      right: '0–100 %',
+      rightRed: false,
+    },
+    PO: {
+      title: 'PUISSANCE',
+      labels: VU_100_LABELS,
+      redFrom: 0.8,
+      left: 'HF',
       right: '0–100 %',
       rightRed: false,
     },
     SWR: {
+      title: 'ROS / SWR',
       labels: [
         { f: 0, text: '1.0' }, { f: 0.25, text: '1.5' }, { f: 0.5, text: '2.0' },
         { f: 0.75, text: '2.5' }, { f: 1, text: '3.0' },
       ],
       redFrom: 0.5,
-      left: 'TOS',
+      left: 'ROS',
       right: '1:1 → 3:1',
       rightRed: true,
     },
     ALC: {
-      labels: [
-        { f: 0, text: '0' }, { f: 0.25, text: '25' }, { f: 0.5, text: '50' },
-        { f: 0.75, text: '75' }, { f: 1, text: '100' },
-      ],
+      title: 'ALC',
+      labels: VU_100_LABELS,
       redFrom: 0.8,
       left: 'COMPRESSION',
       right: '0–100 %',
       rightRed: false,
     },
     COMP: {
-      labels: [
-        { f: 0, text: '0' }, { f: 0.25, text: '25' }, { f: 0.5, text: '50' },
-        { f: 0.75, text: '75' }, { f: 1, text: '100' },
-      ],
+      title: 'COMP',
+      labels: VU_100_LABELS,
       redFrom: 0.8,
       left: 'COMPRESSEUR',
       right: '0–100 %',
       rightRed: false,
     },
   };
-  let analogMeterMode = '';
+  let vuMeterParts = [];
 
-  function analogAngle(fraction) {
-    return (-ANALOG_VIEW.sweep + 2 * ANALOG_VIEW.sweep * clamp(fraction, 0, 1)) * Math.PI / 180;
+  function vuAngle(fraction) {
+    return (-VU_VIEW.sweep + 2 * VU_VIEW.sweep * clamp(fraction, 0, 1)) * Math.PI / 180;
   }
 
-  function analogPoint(fraction, radius) {
-    const angle = analogAngle(fraction);
+  function vuPoint(fraction, radius) {
+    const angle = vuAngle(fraction);
     return {
-      x: ANALOG_VIEW.cx + radius * Math.sin(angle),
-      y: ANALOG_VIEW.cy - radius * Math.cos(angle),
+      x: VU_VIEW.cx + radius * Math.sin(angle),
+      y: VU_VIEW.cy - radius * Math.cos(angle),
     };
   }
 
-  function analogArcPath(from, to, radius) {
-    const start = analogPoint(from, radius);
-    const end = analogPoint(to, radius);
+  function vuArcPath(from, to, radius) {
+    const start = vuPoint(from, radius);
+    const end = vuPoint(to, radius);
     return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 0 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
   }
 
-  function buildAnalogMeter() {
-    const arc = document.getElementById('analogArc');
-    if (!arc) return;
-    arc.setAttribute('d', analogArcPath(0, 1, ANALOG_VIEW.r));
-    updateAnalogMeter('S', true);
-    paintAnalogNeedle(0);
+  function vuSpec(scale, fraction, readout, sub, readoutHtml = '') {
+    return {
+      scale,
+      fraction: clamp(Number(fraction) || 0, 0, 1),
+      readout: String(readout),
+      readoutHtml,
+      sub: sub || '',
+    };
   }
 
-  function updateAnalogMeter(mode, force = false) {
-    const key = ANALOG_SCALES[mode] ? mode : 'S';
-    if (!force && key === analogMeterMode) return;
-    analogMeterMode = key;
-    const scale = ANALOG_SCALES[key];
-    const ticks = document.getElementById('analogTicks');
-    const labels = document.getElementById('analogLabels');
-    const redArc = document.getElementById('analogRedArc');
-    if (redArc) redArc.setAttribute('d', analogArcPath(scale.redFrom, 1, ANALOG_VIEW.r + 1));
-    if (ticks) {
+  function sMeterSpec(S) {
+    const sVal = Number(S?.meter?.s ?? 0);
+    // Échelle : S1..S9 occupe 55 % du cadran, S9+60 atteint 100 %.
+    const fraction = sVal <= 9
+      ? clamp(sVal / 9, 0, 1) * 0.55
+      : 0.55 + clamp((sVal - 9) / 10, 0, 1) * 0.45;
+    let readout;
+    let readoutHtml;
+    if (S?.meter?.over && sVal >= 9) {
+      readout = '59+' + S.meter.over;
+      readoutHtml = `<span class="s-base">59</span><span class="s-over">+${esc(String(S.meter.over))}</span>`;
+    } else {
+      readout = '5' + Math.max(0, Math.floor(sVal));
+      readoutHtml = `<span class="s-base">${readout}</span>`;
+    }
+    const sub = `${S?.meter?.dbm ?? '—'} dBm`;
+    return vuSpec('S', fraction, readout, sub, readoutHtml);
+  }
+
+  function pcMeterSpec(levelOverride) {
+    const level = clamp(levelOverride !== undefined ? levelOverride : (state.audio.outputLevel || 0), 0, 1);
+    return vuSpec('PC', level, Math.round(level * 100) + ' %', 'SPEAKER');
+  }
+
+  function powerMeterSpec(S) {
+    const power = clamp(S?.meter?.power || 0, 0, 100);
+    return vuSpec('PO', power / 100, String(Math.round(power)), `max ${Math.round((S?.radio?.power || 0) * 100)}`);
+  }
+
+  function swrMeterSpec(S) {
+    const swr = Number(S?.meter?.swr || 1);
+    return vuSpec('SWR', clamp((swr - 1) / 2, 0, 1), swr.toFixed(2), swr > 2 ? '⚠ élevé' : 'OK');
+  }
+
+  function alcMeterSpec(S) {
+    const alc = clamp(S?.meter?.alc || 0, 0, 1);
+    return vuSpec('ALC', alc, Math.round(alc * 100) + ' %', 'compression ALC');
+  }
+
+  function compMeterSpec(S) {
+    const comp = clamp(S?.meter?.comp || 0, 0, 1);
+    return vuSpec('COMP', comp, Math.round(comp * 100) + ' %', 'speech compressor');
+  }
+
+  function buildAnalogMeter() {
+    const pair = document.getElementById('vuPair');
+    const template = document.getElementById('vuMeterTemplate');
+    if (!pair || !template) return;
+    const base = template.content.querySelector('.analog-meter');
+    if (!base) return;
+    pair.innerHTML = '';
+    for (const key of ['A', 'B']) {
+      const node = base.cloneNode(true);
+      node.dataset.vuMeter = key;
+      pair.appendChild(node);
+    }
+    vuMeterParts = $$('#vuPair .analog-meter').map((root) => ({
+      root,
+      arc: root.querySelector('[data-role="arc"]'),
+      redArc: root.querySelector('[data-role="red-arc"]'),
+      ticks: root.querySelector('[data-role="ticks"]'),
+      labels: root.querySelector('[data-role="labels"]'),
+      needle: root.querySelector('[data-role="needle"]'),
+      title: root.querySelector('[data-role="title"]'),
+      legendLeft: root.querySelector('[data-role="legend-left"]'),
+      legendRight: root.querySelector('[data-role="legend-right"]'),
+      readout: root.querySelector('[data-role="readout"]'),
+      sub: root.querySelector('[data-role="sub"]'),
+      scaleKey: '',
+    }));
+    for (const parts of vuMeterParts) {
+      if (parts.arc) parts.arc.setAttribute('d', vuArcPath(0, 1, VU_VIEW.r));
+    }
+    if (vuMeterParts.length >= 2) {
+      updateVuMeterScale(vuMeterParts[0], 'S', true);
+      updateVuMeterScale(vuMeterParts[1], 'PC', true);
+      setVuReadout(vuMeterParts[0], vuSpec('S', 0, '—', '— dBm'));
+      setVuReadout(vuMeterParts[1], vuSpec('PC', 0, '—', 'SPEAKER'));
+      paintAnalogNeedle(vuMeterParts[0], 0);
+      paintAnalogNeedle(vuMeterParts[1], 0);
+    }
+    state.vuPair = 1;
+    state.meterTargetFrac = [0, 0, 0];
+    state.meterSmooth = [0, 0, 0];
+    state.meterAnimating = false;
+  }
+
+  function updateVuMeterScale(parts, key, force = false) {
+    if (!parts || (!force && parts.scaleKey === key)) return;
+    const scale = VU_SCALES[key];
+    if (!scale) return;
+    parts.scaleKey = key;
+    if (parts.redArc) parts.redArc.setAttribute('d', vuArcPath(scale.redFrom, 1, VU_VIEW.r + 1));
+    if (parts.ticks) {
       const major = scale.labels.map((label) => label.f);
       const isMajor = (fraction) => major.some((value) => Math.abs(value - fraction) < 0.002);
       let html = '';
       for (let i = 0; i <= 20; i++) {
         const fraction = i / 20;
         if (isMajor(fraction)) continue;
-        const a = analogPoint(fraction, ANALOG_VIEW.r - 3);
-        const b = analogPoint(fraction, ANALOG_VIEW.r);
+        const a = vuPoint(fraction, VU_VIEW.r - 3);
+        const b = vuPoint(fraction, VU_VIEW.r);
         html += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" class="analog-tick" />`;
       }
       for (const label of scale.labels) {
-        const a = analogPoint(label.f, ANALOG_VIEW.r - 6);
-        const b = analogPoint(label.f, ANALOG_VIEW.r);
+        const a = vuPoint(label.f, VU_VIEW.r - 6);
+        const b = vuPoint(label.f, VU_VIEW.r);
         const cls = `analog-tick major${label.f >= scale.redFrom ? ' red' : ''}`;
         html += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" class="${cls}" />`;
       }
-      ticks.innerHTML = html;
+      parts.ticks.innerHTML = html;
     }
-    if (labels) {
-      labels.innerHTML = scale.labels.map((label) => {
-        const p = analogPoint(label.f, ANALOG_VIEW.labelR);
+    if (parts.labels) {
+      parts.labels.innerHTML = scale.labels.map((label) => {
+        const p = vuPoint(label.f, VU_VIEW.labelR);
         const cls = `analog-label${label.f >= scale.redFrom ? ' red' : ''}`;
         return `<text x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" class="${cls}" text-anchor="middle" dominant-baseline="middle">${esc(label.text)}</text>`;
       }).join('');
     }
-    setText('analogLegendLeft', scale.left);
-    setText('analogLegendRight', scale.right);
-    const rightLegend = document.getElementById('analogLegendRight');
-    if (rightLegend) rightLegend.classList.toggle('red', !!scale.rightRed);
+    if (parts.title) parts.title.textContent = scale.title;
+    if (parts.legendLeft) parts.legendLeft.textContent = scale.left;
+    if (parts.legendRight) {
+      parts.legendRight.textContent = scale.right;
+      parts.legendRight.classList.toggle('red', !!scale.rightRed);
+    }
+    if (parts.root) parts.root.setAttribute('aria-label', scale.title);
   }
 
-  function paintAnalogNeedle(fraction) {
-    const needle = document.getElementById('analogNeedle');
-    if (!needle) return;
-    const angle = -ANALOG_VIEW.sweep + 2 * ANALOG_VIEW.sweep * clamp(fraction, 0, 1);
-    needle.setAttribute('transform', `rotate(${angle.toFixed(2)} ${ANALOG_VIEW.cx} ${ANALOG_VIEW.cy})`);
+  function setVuReadout(parts, spec) {
+    if (!parts) return;
+    if (parts.readout) {
+      parts.readout.classList.toggle('s-meter', spec.scale === 'S');
+      if (spec.readoutHtml) parts.readout.innerHTML = spec.readoutHtml;
+      else parts.readout.textContent = spec.readout;
+    }
+    if (parts.sub) parts.sub.textContent = spec.sub || '';
+    if (parts.root) {
+      const title = VU_SCALES[spec.scale]?.title || '';
+      parts.root.setAttribute('aria-label', `${title} : ${spec.readout}`.trim());
+    }
+  }
+
+  function paintAnalogNeedle(parts, fraction) {
+    if (!parts || !parts.needle) return;
+    const angle = -VU_VIEW.sweep + 2 * VU_VIEW.sweep * clamp(fraction, 0, 1);
+    parts.needle.setAttribute('transform', `rotate(${angle.toFixed(2)} ${VU_VIEW.cx} ${VU_VIEW.cy})`);
+  }
+
+  function setMeterTargets(targets) {
+    const next = targets.map((value) => clamp(Number(value) || 0, 0, 1));
+    if (!Array.isArray(state.meterSmooth) || state.meterSmooth.length !== next.length) {
+      state.meterSmooth = next.slice();
+      state.meterTargetFrac = next;
+      state.meterAnimating = false;
+      paintMeterBar(state.meterSmooth);
+      return;
+    }
+    let changed = false;
+    for (let i = 0; i < next.length; i++) {
+      const current = state.meterTargetFrac?.[i];
+      if (!Number.isFinite(current) || Math.abs(current - next[i]) > 0.0005) {
+        changed = true;
+        break;
+      }
+    }
+    state.meterTargetFrac = next;
+    if (changed) state.meterAnimating = true;
+  }
+
+  function updateVuAudioMeter() {
+    if (state.vuPair !== 1) return;
+    const parts = vuMeterParts[1];
+    if (!parts) return;
+    const spec = pcMeterSpec();
+    setVuReadout(parts, spec);
+    if (!Array.isArray(state.meterTargetFrac)) return;
+    const current = state.meterTargetFrac[1];
+    if (!Number.isFinite(current) || Math.abs(current - spec.fraction) > 0.0005) {
+      state.meterTargetFrac[1] = spec.fraction;
+      state.meterAnimating = true;
+    }
   }
 
   function renderModeSmeter(S) {
@@ -10031,66 +10183,39 @@
   }
 
   function renderMeter(S) {
-    let mode = S.radio.meterMode || 'S';
-    if (S.radio.ptt && mode === 'S') mode = 'PO';
-    let fraction = 0;
-    let readout = '';
-    let readoutHtml = '';
-    let sub = '';
-    let title = 'S-MÈTRE';
-    if (mode === 'S') {
-      const sVal = Number(S.meter.s || 0);
-      // Échelle : S1..S9 occupe 55 % de la barre, S9+60 atteint 100 %.
-      fraction = sVal <= 9
-        ? clamp(sVal / 9, 0, 1) * 0.55
-        : 0.55 + clamp((sVal - 9) / 10, 0, 1) * 0.45;
-      if (S.meter.over && sVal >= 9) {
-        readout = '59+' + S.meter.over;
-        readoutHtml = `<span class="s-base">59</span><span class="s-over">+${esc(String(S.meter.over))}</span>`;
-      } else {
-        readout = '5' + Math.max(0, Math.floor(sVal));
-        readoutHtml = `<span class="s-base">${readout}</span>`;
-      }
-      sub = `${S.meter.dbm ?? '—'} dBm`;
-    } else if (mode === 'PO') {
-      title = 'PUISSANCE';
-      fraction = clamp((S.meter.power || 0) / 100, 0, 1);
-      readout = String(Math.round(S.meter.power || 0));
-      sub = `max ${Math.round((S.radio.power || 0) * 100)}`;
-    } else if (mode === 'SWR') {
-      title = 'TOS / SWR';
-      fraction = clamp(((S.meter.swr || 1) - 1) / 2, 0, 1);
-      readout = (S.meter.swr || 1).toFixed(2);
-      sub = (S.meter.swr || 1) > 2 ? '⚠ élevé' : 'OK';
-    } else if (mode === 'ALC') {
-      title = 'ALC';
-      fraction = clamp(S.meter.alc || 0, 0, 1);
-      readout = Math.round((S.meter.alc || 0) * 100) + ' %';
-      sub = 'compression ALC';
+    if (!S) return;
+    const tx = !!S.radio.ptt;
+    // Le couple 1 est le couple de réception. Chaque passage en émission
+    // repart sur le couple 2 ; MÈTRE permute ensuite 2/3 pendant l'émission.
+    if (!tx) state.meterTxPair = 'PO';
+    else if (!state.meterWasTx) state.meterTxPair = 'PO';
+    state.meterWasTx = tx;
+    const pair = tx ? (state.meterTxPair === 'ALC' ? 3 : 2) : 1;
+    state.vuPair = pair;
+    const sSpec = sMeterSpec(S);
+    let specA;
+    let specB;
+    if (pair === 1) {
+      specA = sSpec;
+      specB = pcMeterSpec();
+    } else if (pair === 2) {
+      specA = powerMeterSpec(S);
+      specB = swrMeterSpec(S);
     } else {
-      title = 'COMP';
-      fraction = clamp(S.meter.comp || 0, 0, 1);
-      readout = Math.round((S.meter.comp || 0) * 100) + ' %';
-      sub = 'speech compressor';
+      specA = alcMeterSpec(S);
+      specB = compMeterSpec(S);
     }
-    setText('meterTitle', title);
-    updateAnalogMeter(mode);
-    const meterBtnMode = S.radio.meterMode || 'S';
+    if (vuMeterParts.length >= 2) {
+      updateVuMeterScale(vuMeterParts[0], specA.scale);
+      updateVuMeterScale(vuMeterParts[1], specB.scale);
+      setVuReadout(vuMeterParts[0], specA);
+      setVuReadout(vuMeterParts[1], specB);
+    }
+    setMeterTargets([specA.fraction, specB.fraction, sSpec.fraction]);
+    const activeLeds = pair === 1 ? ['S'] : pair === 2 ? ['PO', 'SWR'] : ['ALC', 'COMP'];
     $$('#meterBtn [data-meter-led]').forEach((led) => {
-      led.classList.toggle('on', led.dataset.meterLed === meterBtnMode);
+      led.classList.toggle('on', activeLeds.includes(led.dataset.meterLed));
     });
-    const sReadout = $('#sReadout');
-    if (sReadout) {
-      sReadout.classList.toggle('s-meter', mode === 'S');
-      if (mode === 'S') sReadout.innerHTML = readoutHtml;
-      else sReadout.textContent = readout;
-    }
-    setText('dbmReadout', sub);
-    state.meterTargetFrac = fraction;
-    if (state.meterSmooth === null || !Number.isFinite(state.meterSmooth)) {
-      state.meterSmooth = fraction;
-    }
-    paintMeterBar(state.meterSmooth);
     setText('txCardPo', Math.round(S.meter.power || 0));
     setText('txCardSwr', (S.meter.swr || 1).toFixed(2));
     setText('txCardAlc', Math.round((S.meter.alc || 0) * 100) + ' %');
@@ -10098,41 +10223,51 @@
     renderModeSmeter(S);
   }
 
-  function paintMeterBar(fraction) {
-    const activeFrac = clamp(fraction, 0, 1);
-    paintAnalogNeedle(activeFrac);
+  function paintMeterBar(fractions) {
+    const active = Array.isArray(fractions) ? fractions : [0, 0, 0];
+    if (vuMeterParts[0]) paintAnalogNeedle(vuMeterParts[0], active[0] ?? 0);
+    if (vuMeterParts[1]) paintAnalogNeedle(vuMeterParts[1], active[1] ?? 0);
+    // Les petits S-mètres CW restent pilotés par la mesure S, quel que soit
+    // le couple affiché sur l'écran principal.
+    const activeFrac = clamp(active[2] ?? 0, 0, 1);
     const roots = $$('.cw-smeter .cw-smeter-segments');
     for (const root of roots) {
       if (!root) continue;
       const segs = $$('.seg', root);
-      const active = Math.round(activeFrac * segs.length);
+      const activeCount = Math.round(activeFrac * segs.length);
       segs.forEach((seg, i) => {
-        const on = i < active;
+        const on = i < activeCount;
         if (seg.classList.contains('on') !== on) seg.classList.toggle('on', on);
       });
     }
   }
 
   function animateMeter(ts) {
-    if (state.meterTargetFrac === null) return;
+    if (!state.meterAnimating) return;
     if (ts - state.meterLastAnim < 35) return;
     state.meterLastAnim = ts;
     const target = state.meterTargetFrac;
-    let current = state.meterSmooth;
-    if (!Number.isFinite(current)) current = target;
-    // Attaque rapide, retombée douce : comportement d'un S-mètre analogique.
-    const k = target > current ? 0.55 : 0.16;
-    current += (target - current) * k;
-    if (Math.abs(target - current) < 0.0005) {
-      current = target;
-      state.meterSmooth = current;
-      paintMeterBar(current);
-      // Plus rien ne bouge : on arrête les repeints jusqu'au prochain état.
-      state.meterTargetFrac = null;
+    if (!Array.isArray(target)) {
+      state.meterAnimating = false;
       return;
     }
-    state.meterSmooth = current;
-    paintMeterBar(current);
+    let smooth = state.meterSmooth;
+    if (!Array.isArray(smooth) || smooth.length !== target.length) smooth = target.slice();
+    let moving = false;
+    for (let i = 0; i < target.length; i++) {
+      const t = target[i];
+      let c = smooth[i];
+      if (!Number.isFinite(c)) c = t;
+      // Attaque rapide, retombée douce : comportement d'un S-mètre analogique.
+      const k = t > c ? 0.55 : 0.16;
+      c += (t - c) * k;
+      if (Math.abs(t - c) < 0.0005) c = t;
+      else moving = true;
+      smooth[i] = c;
+    }
+    state.meterSmooth = smooth;
+    paintMeterBar(smooth);
+    if (!moving) state.meterAnimating = false;
   }
 
   // --------------------------------------------------------------- touches
@@ -13863,6 +13998,7 @@
     if (ts - state.lastPotBar > 120) {
       state.lastPotBar = ts;
       updatePotBars();
+      updateVuAudioMeter();
     }
     requestAnimationFrame(loop);
   }
