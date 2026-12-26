@@ -1039,6 +1039,7 @@ code {
 }
 .screen-softkeys button:hover { background: #082b35; color: #c8f7ff; }
 .screen-softkeys button:active { background: #0b3b48; }
+.screen-softkeys button.on { color: #c8f7ff; background: rgba(8,43,53,.65); }
 
 /* Popovers écran */
 .screen-popover {

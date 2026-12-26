@@ -9823,6 +9823,7 @@
       } break;
       case 'cycleMeter': cycleMeter(); break;
       case 'cycleSpan': cycleScopeSpan(); break;
+      case 'toggleAutoTune': toggleAutoTune(); break;
       case 'cycleNotch': if (ensurePower()) cycleNotch(); break;
       case 'openPbt': if (ensurePower()) openFilterPopover(); break;
       case 'openMemory': openSettings('memo'); break;
@@ -11157,6 +11158,7 @@
     a.stable = 0;
     try { localStorage.setItem('shackcore.autotune', a.enabled ? '1' : '0'); } catch (_) {}
     $('#scopeAuto')?.classList.toggle('on', a.enabled);
+    $('#softAutoTuneBtn')?.classList.toggle('on', a.enabled);
     toast(a.enabled
       ? 'Auto-calage activé : recherche d’une porteuse stable à moins de 10 kHz.'
       : 'Auto-calage désactivé.', 'info', 2600);
@@ -11238,6 +11240,7 @@
     setText('scopeRef', 'REF ' + (S.scope.ref ?? -10) + ' dB');
     toggle('#scopeHold', !!S.scope.hold);
     $('#scopeAuto')?.classList.toggle('on', !!state.autoTune.enabled);
+    $('#softAutoTuneBtn')?.classList.toggle('on', !!state.autoTune.enabled);
     autoTuneStep(S);
     const src = !S.scope?.trueData ? 'SCOPE RF INDISPONIBLE'
       : S.scope.stale ? 'SCOPE RF PÉRIMÉ' : `SCOPE RF ${selectedRigModel().toUpperCase()}`;
