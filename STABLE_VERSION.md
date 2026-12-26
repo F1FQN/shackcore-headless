@@ -8,6 +8,8 @@ publiquement disponible reste **1.0.39**.
 
 - branche locale : `main`
 - AppImage PC locale : `dist/ShackCore_Headless_1.0.40.AppImage`
+- paquet complet local : `dist/ShackCore_Headless_1.0.40.zip`
+- archive source locale : `dist/shackcore-1.0.40-source.tar.gz`
 - AppImages Raspberry Pi locales :
   - `dist/ShackCore_Headless_1.0.40_arm64.AppImage`
   - `dist/ShackCore_Headless_1.0.40_arm64-pi5.AppImage`
