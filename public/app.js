@@ -8549,6 +8549,7 @@
     bindReporterWindow();
     renderPcVolume();
     buildSMeter();
+    buildAnalogMeter();
     buildBandKeys();
     buildMemoryKeys();
     buildModeGrid();
@@ -9871,9 +9872,142 @@
   function buildSMeter() {
     let html = '';
     for (let i = 0; i < 30; i++) html += '<i class="seg"></i>';
-    const main = $('#sMeter');
-    if (main) main.innerHTML = html;
     document.querySelectorAll('.cw-smeter .cw-smeter-segments').forEach((el) => { el.innerHTML = html; });
+  }
+
+  const ANALOG_VIEW = { cx: 180, cy: 80, r: 66, labelR: 71, sweep: 55 };
+  const ANALOG_SCALES = {
+    S: {
+      labels: [
+        { f: (1 / 9) * 0.55, text: 'S1' },
+        { f: (3 / 9) * 0.55, text: 'S3' },
+        { f: (5 / 9) * 0.55, text: 'S5' },
+        { f: (7 / 9) * 0.55, text: 'S7' },
+        { f: 0.55, text: 'S9' },
+        { f: 0.70, text: '+20' },
+        { f: 0.85, text: '+40' },
+        { f: 1, text: '+60' },
+      ],
+      redFrom: 0.55,
+      left: 'S-UNITS',
+      right: 'dB OVER S9',
+      rightRed: true,
+    },
+    PO: {
+      labels: [
+        { f: 0, text: '0' }, { f: 0.25, text: '25' }, { f: 0.5, text: '50' },
+        { f: 0.75, text: '75' }, { f: 1, text: '100' },
+      ],
+      redFrom: 0.8,
+      left: 'TX',
+      right: '0–100 %',
+      rightRed: false,
+    },
+    SWR: {
+      labels: [
+        { f: 0, text: '1.0' }, { f: 0.25, text: '1.5' }, { f: 0.5, text: '2.0' },
+        { f: 0.75, text: '2.5' }, { f: 1, text: '3.0' },
+      ],
+      redFrom: 0.5,
+      left: 'TOS',
+      right: '1:1 → 3:1',
+      rightRed: true,
+    },
+    ALC: {
+      labels: [
+        { f: 0, text: '0' }, { f: 0.25, text: '25' }, { f: 0.5, text: '50' },
+        { f: 0.75, text: '75' }, { f: 1, text: '100' },
+      ],
+      redFrom: 0.8,
+      left: 'COMPRESSION',
+      right: '0–100 %',
+      rightRed: false,
+    },
+    COMP: {
+      labels: [
+        { f: 0, text: '0' }, { f: 0.25, text: '25' }, { f: 0.5, text: '50' },
+        { f: 0.75, text: '75' }, { f: 1, text: '100' },
+      ],
+      redFrom: 0.8,
+      left: 'COMPRESSEUR',
+      right: '0–100 %',
+      rightRed: false,
+    },
+  };
+  let analogMeterMode = '';
+
+  function analogAngle(fraction) {
+    return (-ANALOG_VIEW.sweep + 2 * ANALOG_VIEW.sweep * clamp(fraction, 0, 1)) * Math.PI / 180;
+  }
+
+  function analogPoint(fraction, radius) {
+    const angle = analogAngle(fraction);
+    return {
+      x: ANALOG_VIEW.cx + radius * Math.sin(angle),
+      y: ANALOG_VIEW.cy - radius * Math.cos(angle),
+    };
+  }
+
+  function analogArcPath(from, to, radius) {
+    const start = analogPoint(from, radius);
+    const end = analogPoint(to, radius);
+    return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 0 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+  }
+
+  function buildAnalogMeter() {
+    const arc = document.getElementById('analogArc');
+    if (!arc) return;
+    arc.setAttribute('d', analogArcPath(0, 1, ANALOG_VIEW.r));
+    updateAnalogMeter('S', true);
+    paintAnalogNeedle(0);
+  }
+
+  function updateAnalogMeter(mode, force = false) {
+    const key = ANALOG_SCALES[mode] ? mode : 'S';
+    if (!force && key === analogMeterMode) return;
+    analogMeterMode = key;
+    const scale = ANALOG_SCALES[key];
+    const ticks = document.getElementById('analogTicks');
+    const labels = document.getElementById('analogLabels');
+    const redArc = document.getElementById('analogRedArc');
+    if (redArc) redArc.setAttribute('d', analogArcPath(scale.redFrom, 1, ANALOG_VIEW.r + 1));
+    if (ticks) {
+      const major = scale.labels.map((label) => label.f);
+      const isMajor = (fraction) => major.some((value) => Math.abs(value - fraction) < 0.002);
+      let html = '';
+      for (let i = 0; i <= 20; i++) {
+        const fraction = i / 20;
+        if (isMajor(fraction)) continue;
+        const a = analogPoint(fraction, ANALOG_VIEW.r - 3);
+        const b = analogPoint(fraction, ANALOG_VIEW.r);
+        html += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" class="analog-tick" />`;
+      }
+      for (const label of scale.labels) {
+        const a = analogPoint(label.f, ANALOG_VIEW.r - 6);
+        const b = analogPoint(label.f, ANALOG_VIEW.r);
+        const cls = `analog-tick major${label.f >= scale.redFrom ? ' red' : ''}`;
+        html += `<line x1="${a.x.toFixed(2)}" y1="${a.y.toFixed(2)}" x2="${b.x.toFixed(2)}" y2="${b.y.toFixed(2)}" class="${cls}" />`;
+      }
+      ticks.innerHTML = html;
+    }
+    if (labels) {
+      labels.innerHTML = scale.labels.map((label) => {
+        const p = analogPoint(label.f, ANALOG_VIEW.labelR);
+        const cls = `analog-label${label.f >= scale.redFrom ? ' red' : ''}`;
+        return `<text x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" class="${cls}" text-anchor="middle" dominant-baseline="middle">${esc(label.text)}</text>`;
+      }).join('');
+    }
+    setText('analogLegendLeft', scale.left);
+    setText('analogLegendRight', scale.right);
+    const rightLegend = document.getElementById('analogLegendRight');
+    if (rightLegend) rightLegend.classList.toggle('red', !!scale.rightRed);
+  }
+
+  function paintAnalogNeedle(fraction) {
+    const needle = document.getElementById('analogNeedle');
+    if (!needle) return;
+    const angle = -ANALOG_VIEW.sweep + 2 * ANALOG_VIEW.sweep * clamp(fraction, 0, 1);
+    needle.setAttribute('transform', `rotate(${angle.toFixed(2)} ${ANALOG_VIEW.cx} ${ANALOG_VIEW.cy})`);
   }
 
   function renderModeSmeter(S) {
@@ -9897,7 +10031,6 @@
   }
 
   function renderMeter(S) {
-    const segs = $$('#sMeter .seg');
     let mode = S.radio.meterMode || 'S';
     if (S.radio.ptt && mode === 'S') mode = 'PO';
     let fraction = 0;
@@ -9941,6 +10074,7 @@
       sub = 'speech compressor';
     }
     setText('meterTitle', title);
+    updateAnalogMeter(mode);
     const meterBtnMode = S.radio.meterMode || 'S';
     $$('#meterBtn [data-meter-led]').forEach((led) => {
       led.classList.toggle('on', led.dataset.meterLed === meterBtnMode);
@@ -9957,14 +10091,6 @@
       state.meterSmooth = fraction;
     }
     paintMeterBar(state.meterSmooth);
-    setText('poValue', Math.round(S.meter.power || 0));
-    setText('swrValue', (S.meter.swr || 1).toFixed(1));
-    setText('alcValue', Math.round((S.meter.alc || 0) * 100) + '%');
-    setText('compValue', Math.round((S.meter.comp || 0) * 100) + '%');
-    const poBar = $('#poBar'); if (poBar) poBar.style.width = clamp((S.meter.power || 0), 0, 100) + '%';
-    const swrBar = $('#swrBar'); if (swrBar) { swrBar.style.width = clamp(((S.meter.swr || 1) - 1) / 2 * 100, 0, 100) + '%'; swrBar.classList.toggle('red', (S.meter.swr || 1) > 2); }
-    const alcBar = $('#alcBar'); if (alcBar) alcBar.style.width = clamp((S.meter.alc || 0) * 100, 0, 100) + '%';
-    const compBar = $('#compBar'); if (compBar) compBar.style.width = clamp((S.meter.comp || 0) * 100, 0, 100) + '%';
     setText('txCardPo', Math.round(S.meter.power || 0));
     setText('txCardSwr', (S.meter.swr || 1).toFixed(2));
     setText('txCardAlc', Math.round((S.meter.alc || 0) * 100) + ' %');
@@ -9974,7 +10100,8 @@
 
   function paintMeterBar(fraction) {
     const activeFrac = clamp(fraction, 0, 1);
-    const roots = [$('#sMeter'), ...$$('.cw-smeter .cw-smeter-segments')];
+    paintAnalogNeedle(activeFrac);
+    const roots = $$('.cw-smeter .cw-smeter-segments');
     for (const root of roots) {
       if (!root) continue;
       const segs = $$('.seg', root);

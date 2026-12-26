@@ -294,20 +294,40 @@
 
 
                 <div class="meter-zone">
-                  <div class="meter-head">
-                    <span class="meter-title" id="meterTitle">S-MÈTRE</span>
+                  <div class="meter-head analog-head">
                     <span class="meter-readout" id="sReadout">57</span>
                     <span class="meter-dbm" id="dbmReadout">-80 dBm</span>
                   </div>
-                  <div class="seg-meter" id="sMeter" aria-hidden="true"></div>
-                  <div class="meter-scale">
-                    <span>51</span><span>53</span><span>55</span><span>57</span><span>59</span><span>+20</span><span>+40</span><span>+60</span>
-                  </div>
-                  <div class="tx-meters" id="txMeters">
-                    <div class="tx-meter"><span>PO</span><div class="mini-bar"><i id="poBar"></i></div><b id="poValue">0</b></div>
-                    <div class="tx-meter"><span>SWR</span><div class="mini-bar"><i id="swrBar"></i></div><b id="swrValue">1.0</b></div>
-                    <div class="tx-meter"><span>ALC</span><div class="mini-bar"><i id="alcBar"></i></div><b id="alcValue">0%</b></div>
-                    <div class="tx-meter"><span>COMP</span><div class="mini-bar"><i id="compBar"></i></div><b id="compValue">0%</b></div>
+                  <div class="analog-meter" id="analogMeter" role="img" aria-label="S-mètre analogique">
+                    <div class="analog-bezel">
+                      <span class="analog-screw tl" aria-hidden="true"></span>
+                      <span class="analog-screw tr" aria-hidden="true"></span>
+                      <span class="analog-screw bl" aria-hidden="true"></span>
+                      <span class="analog-screw br" aria-hidden="true"></span>
+                      <div class="analog-face">
+                        <svg class="analog-svg" viewBox="0 0 360 80" preserveAspectRatio="none" aria-hidden="true">
+                          <defs>
+                            <filter id="analogNeedleShadow" x="-60%" y="-20%" width="220%" height="150%">
+                              <feDropShadow dx="0.7" dy="1.3" stdDeviation="0.8" flood-color="#000000" flood-opacity="0.32"></feDropShadow>
+                            </filter>
+                          </defs>
+                          <path id="analogArc" class="analog-arc" d=""></path>
+                          <path id="analogRedArc" class="analog-red-arc" d=""></path>
+                          <g id="analogTicks"></g>
+                          <g id="analogLabels"></g>
+                          <text id="analogLegendLeft" class="analog-legend" x="18" y="72">S-UNITS</text>
+                          <text id="analogLegendRight" class="analog-legend red" x="342" y="72" text-anchor="end">dB OVER S9</text>
+                          <text id="meterTitle" class="analog-title" x="180" y="63" text-anchor="middle">S-MÈTRE</text>
+                          <g id="analogNeedle" filter="url(#analogNeedleShadow)">
+                            <line x1="180" y1="80" x2="180" y2="14" stroke="#181818" stroke-width="1.5" stroke-linecap="round"></line>
+                            <line x1="180" y1="80" x2="180" y2="89" stroke="#181818" stroke-width="2.6" stroke-linecap="round"></line>
+                          </g>
+                          <circle class="analog-hub" cx="180" cy="80" r="6"></circle>
+                          <circle class="analog-hub-dot" cx="180" cy="80" r="2"></circle>
+                        </svg>
+                        <span class="analog-glare" aria-hidden="true"></span>
+                      </div>
+                    </div>
                   </div>
                 </div>
 

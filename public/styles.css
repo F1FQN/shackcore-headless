@@ -751,6 +751,7 @@ code {
   overflow: hidden;
 }
 .meter-head { display: flex; align-items: baseline; gap: 5px; }
+.meter-head.analog-head { justify-content: flex-end; }
 .meter-title { font-size: 7px; letter-spacing: .16em; color: #4f8793; flex: 1; }
 .meter-readout {
   font-family: var(--mono);
@@ -798,29 +799,105 @@ code {
 .meter-scale span:nth-child(6) { left: 70%; }
 .meter-scale span:nth-child(7) { left: 85%; }
 .meter-scale span:nth-child(8) { left: 99%; transform: translateX(-100%); }
-.tx-meters { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; opacity: .55; transition: opacity .15s; }
-body.tx .tx-meters { opacity: 1; }
-.tx-meter {
-  display: grid;
-  grid-template-columns: 28px 1fr 42px;
-  gap: 5px;
-  align-items: center;
-  font-size: 7px;
-  letter-spacing: .08em;
-  color: #5f8b95;
+/* Cadran analogique S-mètre / multimètre */
+.analog-meter {
+  position: relative;
+  height: 86px;
+  margin-top: 1px;
+  padding: 4px;
+  border-radius: 7px;
+  background:
+    linear-gradient(90deg, #4b5052 0%, #9ba1a2 8%, #5d6365 18%, #8f9596 32%, #4a4f51 50%, #8e9495 68%, #5a6062 82%, #9aa0a1 92%, #4b5052 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -2px 4px rgba(0,0,0,.7),
+    0 7px 16px rgba(0,0,0,.55);
+  overflow: hidden;
 }
-.tx-meter b { font-weight: 500; color: #8db8c0; text-align: right; font-size: 6.5px; }
-.mini-bar { height: 5px; background: #082027; border-radius: 2px; overflow: hidden; box-shadow: inset 0 1px 0 rgba(255,255,255,.04); }
-.mini-bar i {
-  display: block;
+.analog-bezel { position: relative; width: 100%; height: 100%; border-radius: 4px; }
+.analog-face {
+  position: relative;
+  width: 100%;
   height: 100%;
-  width: 0%;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #1fb6d6, #63e7ff);
-  transition: width .12s linear;
+  border-radius: 3px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 72% 80% at 50% 0%, rgba(255,241,180,.95) 0%, rgba(255,222,140,.42) 38%, rgba(255,220,140,0) 72%),
+    linear-gradient(180deg, #ead28d 0%, #dfbd78 42%, #c99d54 100%);
+  box-shadow:
+    inset 0 0 22px rgba(87,55,15,.42),
+    inset 0 0 48px rgba(255,225,150,.18),
+    inset 0 0 0 1px rgba(60,38,10,.35);
 }
-.mini-bar i.amber { background: linear-gradient(90deg, #c97a14, #ffb03a); }
-.mini-bar i.red { background: linear-gradient(90deg, #b62c21, #ff4b3e); }
+.analog-svg { position: relative; display: block; width: 100%; height: 100%; }
+.analog-arc { fill: none; stroke: #1d1b18; stroke-width: 1.1; }
+.analog-red-arc { fill: none; stroke: #b62820; stroke-width: 2.4; stroke-linecap: round; }
+.analog-tick { stroke: #1d1b18; stroke-width: .75; }
+.analog-tick.major { stroke-width: 1.15; }
+.analog-tick.red { stroke: #b62820; }
+.analog-label {
+  fill: #1d1b18;
+  font-family: var(--ui);
+  font-size: 7.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+.analog-label.red { fill: #b62820; }
+.analog-legend {
+  fill: #2a2118;
+  font-family: var(--ui);
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: .09em;
+  font-style: italic;
+  text-transform: uppercase;
+}
+.analog-legend.red { fill: #b62820; }
+.analog-title {
+  fill: #25201a;
+  font-family: var(--ui);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.analog-hub { fill: #232323; stroke: #6c6c6c; stroke-width: .7; }
+.analog-hub-dot { fill: #767676; }
+.analog-screw {
+  position: absolute;
+  z-index: 4;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e6e8e7 0%, #8d9293 38%, #3d4244 70%, #181b1c 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 1px 2px rgba(0,0,0,.75);
+  pointer-events: none;
+}
+.analog-screw::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 3px;
+  height: 1px;
+  background: rgba(15,18,19,.85);
+  transform: rotate(-28deg);
+  transform-origin: center;
+}
+.analog-screw.tl { top: 2px; left: 2px; }
+.analog-screw.tr { top: 2px; right: 2px; }
+.analog-screw.bl { bottom: 2px; left: 2px; }
+.analog-screw.br { bottom: 2px; right: 2px; }
+.analog-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,.08) 12%, transparent 28%),
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(255,246,205,.35), transparent 70%);
+  mix-blend-mode: screen;
+  z-index: 2;
+}
 
 /* Scope */
 .scope-zone {
