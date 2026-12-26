@@ -45,11 +45,12 @@
     return (Math.round(Number(hz) || 0) / 1_000_000).toFixed(3);
   }
 
-  const SCOPE_SPANS = [5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
+  const SCOPE_SPANS = [5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000];
+  let scopeSpanPending = null;
+  let scopeSpanPendingAt = 0;
 
   function fmtSpan(span) {
     const s = Number(span) || 0;
-    if (s >= 1_000_000) return '± ' + (s / 2_000_000).toFixed(1) + ' MHz';
     return '± ' + (s / 2000) + ' kHz';
   }
 
@@ -9873,7 +9874,11 @@
   function cycleScopeSpan() {
     const S = state.snapshot;
     if (!S) return;
-    const current = Number(S.scope?.span) || 50000;
+    const now = Date.now();
+    let current = Number(S.scope?.span) || 50000;
+    // Pendant une rafale d'appuis, le snapshot peut accuser un retard : on
+    // repart de la dernière largeur demandée pour ne pas renvoyer la même.
+    if (scopeSpanPending !== null && now - scopeSpanPendingAt < 1500) current = scopeSpanPending;
     let index = SCOPE_SPANS.indexOf(current);
     if (index < 0) {
       // Si la valeur vient d'ailleurs (fichier de config), on repart sur la
@@ -9882,6 +9887,8 @@
       index = higher >= 0 ? higher - 1 : SCOPE_SPANS.length - 1;
     }
     const next = SCOPE_SPANS[(index + 1) % SCOPE_SPANS.length];
+    scopeSpanPending = next;
+    scopeSpanPendingAt = now;
     cmd('setScope', { span: next });
   }
 
@@ -10954,44 +10961,24 @@
     ctx.fillStyle = '#02070a';
     ctx.fillRect(0, 0, W, H);
 
-    // Grille verticale + graduations de fréquence.
-    ctx.strokeStyle = 'rgba(45, 130, 145, .18)';
-    ctx.lineWidth = 1;
+    // Grille verticale (fréquence) et horizontale (dB), en orange.
     const desktopLabels = document.body.classList.contains('desktop-shell');
-    const gradSize = desktopLabels ? 16 : 7;
-    ctx.font = `${gradSize}px "DejaVu Sans Mono", monospace`;
-    ctx.fillStyle = desktopLabels ? '#ffb03a' : '#3f7783';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
+    ctx.lineWidth = 1;
     for (let i = 0; i <= 6; i++) {
       const x = (i / 6) * W;
+      ctx.strokeStyle = 'rgba(255, 176, 58, .28)';
       ctx.beginPath();
       ctx.moveTo(Math.round(x) + .5, 0);
       ctx.lineTo(Math.round(x) + .5, specH);
       ctx.stroke();
-      const hz = center - span / 2 + span * i / 6;
-      const label = fmtHz(Math.round(hz / 1000) * 1000);
-      // À 16 px, les graduations ne tiennent pas toutes sur un scope étroit.
-      if (desktopLabels && W < 700 && i % 2 === 1) continue;
-      if (i === 0) ctx.textAlign = 'left';
-      else if (i === 6) ctx.textAlign = 'right';
-      else ctx.textAlign = 'center';
-      ctx.fillText(label, clamp(x, 3, W - 3), specH - 3);
     }
-    // Grille horizontale dB.
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
     for (let i = 0; i <= 4; i++) {
-      const dbm = topDbm - (i / 4) * (topDbm - bottomDbm);
       const y = (i / 4) * specH;
-      ctx.strokeStyle = 'rgba(45, 130, 145, .12)';
+      ctx.strokeStyle = 'rgba(255, 176, 58, .12)';
       ctx.beginPath();
       ctx.moveTo(0, Math.round(y) + .5);
       ctx.lineTo(W, Math.round(y) + .5);
       ctx.stroke();
-      ctx.fillStyle = desktopLabels ? '#ffb03a' : 'rgba(80, 150, 160, .5)';
-      ctx.font = `${desktopLabels ? 16 : 7}px "DejaVu Sans Mono", monospace`;
-      ctx.fillText(dbm + ' dB', 3, Math.min(specH - (desktopLabels ? 32 : 6), y + 6));
     }
 
     const bins = sc.avgBins;
@@ -11079,6 +11066,50 @@
       ctx.fillStyle = 'rgba(70, 220, 255, .16)';
       ctx.fillRect(0, waterTop, W, 1);
     }
+
+    // Graduations de fréquence et de niveau, tracées au-dessus du spectre et
+    // du waterfall pour rester lisibles.
+    const gradSize = desktopLabels ? 16 : 11;
+    const compactLabels = W < (desktopLabels ? 900 : 660);
+    ctx.textBaseline = 'bottom';
+    ctx.font = `600 ${gradSize}px "DejaVu Sans Mono", monospace`;
+    ctx.fillStyle = '#ffb03a';
+    ctx.strokeStyle = 'rgba(2, 7, 10, .88)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i <= 6; i++) {
+      if (compactLabels && i % 2 === 1) continue;
+      const x = (i / 6) * W;
+      const hz = center - span / 2 + span * i / 6;
+      const label = fmtHz(Math.round(hz / 1000) * 1000);
+      if (i === 0) ctx.textAlign = 'left';
+      else if (i === 6) ctx.textAlign = 'right';
+      else ctx.textAlign = 'center';
+      const lx = clamp(x, 3, W - 3);
+      const ly = specH - (desktopLabels ? 12 : 9);
+      ctx.strokeText(label, lx, ly);
+      ctx.fillText(label, lx, ly);
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255, 176, 58, .72)';
+      ctx.lineWidth = 1.2;
+      ctx.moveTo(Math.round(x) + .5, specH - 6);
+      ctx.lineTo(Math.round(x) + .5, specH);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(2, 7, 10, .88)';
+      ctx.lineWidth = 3;
+    }
+    const dbSize = desktopLabels ? 16 : 10;
+    ctx.font = `600 ${dbSize}px "DejaVu Sans Mono", monospace`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i <= 4; i++) {
+      const dbm = topDbm - (i / 4) * (topDbm - bottomDbm);
+      const y = (i / 4) * specH;
+      const ly = Math.min(specH - (desktopLabels ? 42 : 32), y + 6);
+      const label = dbm + ' dB';
+      ctx.strokeText(label, 3, ly);
+      ctx.fillText(label, 3, ly);
+    }
+    ctx.lineWidth = 1;
 
     // Curseur.
     if (state.mouseScope && state.mouseScope.x >= 0 && state.mouseScope.x <= W && state.mouseScope.y >= 0 && state.mouseScope.y <= specH) {
@@ -11195,6 +11226,7 @@
   }
 
   function renderScopeHud(S) {
+    if (scopeSpanPending !== null && Number(S.scope.span) === scopeSpanPending) scopeSpanPending = null;
     const spanText = fmtSpan(S.scope.span);
     setText('scopeSpan', spanText);
     setText('spanValue', spanText);
