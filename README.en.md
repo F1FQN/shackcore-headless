@@ -4,7 +4,7 @@
 
 Designed by **Patrick (F1FQN)** with assistance from **DeepSeek Flash** AI.
 
-**Documented version: 1.0.40** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
+**Documented version: 1.0.41** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
 
 ## Overview
 
@@ -100,14 +100,14 @@ Power on the transceiver. Leave it in standby or switched off according to your 
 From a terminal:
 
 ```bash
-cd /path/to/ShackCore_Headless_1.0.40
-chmod +x ShackCore_Headless_1.0.40.AppImage
-./ShackCore_Headless_1.0.40.AppImage
+cd /path/to/ShackCore_Headless_1.0.41
+chmod +x ShackCore_Headless_1.0.41.AppImage
+./ShackCore_Headless_1.0.41.AppImage
 ```
 
 The AppImage can also be launched from the graphical desktop. Double-clicking it automatically opens a terminal window.
 
-The package also includes the portable launcher `ShackCore_Headless_1.0.40`, useful when FUSE is unavailable.
+The package also includes the portable launcher `ShackCore_Headless_1.0.41`, useful when FUSE is unavailable.
 
 ### 3. Follow the interactive setup
 

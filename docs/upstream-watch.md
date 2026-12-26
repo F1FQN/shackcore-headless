@@ -1,8 +1,9 @@
 # Veille des sources amont
 
-État au **26 décembre 2026**, après la publication de la version **1.0.40**.
-La version **1.0.40** est la version stable publiée (tag `v1.0.40`, branche
-`main`). La version **1.0.39** reste disponible comme version de repli.
+État au **26 décembre 2026**, avant la publication de la version **1.0.41**.
+La version **1.0.41** est préparée localement (tag `v1.0.41`, branche `main`)
+et n’est pas encore publiée ; la version **1.0.40** reste la dernière version
+publiée.
 
 ## Procédure
 
@@ -13,9 +14,9 @@ npm run upstream
 Le script interroge GitHub et affiche le dernier commit ou la dernière release
 de chaque composant suivi. Aucune mise à jour n’est appliquée automatiquement.
 
-## État des composants au 25 décembre 2026
+## État des composants au 26 décembre 2026
 
-| Composant | Intégré | Amont vérifié | Décision pour 1.0.40 |
+| Composant | Intégré | Amont vérifié | Décision pour 1.0.41 |
 |---|---|---|---|
 | Mercury | `v1.9.28`, commit `c336566a` | `v1.9.29` | différé : changements importants du codec LDPC et de l’ARQ, tests croisés nécessaires |
 | JS8Call | `v2.3.1` | `v2.3.1` | inchangé |
@@ -25,14 +26,14 @@ de chaque composant suivi. Aucune mise à jour n’est appliquée automatiquemen
 | RADE V1 | `9332f3c` | `9332f3c` | inchangé |
 | RADE V2 | `79e3374` | `9d7a950d` | différé : waveform inchangée en amont |
 | SSTV | crate `v0.3.1` | `v0.3.1` | inchangé |
-| Hamlib | `1b3fb4a6a` (binaire embarqué constaté) | master `ba5c3640` | non intégré dans ce lot : écart documentaire corrigé, mise à jour à planifier et à tester sur IC-7300 réel |
+| Hamlib | `1b3fb4a6a` (binaire embarqué constaté) | master `3337334` | non intégré dans ce lot : mise à jour à planifier et à tester sur IC-7300 réel |
 | ONNX Runtime Web | `1.31.1` | `1.32.0` | différé : pas de paquet web stable correspondant à la date de la veille |
 | PiRO | `f08c380` | `71ac22df` | codec JS8 local identique, pas d’action |
 | NBeeTV | non intégré | `v0.8.3` | hors périmètre, licence des modèles non clarifiée |
 
-**Aucune mise à jour de composant amont n’est appliquée dans la publication
-1.0.40.** Le lot porte sur l’interface (VU-mètres analogiques, touches écran,
-plein écran portrait), l’effacement des données reçues et le nettoyage du code.
+**Aucune mise à jour de composant amont n’est intégrée à la version
+1.0.41.** Le lot porte sur AUTO TUNE, le calage CW/RTTY, la compensation
+SSB/CW Synchronous Tuning et la cohérence des libellés Mercury.
 
 ## Notes par composant
 
@@ -54,7 +55,7 @@ DeepCW et DeepRTTY. Le remplacement global n’est donc pas appliqué.
 
 ### Hamlib
 
-Le master amont est plus récent que le master intégré dans 1.0.40. Aucun
+Le master amont est plus récent que le master intégré dans 1.0.41. Aucun
 correctif n’est identifié comme bloquant pour les fonctions IC-7300 actuelles.
 La mise à jour reste à évaluer avec les essais réels : CAT, scope, PTT,
 reconnexion USB et redémarrage de `rigctld`.

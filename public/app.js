@@ -3717,7 +3717,7 @@
   }
 
 
-  // ------------------------------------------------------------- Mercury 1.9.27
+  // ------------------------------------------------------------- Mercury 1.9.28
   function renderMercuryLog(status) {
     const box = $('#mercuryLog');
     if (!box) return;
@@ -3765,7 +3765,7 @@
     if (led) led.classList.toggle('on', running);
     if (head) head.textContent = starting ? 'DÉMARRAGE…' : running ? (connected ? 'LIEN ARQ' : 'MOTEUR PRÊT') : 'MOTEUR ARRÊTÉ';
     setText('mercurySessionState', connected ? 'CONNECTÉ' : running ? (S.listening ? 'ÉCOUTE' : 'PRÊT') : 'ARRÊTÉ');
-    setText('mercuryEngine', starting ? 'DÉMARRAGE…' : running ? `MERCURY ${S.version || '1.9.27'}` : (state.mercury.error ? 'ERREUR' : 'ARRÊTÉ'));
+    setText('mercuryEngine', starting ? 'DÉMARRAGE…' : running ? `MERCURY ${S.version || '1.9.28'}` : (state.mercury.error ? 'ERREUR' : 'ARRÊTÉ'));
     setText('mercuryLink', connected ? 'CONNECTÉ' : running ? (S.listening ? 'ÉCOUTE' : 'INACTIF') : 'HORS LIGNE');
     setText('mercuryPeerView', connected ? (S.peer || '—') : '—');
     setText('mercuryBwView', S.bandwidth ? `${S.bandwidth} Hz` : '—');
@@ -4496,10 +4496,10 @@
       title: 'Aide Mercury',
       html: `
         <section><h3>Qu’est-ce que Mercury ?</h3>
-        <p><b>Mercury 1.9.27</b> est un modem HF open source développé par <b>Rhizomatica</b> dans le projet HERMES. Il transforme une radio SSB en <b>lien de données ARQ</b> : le modem gère la forme d’onde OFDM/MFSK, la correction d’erreur, les retransmissions et le PTT, puis présente le résultat comme une simple connexion TCP.</p>
+        <p><b>Mercury 1.9.28</b> est un modem HF open source développé par <b>Rhizomatica</b> dans le projet HERMES. Il transforme une radio SSB en <b>lien de données ARQ</b> : le modem gère la forme d’onde OFDM/MFSK, la correction d’erreur, les retransmissions et le PTT, puis présente le résultat comme une simple connexion TCP.</p>
         <p>Mercury n’est pas JS8Call : JS8Call est une messagerie faible signal avec trames et relais ; Mercury est un <b>transport fiable point-à-point</b>, adapté aux messages, fichiers et applications comme Winlink ou Reticulum.</p></section>
         <section><h3>Réglages</h3><dl>
-          <dt>Moteur</dt><dd><b>DÉMARRER MERCURY</b> lance le moteur 1.9.27 sur le serveur, avec l’audio PulseAudio du CODEC USB et le PTT via rigctld. Le moteur reste local au serveur : le navigateur ne fait que piloter le TNC.</dd>
+          <dt>Moteur</dt><dd><b>DÉMARRER MERCURY</b> lance le moteur 1.9.28 sur le serveur, avec l’audio PulseAudio du CODEC USB et le PTT via rigctld. Le moteur reste local au serveur : le navigateur ne fait que piloter le TNC.</dd>
           <dt>DÉMARRER / ARRÊTER</dt><dd>Démarre ou arrête complètement le moteur Mercury.</dd>
           <dt>EFFACER / COPIER LE JOURNAL</dt><dd>Vide le journal ARQ affiché ou copie le journal détaillé du moteur.</dd>
           <dt>Largeur de lien</dt><dd><b>2300 Hz</b> est la largeur normale. <b>500 Hz</b> est plus étroite et plus lente mais adaptée aux canaux étroits. <b>2750 Hz</b> utilise la même échelle que 2300 Hz avec les modes large bande.</dd>
@@ -4520,7 +4520,7 @@
         <section><h3>Bons réflexes</h3><ul>
           <li>Mercury est un mode à écoute préalable : ne pas appeler sur une fréquence occupée.</li>
           <li>Le PTT passe par <b>rigctld</b> : si le CAT est arrêté, le moteur ne peut pas émettre.</li>
-          <li>La version 1.9.27 est stricte : les deux stations doivent utiliser une version compatible.</li>
+          <li>La version 1.9.28 est stricte : les deux stations doivent utiliser une version compatible.</li>
           <li>Respecter la licence GPL-3.0-or-later et le plan de bandes.</li>
         </ul></section>`,
     },
