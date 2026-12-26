@@ -40,3 +40,17 @@ test('la vitesse du scope est transmise via Hamlib 5 (SPECTRUM_SPEED)', async ()
   await rig.setScope({ speed: 'slow' });
   assert.ok(cmds.includes('L SPECTRUM_SPEED 0'));
 });
+
+test('les largeurs IC-7300 sont envoyées en total à L SPECTRUM_SPAN', async () => {
+  const rig = new HamlibRig(loadConfig());
+  rig.connected = true;
+  const cmds = [];
+  rig.setCmd = async (cmd) => { cmds.push(cmd); return { ok: true }; };
+  for (const span of [5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000]) {
+    cmds.length = 0;
+    rig.scope.span = span;
+    await rig._applyScopeSettings();
+    assert.ok(cmds.includes(`L SPECTRUM_SPAN ${span}`), `span ${span} non envoyé`);
+    assert.equal(rig.scope.span, span);
+  }
+});

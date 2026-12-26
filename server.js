@@ -1394,7 +1394,7 @@ function guestApiAllowed(req, url) {
 const GUEST_COMMAND_ACTIONS = new Set([
   'setFreq', 'tune', 'setMode', 'setFilter', 'setWidth', 'setVfo',
   'band', 'cycleBand', 'setLevel', 'setAgc', 'setFunc', 'setTuneStep',
-  'meterMode', 'vfoSwap', 'recallMemory',
+  'meterMode', 'vfoSwap', 'recallMemory', 'setScope',
 ]);
 
 // SWL est en réception seule : les filtres, la bande passante, le préampli,
