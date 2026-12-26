@@ -6726,3 +6726,36 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
     min-height: 34px;
   }
 }
+
+/* RADE en portrait : les cinq actions et les quatre états ne doivent jamais
+   dépasser la largeur de l'écran. On passe sur deux colonnes, on autorise les
+   libellés/valeurs à revenir à la ligne et la fenêtre gère le défilement
+   vertical. Cela corrige aussi les boutons RX ONLY / CLEAR rognés sur les
+   téléphones de 320 px. */
+@media (orientation: portrait), (max-aspect-ratio: 1/1) {
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-status-card,
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-info-card {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-grid span,
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-grid b {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-grid b {
+    overflow-wrap: anywhere;
+  }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-actions {
+    flex-wrap: wrap;
+  }
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-actions .btn,
+  .screen.mode-embedded > .cw-overlay .rade-window .rade-actions .rade-cq-wrap {
+    flex: 1 1 calc(50% - 3px);
+    min-width: 0;
+  }
+}
