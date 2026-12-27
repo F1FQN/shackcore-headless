@@ -2757,7 +2757,14 @@
     rade.nextPlay = 0;
 
     // Disconnect raw mic -> TX output; the modem output drives the gate.
-    try { tx.inputAnalyser.disconnect(tx.outputGainNode); rade.rawTxConnected = false; } catch (_) {}
+    // En audio distant, la voie brute passe par le processeur WebSocket
+    // (tx.remoteProcessor), pas par outputGainNode : il faut couper ce
+    // chemin-là, sinon voix et modem sont mélangés sur le même socket.
+    const rawTxTarget = tx.remoteProcessor || tx.outputGainNode;
+    if (tx.inputAnalyser && rawTxTarget) {
+      try { tx.inputAnalyser.disconnect(rawTxTarget); } catch (_) {}
+      rade.rawTxConnected = false;
+    }
     const micNode = tx.ctx.createScriptProcessor(1024, 1, 1);
     const silent = tx.ctx.createGain(); silent.gain.value = 0;
     tx.inputGainNode.connect(micNode);
@@ -2774,7 +2781,8 @@
     zero.offset.value = 0;
     zero.connect(outNode);
     zero.start();
-    if (state.remoteAudio) attachNodeToRemoteBridge(outNode, tx.ctx);
+    if (tx.remoteProcessor) outNode.connect(tx.remoteProcessor);
+    else if (state.remoteAudio) attachNodeToRemoteBridge(outNode, tx.ctx);
     else outNode.connect(tx.outputGainNode);
     outNode.onaudioprocess = (ev) => {
       const out = ev.outputBuffer.getChannelData(0);
@@ -2840,8 +2848,9 @@
       try { rx.inputAnalyser.connect(rx.outputGainNode); } catch (_) {}
       rade.rawRxConnected = true;
     }
-    if (!rade.rawTxConnected && tx.inputAnalyser && tx.outputGainNode) {
-      try { tx.inputAnalyser.connect(tx.outputGainNode); } catch (_) {}
+    const rawTxTarget = tx.remoteProcessor || tx.outputGainNode;
+    if (!rade.rawTxConnected && tx.inputAnalyser && rawTxTarget) {
+      try { tx.inputAnalyser.connect(rawTxTarget); } catch (_) {}
       rade.rawTxConnected = true;
     }
     if (state.audio.active) applyAudioGains();
@@ -3723,7 +3732,7 @@
   async function switchRadeVersion() {
     if (!state.rade.open) return;
     const target = state.rade.version === 'v2' ? 'v1' : 'v2';
-    await openRadeWindow(target, { band: state.rade.band, freq: state.rade.freq });
+    await openRadeWindow(target);
   }
 
 
@@ -4281,8 +4290,11 @@
       enableAudio({ auto: true }).catch(() => {});
     }
     ensureRadeSpectra();
-    const currentBand = currentBandName(S);
-    const band = options.band || (RADE_BANDS[currentBand] ? currentBand : RADE_DEFAULT_BAND);
+    // Une bascule vers un mode RADE revient sur le 40 m / 7,177 MHz par
+    // défaut, comme FreeDV ; les autres bandes restent accessibles par le
+    // sélecteur de bande et les QSY. Un clic FreeDV Reporter passe
+    // explicitement band/freq pour rester sur la station choisie.
+    const band = options.band || RADE_DEFAULT_BAND;
     const freq = Number(options.freq) > 0 ? Number(options.freq) : radeCallingForBand(band);
     state.rade.returnCtx = captureVoiceContext(S);
     rememberDigitalReturnContext(state.rade.returnCtx);

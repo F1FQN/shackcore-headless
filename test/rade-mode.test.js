@@ -126,3 +126,17 @@ test('La largeur RADE reste celle du filtre RADE à travers les commutations', (
   assert.match(app, /\$\$\('#radeFilter button'\)[\s\S]{0,500}state\.rade\.width = RADE_FILTER_WIDTHS\[state\.rade\.filter - 1\]/);
   assert.match(app, /await cmd\('setWidth', \{ value: state\.rade\.width \}, \{ silent: true \}\);\n\s*updateRadeMeta\(\);/);
 });
+
+test('Une bascule RADE repart sur le 40 m par défaut', () => {
+  assert.match(app, /const band = options\.band \|\| RADE_DEFAULT_BAND/);
+  assert.doesNotMatch(app, /RADE_BANDS\[currentBand\] \? currentBand : RADE_DEFAULT_BAND/);
+  assert.match(app, /async function switchRadeVersion\(\)[\s\S]{0,260}await openRadeWindow\(target\);/);
+  assert.match(app, /const freq = Number\(options\.freq\) > 0 \? Number\(options\.freq\) : radeCallingForBand\(band\)/);
+});
+
+test('En audio distant, RADE coupe la voie micro brute et réutilise le pont TX', () => {
+  assert.match(app, /const rawTxTarget = tx\.remoteProcessor \|\| tx\.outputGainNode/);
+  assert.match(app, /tx\.inputAnalyser\.disconnect\(rawTxTarget\)/);
+  assert.match(app, /if \(tx\.remoteProcessor\) outNode\.connect\(tx\.remoteProcessor\)/);
+  assert.match(app, /const rawTxTarget = tx\.remoteProcessor \|\| tx\.outputGainNode;[\s\S]{0,220}tx\.inputAnalyser\.connect\(rawTxTarget\)/);
+});
