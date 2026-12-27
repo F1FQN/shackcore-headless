@@ -12,6 +12,13 @@ ShackCore est un logiciel client-serveur de contrôle d’émetteur-récepteur. 
 
 Le logiciel permet le contrôle local, le contrôle déporté sur le réseau local et le contrôle distant via Internet. L’accès distant est protégé par mot de passe et le profil SWL permet, en option, de partager la réception seule.
 
+## Nouveautés 1.0.41
+
+- AUTO TUNE privilégie la porteuse significative la plus proche et ne change plus LSB↔USB ;
+- calage ponctuel CW/RTTY à l’ouverture et compensation SSB/CW Synchronous Tuning ;
+- RADE V1/V2 : fréquence d’appel de la bande à la sélection et au changement de bande, voyants LSB/USB/DATA/RADEx et largeur RADE conservée ;
+- RTTY, SSTV et JS8 : fréquence d’appel par défaut selon la bande et le profil EU/US.
+
 ## Fonctionnalités
 
 - contrôle local, contrôle déporté sur le réseau local et contrôle distant via Internet ;

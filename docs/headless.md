@@ -19,6 +19,7 @@ ShackCore est un serveur autonome : l’AppImage démarre le serveur, la configu
 - S-mètre, puissance, TOS, ALC, compression et scope RF réel de l’IC-7300 ;
 - audio USB reçu et émission par le CODEC USB, avec sélection des périphériques ;
 - CW, RTTY, SSTV, JS8, Mercury 1.9.28, FreeDV RADE V1/V2 et FreeDV Reporter ;
+- RADE V1/V2 : fréquence d’appel de la bande à la sélection, voyants LSB/USB/DATA/RADEx, largeur de filtre conservée ;
 - fenêtres de mode intégrées à l’écran, grille VFO 100 Hz (10 Hz avec RIT/XIT), voyants AGC F/M/S et AIDE complète en cinq langues ;
 - enregistreur audio MP3 mono, y compris le décodage RADE ;
 - diffusion d’un fichier WAV ou MP3 en émission, avec bouton STOP ;

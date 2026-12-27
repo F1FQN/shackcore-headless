@@ -624,6 +624,8 @@ version Mercury compatible.
 RADE V1 utilise **DATA LSB-D** sous 10 MHz (USB-D sur 60 m et au-dessus) ;
 RADE V2 utilise **DATA USB-D** sur toutes les bandes.
 
+La sélection de RADEv1 ou RADEv2 place le VFO sur la fréquence d’appel par défaut de la bande courante ; la bascule V1↔V2 et les touches de bande appliquent aussi ce défaut. La grille des modes allume RADEx, DATA et LSB ou USB. Les filtres RADE valent 3000, 1800 et 600 Hz et la largeur retenue est conservée lors des changements de bande et QSY.
+
 ## 7.7 FreeDV Reporter
 
 ![FreeDV Reporter](img/reporter.png)
@@ -671,6 +673,8 @@ Les fenêtres CW, RTTY, SSTV, JS8, Mercury et RADE sont intégrées à l’écra
 Les guides intégrés sont disponibles en cinq langues ; ils documentent les réglages, l’exploitation et les boutons de chaque mode.
 
 # 8. Fréquences d'appel {#frequences}
+
+La sélection d’un mode disposant d’une fréquence d’appel (RTTY, SSTV, JS8, RADE), ainsi que les touches de bande, applique la fréquence par défaut de la bande. RTTY, SSTV et JS8 suivent le profil EU/US. RADE n’a pas de fréquence par défaut sur 30 m et 6 m ; SSTV n’en a pas sur 60 m et 30 m.
 
 ## 8.1 FreeDV / RADE
 

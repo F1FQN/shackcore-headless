@@ -1,9 +1,8 @@
 # Veille des sources amont
 
-État au **26 décembre 2026**, avant la publication de la version **1.0.41**.
-La version **1.0.41** est préparée localement (tag `v1.0.41`, branche `main`)
-et n’est pas encore publiée ; la version **1.0.40** reste la dernière version
-publiée.
+État au **27 décembre 2026**, après la publication de la version **1.0.41**.
+La version **1.0.41** est publiée (tag `v1.0.41`, branche `main`) sur le site et
+GitHub.
 
 ## Procédure
 
@@ -33,7 +32,9 @@ de chaque composant suivi. Aucune mise à jour n’est appliquée automatiquemen
 
 **Aucune mise à jour de composant amont n’est intégrée à la version
 1.0.41.** Le lot porte sur AUTO TUNE, le calage CW/RTTY, la compensation
-SSB/CW Synchronous Tuning et la cohérence des libellés Mercury.
+SSB/CW Synchronous Tuning, la cohérence des libellés Mercury et la finition
+des modes RADE V1/V2 (modes DATA, fréquences d’appel, voyants, largeur et
+émission distante).
 
 ## Notes par composant
 
@@ -88,7 +89,7 @@ un signal décentré.
    versions avant toute intégration.
 4. Hamlib devra être retesté sur IC-7300 réel avant de remplacer le master
    intégré.
-5. Les références publiées 1.0.38, 1.0.39 et 1.0.40 ne doivent plus être modifiées.
+5. Les références publiées 1.0.38, 1.0.39, 1.0.40 et 1.0.41 ne doivent plus être modifiées.
 
 ## Sources
 

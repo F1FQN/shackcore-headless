@@ -12,6 +12,13 @@ ShackCore is client-server transceiver-control software. The server runs on Linu
 
 The software supports local control, remote control on the local network and remote control over the Internet. Remote access is password-protected, and the optional SWL profile allows reception-only sharing.
 
+## What's new in 1.0.41
+
+- AUTO TUNE selects the nearest significant carrier and no longer switches LSB↔USB;
+- one-shot CW/RTTY alignment on opening and SSB/CW Synchronous Tuning compensation;
+- RADE V1/V2: band calling frequency on selection and band change, LSB/USB/DATA/RADEx indicators and preserved RADE width;
+- RTTY, SSTV and JS8: default calling frequency for the band and EU/US profile.
+
 ## Features
 
 - local, local-network remote and Internet remote control;

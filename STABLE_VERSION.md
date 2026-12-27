@@ -1,12 +1,12 @@
 # Version de référence
 
-## Version locale prête : 1.0.41 — 2026-12-26
+## Version publiée : 1.0.41 — 2026-12-27
 
-La version **1.0.41** est construite localement. Elle n’est **pas publiée** sur
-le site `shackcore.eu` ni sur GitHub.
+La version **1.0.41** est publiée sur le site `shackcore.eu` et sur GitHub
+(release `v1.0.41`).
 
 - branche : `main`
-- tag local : `v1.0.41`
+- tag : `v1.0.41`
 - paquet PC : `dist/ShackCore_Headless_1.0.41.AppImage`
 - paquet complet : `dist/ShackCore_Headless_1.0.41.zip`
 - AppImages Raspberry Pi :
@@ -22,6 +22,8 @@ le site `shackcore.eu` ni sur GitHub.
 
 Cette version ajoute notamment :
 
+### AUTO TUNE et accord CW
+
 - **AUTO TUNE** choisit la porteuse significative la plus proche du VFO, avec
   un seuil de détection à 6 dB, et ne change plus la bande latérale ;
 - **calage one-shot à l’ouverture CW/RTTY** : nouvelle préférence
@@ -35,12 +37,24 @@ Cette version ajoute notamment :
 - libellés Mercury alignés sur le binaire embarqué **1.9.28** ;
 - traductions du nouveau réglage dans les cinq langues.
 
-Validation locale : **193 tests réussis**. Aucune mise à jour de composant
-amont de mode n’est intégrée ; Mercury 1.9.29 reste différé.
+### RADE V1/V2 et fréquences d’appel
+
+- RADE V1 en DATA LSB-D sous 10 MHz, USB-D sur 60 m et au-dessus ; RADE V2 en
+  DATA USB-D sur toutes les bandes, avec voyants RADEx, DATA et LSB/USB ;
+- sélection RADEv1/RADEv2 et touches de bande positionnées sur la fréquence
+  d’appel par défaut de la bande courante ;
+- largeur RADE conservée (FIL1 3000 Hz, FIL2 1800 Hz, FIL3 600 Hz) à travers
+  les bandes, QSY et bascules V1/V2 ;
+- émission RADE distante fiabilisée par suppression du double flux audio brut ;
+- RTTY, SSTV et JS8 positionnés sur leur fréquence d’appel par défaut selon
+  la bande et le profil EU/US ; profil UTC avec indicatif américain classé US.
+
+Validation : **207 tests réussis**. Aucune mise à jour de composant amont de
+mode n’est intégrée ; Mercury 1.9.29 reste différé.
 
 ## Version publiée précédente : 1.0.40 — 2026-12-26
 
-La version **1.0.40** reste la dernière version publiée sur le site et GitHub.
+La version **1.0.40** reste disponible pour une réinstallation.
 Son AppImage, son paquet complet, ses images SD et son archive de sources sont
 conservés localement dans `dist/` et dans la release GitHub `v1.0.40`.
 
