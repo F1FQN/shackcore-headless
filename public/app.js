@@ -225,6 +225,7 @@
   const RADE_QSY_OFFSETS = [3, 6, 9];
   const RADE_DEFAULT_BAND = '40m';
   const RADE_DEFAULT_FILTER = 1; // documentation FreeDV : filtre le plus large
+  const RADE_FILTER_WIDTHS = [3000, 1800, 600];
 
   const JS8_SUBMODES = { 0: 15, 1: 10, 2: 6, 4: 30, 8: 4 };
   const JS8_SUBMODE_NAMES = { 0: 'NORMAL', 1: 'FAST', 2: 'JS8 40', 4: 'SLOW', 8: 'JS8 60' };
@@ -427,7 +428,7 @@
     reporter: { open: false, timer: null, stations: [], connected: false, error: '', updatedAt: 0, total: 0 },
     rade: {
       open: false, enabled: false, loading: false, modem: null, returnCtx: null, message: '', version: 'v1', renderedVersion: null, rxOnly: false,
-      filter: 1, switchingUntil: 0, band: null, freq: null, pttActive: false, monitor: false,
+      filter: 1, width: 3000, switchingUntil: 0, band: null, freq: null, pttActive: false, monitor: false,
       modeRequested: '', modeRequestedAt: 0,
       cq: { active: false, source: null, gain: null, timer: null, buffer: null, loadedName: '', loadedType: '', bytes: null, duration: 0 },
       rxGain: null, txQueue: [], nextPlay: 0, micNode: null, outNode: null,
@@ -2463,7 +2464,7 @@
     const side = radeSidebandForBand(band || bandForFrequency(hz), hz);
     state.rade.modeRequested = side;
     state.rade.modeRequestedAt = Date.now();
-    await cmd('setMode', { value: side }, { silent: true });
+    await cmd('setMode', { value: side, width: state.rade.width || RADE_FILTER_WIDTHS[0] }, { silent: true });
     await cmd('setFreq', { value: hz, autoSideband: false }, { silent: true });
     updateRadeMeta();
     renderRadeFrequencies(true);
@@ -4290,6 +4291,7 @@
     state.rade.band = band;
     state.rade.freq = freq;
     state.rade.filter = RADE_DEFAULT_FILTER;
+    state.rade.width = RADE_FILTER_WIDTHS[RADE_DEFAULT_FILTER - 1];
     state.rade.switchingUntil = Date.now() + 2500;
     state.rade.enabled = false;
     state.rade.sync = false; state.rade.callsign = '';
@@ -4306,10 +4308,13 @@
     const side = radeSidebandForBand(band, freq);
     state.rade.modeRequested = side;
     state.rade.modeRequestedAt = Date.now();
-    await cmd('setMode', { value: side }, { silent: true });
+    await cmd('setMode', { value: side, width: state.rade.width }, { silent: true });
     await cmd('setFreq', { value: freq, autoSideband: false }, { silent: true });
     await cmd('setFilter', { value: 1 }, { silent: true });
     await applyModeProfile(wanted === 'v2' ? 'RADE2' : 'RADE1');
+    // Le profil RADE applique 3000 Hz ; on le garantit aussi si les profils
+    // automatiques sont désactivés ou si le poste ignore la largeur du profil.
+    await cmd('setWidth', { value: state.rade.width }, { silent: true });
     renderRadeFrequencies(true);
     const custom = $('#radeCustomFreq'); if (custom) custom.value = fmtMhz(freq);
     const msgInput = $('#radeMessage'); if (msgInput) msgInput.value = state.rade.message || '';
@@ -4358,7 +4363,7 @@
           || Date.now() - (state.rade.modeRequestedAt || 0) > 2000) {
         state.rade.modeRequested = expected;
         state.rade.modeRequestedAt = Date.now();
-        cmd('setMode', { value: expected }, { silent: true });
+        cmd('setMode', { value: expected, width: state.rade.width || RADE_FILTER_WIDTHS[0] }, { silent: true });
       }
       updateRadeMeta(S);
       return;
@@ -4610,7 +4615,9 @@
     $('#radeHelpOverlay')?.addEventListener('click', (e) => { if (e.target === $('#radeHelpOverlay')) closeRadeHelp(); });
     $$('#radeFilter button').forEach((b) => b.addEventListener('click', async () => {
       state.rade.filter = clamp(Number(b.dataset.radeFilter) || RADE_DEFAULT_FILTER, 1, 3);
+      state.rade.width = RADE_FILTER_WIDTHS[state.rade.filter - 1];
       await cmd('setFilter', { value: state.rade.filter }, { silent: true });
+      await cmd('setWidth', { value: state.rade.width }, { silent: true });
       updateRadeMeta();
     }));
     $('#radeEnable')?.addEventListener('click', () => {

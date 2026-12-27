@@ -73,20 +73,20 @@ test('Toutes les commutations RADE passent par la même règle de sideband', () 
   const open = app.slice(openStart, openEnd);
   assert.match(open, /state\.rade\.version = wanted/);
   assert.match(open, /const side = radeSidebandForBand\(band, freq\)/);
-  assert.match(open, /cmd\('setMode', \{ value: side \}/);
+  assert.match(open, /cmd\('setMode', \{ value: side, width: state\.rade\.width \}/);
 
   const tuneStart = app.indexOf('async function tuneRadeFrequency');
   const tuneEnd = app.indexOf('function parseRadeFrequency', tuneStart);
   const tune = app.slice(tuneStart, tuneEnd);
   assert.match(tune, /const side = radeSidebandForBand\(band \|\| bandForFrequency\(hz\), hz\)/);
-  assert.match(tune, /cmd\('setMode', \{ value: side \}/);
+  assert.match(tune, /cmd\('setMode', \{ value: side, width: state\.rade\.width \|\| RADE_FILTER_WIDTHS\[0\] \}/);
 
   const syncStart = app.indexOf('function syncRadeWindow');
   const syncEnd = app.indexOf('const MODE_HELP_COMMON', syncStart);
   const sync = app.slice(syncStart, syncEnd);
   assert.match(sync, /const expected = radeSidebandForBand\(state\.rade\.band, freq\)/);
   assert.match(sync, /state\.rade\.modeRequested !== expected/);
-  assert.match(sync, /cmd\('setMode', \{ value: expected \}/);
+  assert.match(sync, /cmd\('setMode', \{ value: expected, width: state\.rade\.width \|\| RADE_FILTER_WIDTHS\[0\] \}/);
 
   // Les sélecteurs de bande et la liste QSY passent par tuneRadeFrequency.
   assert.match(app, /\$\('#radeBand'\)\?\.addEventListener\('change'[\s\S]{0,260}tuneRadeFrequency\(hz, band\)/);
@@ -116,4 +116,13 @@ test('Les voyants RADE, DATA et LSB/USB sont cumulés', () => {
   assert.match(app, /const radeLamp = state\.rade\.open \? radeIndicatorSideband\(S\) : ''/);
   assert.match(app, /if \(state\.rade\.open\) on = radeLamp === v;/);
   assert.match(app, /const cacheKey = `\$\{m\}\|[\s\S]*\|\$\{S\.radio\.freq \|\| 0\}`/);
+});
+
+test('La largeur RADE reste celle du filtre RADE à travers les commutations', () => {
+  assert.match(app, /const RADE_FILTER_WIDTHS = \[3000, 1800, 600\]/);
+  assert.match(app, /state\.rade\.width = RADE_FILTER_WIDTHS\[RADE_DEFAULT_FILTER - 1\]/);
+  assert.match(app, /setMode', \{ value: side, width: state\.rade\.width \}/);
+  assert.match(app, /setMode', \{ value: expected, width: state\.rade\.width \|\| RADE_FILTER_WIDTHS\[0\] \}/);
+  assert.match(app, /\$\$\('#radeFilter button'\)[\s\S]{0,500}state\.rade\.width = RADE_FILTER_WIDTHS\[state\.rade\.filter - 1\]/);
+  assert.match(app, /await cmd\('setWidth', \{ value: state\.rade\.width \}, \{ silent: true \}\);\n\s*updateRadeMeta\(\);/);
 });
