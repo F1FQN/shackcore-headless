@@ -106,3 +106,15 @@ test('Les ouvertures RTTY, SSTV et JS8 utilisent les tables d’appel', () => {
   assert.match(js8, /const freq = js8CallingForBand\(band\)/);
   assert.match(js8, /cmd\('setFreq', \{ value: freq, autoSideband: false \}/);
 });
+
+test('Les touches de bande en RADE/JS8 reprennent la fréquence d’appel par défaut', () => {
+  assert.match(app, /function switchOpenModeBand\(bandName\)/);
+  assert.match(app, /if \(state\.rade\.open && RADE_BANDS\[bandName\]\)[\s\S]{0,220}tuneRadeFrequency\(radeCallingForBand\(bandName\), bandName\)/);
+  assert.match(app, /if \(state\.js8\.open\)[\s\S]{0,260}js8CallingForBand\(bandName\)/);
+  assert.match(app, /if \(switchOpenModeBand\(bandName\)\) return;/);
+  assert.match(app, /const nextBand = cycleMainBandName\(1\);[\s\S]{0,140}switchOpenModeBand\(nextBand\)/);
+});
+
+test('Le changement de bande JS8 conserve la largeur JS8', () => {
+  assert.match(app, /if \(state\.js8\.open\)[\s\S]{0,160}const width = Number\(state\.snapshot\?\.radio\?\.width\) \|\| 3000;[\s\S]{0,120}setMode', \{ value: 'PKTUSB', width \}/);
+});

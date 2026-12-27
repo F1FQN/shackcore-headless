@@ -5076,6 +5076,26 @@
     return bandForFrequency(Number(S?.radio?.freq) || 0);
   }
 
+  function cycleMainBandName(dir = 1) {
+    const names = BANDS.map((b) => b[0]);
+    const idx = names.indexOf(currentBandName(state.snapshot));
+    return names[(Math.max(0, idx) + dir + names.length) % names.length];
+  }
+
+  function switchOpenModeBand(bandName) {
+    if (state.rade.open && RADE_BANDS[bandName]) {
+      void tuneRadeFrequency(radeCallingForBand(bandName), bandName);
+      return true;
+    }
+    if (state.js8.open) {
+      const width = Number(state.snapshot?.radio?.width) || 3000;
+      void cmd('setMode', { value: 'PKTUSB', width }, { silent: true });
+      void cmd('setFreq', { value: js8CallingForBand(bandName), autoSideband: false }, { silent: true });
+      return true;
+    }
+    return false;
+  }
+
   function bindRttyWindow() {
     bindModeSpectrumWheel('rttySpectrum');
     bindModeSpectrumDrag('rttySpectrum');
@@ -9707,6 +9727,7 @@
           applySstvBand(bandName);
           return;
         }
+        if (switchOpenModeBand(bandName)) return;
         cmd('band', { value: bandName, autoSideband: uiAutoSideband() });
         return;
       }
@@ -9756,7 +9777,13 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); changeStep(-1); }
       else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); openFreq(); }
       else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); cycleMode(); }
-      else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); lockAutoFine(state.snapshot); if (ensurePower()) cmd('cycleBand', { value: 1, autoSideband: uiAutoSideband() }); }
+      else if (e.key === 'b' || e.key === 'B') {
+        e.preventDefault();
+        lockAutoFine(state.snapshot);
+        if (!ensurePower()) return;
+        const nextBand = cycleMainBandName(1);
+        if (!switchOpenModeBand(nextBand)) cmd('cycleBand', { value: 1, autoSideband: uiAutoSideband() });
+      }
       else if (e.key === '+' || e.key === '=') { e.preventDefault(); const v = displayLevel('AF', state.snapshot.radio.af); scheduleLevel('AF', clamp(v + 0.02, 0, 1)); }
       else if (e.key === '-') { e.preventDefault(); const v = displayLevel('AF', state.snapshot.radio.af); scheduleLevel('AF', clamp(v - 0.02, 0, 1)); }
     });
