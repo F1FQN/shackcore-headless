@@ -4290,11 +4290,12 @@
       enableAudio({ auto: true }).catch(() => {});
     }
     ensureRadeSpectra();
-    // Une bascule vers un mode RADE revient sur le 40 m / 7,177 MHz par
-    // défaut, comme FreeDV ; les autres bandes restent accessibles par le
-    // sélecteur de bande et les QSY. Un clic FreeDV Reporter passe
-    // explicitement band/freq pour rester sur la station choisie.
-    const band = options.band || RADE_DEFAULT_BAND;
+    // Une sélection RADE part sur la fréquence d'appel par défaut de la
+    // bande courante. Le 40 m / 7,177 MHz reste le repli pour les bandes
+    // sans fréquence RADE définie (30 m, 6 m). Un clic FreeDV Reporter
+    // passe explicitement band/freq pour rester sur la station choisie.
+    const currentBand = currentBandName(S);
+    const band = options.band || (RADE_BANDS[currentBand] ? currentBand : RADE_DEFAULT_BAND);
     const freq = Number(options.freq) > 0 ? Number(options.freq) : radeCallingForBand(band);
     state.rade.returnCtx = captureVoiceContext(S);
     rememberDigitalReturnContext(state.rade.returnCtx);
