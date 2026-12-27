@@ -245,7 +245,9 @@
   function stationCallingRegion() {
     const tz = String(state.config?.station?.timezone || '').toLowerCase();
     if (tz.startsWith('america/') || tz.startsWith('us/') || tz.startsWith('canada/')) return 'US';
-    if (tz.startsWith('europe/') || tz === 'utc' || tz === 'etc/utc') return 'EU';
+    if (tz.startsWith('europe/')) return 'EU';
+    // UTC/Etc/UTC ne tranchent pas : l'indicatif décide (W/K/N/VE/VA = US,
+    // les autres = EU par défaut).
     const call = String(state.config?.station?.callsign || '').toUpperCase();
     if (/^(K|W|N|A[A-K]?|VE|VA)[0-9]/.test(call)) return 'US';
     return 'EU';
