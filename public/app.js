@@ -9118,8 +9118,10 @@
 
   // -------------------------------------------------------------- fréquence
   function uiAutoSideband() {
-    // JS8 reste en USB-D sur toutes les bandes ; RTTY et SSTV gardent leur sens.
-    return !state.rtty.open && !state.sstv.open && !state.js8.open;
+    // Les modes numériques gèrent eux-mêmes DATA/voix ; JS8 et RADE restent
+    // en USB-D, RTTY et SSTV gardent leur sens. Ne pas laisser un réglage
+    // VFO/bande écraser le sideband imposé par la fenêtre de mode.
+    return !state.rtty.open && !state.sstv.open && !state.js8.open && !state.rade.open;
   }
 
   // Les routines de centrage automatique sont autorisées à viser une
@@ -9669,7 +9671,7 @@
           applySstvBand(bandName);
           return;
         }
-        cmd('band', { value: bandName });
+        cmd('band', { value: bandName, autoSideband: uiAutoSideband() });
         return;
       }
       const memEl = e.target.closest('[data-mem]');
@@ -9718,7 +9720,7 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); changeStep(-1); }
       else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); openFreq(); }
       else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); cycleMode(); }
-      else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); lockAutoFine(state.snapshot); if (ensurePower()) cmd('cycleBand', { value: 1 }); }
+      else if (e.key === 'b' || e.key === 'B') { e.preventDefault(); lockAutoFine(state.snapshot); if (ensurePower()) cmd('cycleBand', { value: 1, autoSideband: uiAutoSideband() }); }
       else if (e.key === '+' || e.key === '=') { e.preventDefault(); const v = displayLevel('AF', state.snapshot.radio.af); scheduleLevel('AF', clamp(v + 0.02, 0, 1)); }
       else if (e.key === '-') { e.preventDefault(); const v = displayLevel('AF', state.snapshot.radio.af); scheduleLevel('AF', clamp(v - 0.02, 0, 1)); }
     });
