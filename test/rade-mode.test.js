@@ -94,3 +94,25 @@ test('Toutes les commutations RADE passent par la même règle de sideband', () 
   assert.match(app, /await openRadeWindow\(wantedVersion, \{ band, freq: hz \}\)/);
   assert.match(app, /await tuneRadeFrequency\(hz, band, true\)/);
 });
+
+test('Le voyant LSB/USB suit la bande et la version RADE', () => {
+  const state = { rade: { open: true, version: 'v1' } };
+  const hzForBand = { '40m': 7_177_000, '60m': 5_368_500, '20m': 14_236_000, '30m': 10_136_000 };
+  const fn = new Function('state', 'bandForFrequency', `${functionSource('radeSidebandForBand')}\n${functionSource('radeIndicatorSideband')}\nreturn radeIndicatorSideband;`)(
+    state, (hz) => Object.keys(hzForBand).find((b) => hzForBand[b] === hz) || '40m'
+  );
+  assert.equal(fn({ radio: { freq: hzForBand['40m'] } }), 'LSB');
+  assert.equal(fn({ radio: { freq: hzForBand['60m'] } }), 'USB');
+  assert.equal(fn({ radio: { freq: hzForBand['20m'] } }), 'USB');
+  assert.equal(fn({ radio: { freq: hzForBand['30m'] } }), 'USB');
+  state.rade.version = 'v2';
+  for (const hz of Object.values(hzForBand)) assert.equal(fn({ radio: { freq: hz } }), 'USB');
+  state.rade.open = false;
+  assert.equal(fn({ radio: { freq: hzForBand['40m'] } }), '');
+});
+
+test('Les voyants RADE, DATA et LSB/USB sont cumulés', () => {
+  assert.match(app, /const radeLamp = state\.rade\.open \? radeIndicatorSideband\(S\) : ''/);
+  assert.match(app, /if \(state\.rade\.open\) on = radeLamp === v;/);
+  assert.match(app, /const cacheKey = `\$\{m\}\|[\s\S]*\|\$\{S\.radio\.freq \|\| 0\}`/);
+});

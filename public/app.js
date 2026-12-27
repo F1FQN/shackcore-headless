@@ -2396,6 +2396,12 @@
     return Number(hz) < 10_000_000 ? 'PKTLSB' : 'PKTUSB';
   }
 
+  function radeIndicatorSideband(S) {
+    if (!state.rade.open || !S?.radio) return '';
+    const hz = Number(S.radio.freq) || 0;
+    return radeSidebandForBand(bandForFrequency(hz), hz) === 'PKTUSB' ? 'USB' : 'LSB';
+  }
+
   function radeFrequencyEntries(band) {
     const calls = RADE_BANDS[band] || [];
     const out = [];
@@ -9822,9 +9828,10 @@
   function renderModeButtons(S) {
     const m = S.radio.mode;
     const data = dataModeOf(m);
-    const cacheKey = `${m}|${S.radio.modeLabel || ''}|${!!state.rtty.open}|${!!state.sstv.open}|${!!state.js8.open}|${!!state.rade.open}|${state.rade.version || ''}`;
+    const cacheKey = `${m}|${S.radio.modeLabel || ''}|${!!state.rtty.open}|${!!state.sstv.open}|${!!state.js8.open}|${!!state.rade.open}|${state.rade.version || ''}|${S.radio.freq || 0}`;
     if (state.modeButtonsKey === cacheKey) return;
     state.modeButtonsKey = cacheKey;
+    const radeLamp = state.rade.open ? radeIndicatorSideband(S) : '';
     $$('[data-mode-select]').forEach((b) => {
       const v = b.dataset.modeSelect;
       let on = false;
@@ -9836,7 +9843,11 @@
       else if (v === 'RADE') on = !!state.rade.open && state.rade.version !== 'v2';
       else if (v === 'RADE2') on = !!state.rade.open && state.rade.version === 'v2';
       else if (v === 'MERCURY') on = !!state.mercury.open;
-      else if ((v === 'USB' || v === 'LSB') && (state.rtty.open || state.sstv.open || state.js8.open)) on = false;
+      else if (v === 'USB' || v === 'LSB') {
+        if (state.rade.open) on = radeLamp === v;
+        else if (state.rtty.open || state.sstv.open || state.js8.open) on = false;
+        else on = m === v;
+      }
       else on = m === v;
       b.classList.toggle('on', on);
     });
