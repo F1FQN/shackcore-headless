@@ -428,6 +428,7 @@
     rade: {
       open: false, enabled: false, loading: false, modem: null, returnCtx: null, message: '', version: 'v1', renderedVersion: null, rxOnly: false,
       filter: 1, switchingUntil: 0, band: null, freq: null, pttActive: false, monitor: false,
+      modeRequested: '', modeRequestedAt: 0,
       cq: { active: false, source: null, gain: null, timer: null, buffer: null, loadedName: '', loadedType: '', bytes: null, duration: 0 },
       rxGain: null, txQueue: [], nextPlay: 0, micNode: null, outNode: null,
       silentNode: null, rawRxConnected: true, rawTxConnected: true, eooTimer: null,
@@ -2460,6 +2461,8 @@
     state.rade.band = band || state.rade.band;
     state.rade.freq = hz;
     const side = radeSidebandForBand(band || bandForFrequency(hz), hz);
+    state.rade.modeRequested = side;
+    state.rade.modeRequestedAt = Date.now();
     await cmd('setMode', { value: side }, { silent: true });
     await cmd('setFreq', { value: hz, autoSideband: false }, { silent: true });
     updateRadeMeta();
@@ -4301,6 +4304,8 @@
     updateRadeMeta(S);
     refreshAudioTap();
     const side = radeSidebandForBand(band, freq);
+    state.rade.modeRequested = side;
+    state.rade.modeRequestedAt = Date.now();
     await cmd('setMode', { value: side }, { silent: true });
     await cmd('setFreq', { value: freq, autoSideband: false }, { silent: true });
     await cmd('setFilter', { value: 1 }, { silent: true });
@@ -4338,22 +4343,25 @@
   function syncRadeWindow(S) {
     if (!state.rade.open || !S) return;
     const mode = String(S.radio.mode || '').toUpperCase();
-    const actualBand = bandForFrequency(Number(S.radio.freq));
-    const expected = radeSidebandForBand(actualBand, Number(S.radio.freq));
-    if (mode !== expected) {
-      // RADE V1/V2 exige le mode DATA : on le rétablit si l'opérateur ou une
-      // commande CAT a remis le poste en USB/LSB simple.
-      if (Date.now() >= (state.rade.switchingUntil || 0)) {
-        state.rade.switchingUntil = Date.now() + 3000;
-        cmd('setMode', { value: expected }, { silent: true });
-      }
-      return;
-    }
     const freq = Number(S.radio.freq) || 0;
     if (freq > 0 && Number(state.rade.freq) !== freq) {
       state.rade.freq = freq;
       state.rade.band = bandForFrequency(freq);
       if (state.rade.enabled) radeReporterCall('/api/reporter/freq', { freq });
+    }
+    const expected = radeSidebandForBand(state.rade.band, freq);
+    if (mode !== expected) {
+      // RADE V1/V2 exige le mode DATA : on le rétablit immédiatement si le
+      // sideband attendu change (bande, VFO, commande CAT ou main). Un même
+      // sideband n'est redemandé qu'après un délai pour éviter les rafales.
+      if (state.rade.modeRequested !== expected
+          || Date.now() - (state.rade.modeRequestedAt || 0) > 2000) {
+        state.rade.modeRequested = expected;
+        state.rade.modeRequestedAt = Date.now();
+        cmd('setMode', { value: expected }, { silent: true });
+      }
+      updateRadeMeta(S);
+      return;
     }
     updateRadeMeta(S);
   }

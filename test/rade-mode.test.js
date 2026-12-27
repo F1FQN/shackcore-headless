@@ -84,7 +84,8 @@ test('Toutes les commutations RADE passent par la même règle de sideband', () 
   const syncStart = app.indexOf('function syncRadeWindow');
   const syncEnd = app.indexOf('const MODE_HELP_COMMON', syncStart);
   const sync = app.slice(syncStart, syncEnd);
-  assert.match(sync, /const expected = radeSidebandForBand\(actualBand, Number\(S\.radio\.freq\)\)/);
+  assert.match(sync, /const expected = radeSidebandForBand\(state\.rade\.band, freq\)/);
+  assert.match(sync, /state\.rade\.modeRequested !== expected/);
   assert.match(sync, /cmd\('setMode', \{ value: expected \}/);
 
   // Les sélecteurs de bande et la liste QSY passent par tuneRadeFrequency.
