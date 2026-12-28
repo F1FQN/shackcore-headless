@@ -12,7 +12,7 @@ const { execFile, execFileSync, spawn } = require('child_process');
 
 const {
   ROOT, CONFIG_FILE, loadConfig, saveConfig, publicConfig, deepMerge,
-  DEFAULT_MEMORIES, MEMORY_SLOTS, normalizeAudioLabels, normalizePrivacy, sanitizeMacros,
+  DEFAULT_MEMORIES, MEMORY_SLOTS, normalizeAudioLabels, normalizeAudioProfile, normalizePrivacy, sanitizeMacros,
 } = require('./lib/config');
 const { RigManager } = require('./lib/rig-manager');
 const { fetchManifest } = require('./lib/update-check');
@@ -1000,6 +1000,10 @@ function isLocalClient(req) {
   return !!address && serverLanAddresses().has(address);
 }
 
+function audioProfileKey(req) {
+  return crypto.createHash('sha256').update(clientIp(req) || 'local').digest('hex').slice(0, 32);
+}
+
 function handleSse(req, res, url) {
   const session = sessionFromRequest(req, url);
   if (!session || session.pending) {
@@ -1642,6 +1646,31 @@ async function handleApi(req, res, url) {
   }
   if (req.method === 'GET' && p === '/api/audio/status') {
     return json(res, 200, { ok: true, audio: audioBridge.audioStatus() });
+  }
+  if (p === '/api/audio/prefs') {
+    const session = sessionFromRequest(req, url);
+    if (!session || session.role !== 'owner' || session.pending) {
+      return json(res, 403, { ok: false, error: 'owner_required' });
+    }
+    const key = audioProfileKey(req);
+    const profiles = config.audioProfiles && typeof config.audioProfiles === 'object' ? config.audioProfiles : {};
+    if (req.method === 'GET') {
+      const profile = profiles[key] ? normalizeAudioProfile(profiles[key]) : null;
+      return json(res, 200, { ok: true, profile });
+    }
+    if (req.method === 'POST') {
+      const body = await readBody(req);
+      const profile = normalizeAudioProfile(body?.profile && typeof body.profile === 'object' ? body.profile : body);
+      const next = { ...profiles, [key]: profile };
+      const kept = Object.entries(next)
+        .sort((a, b) => (Number(b[1]?.savedAt) || 0) - (Number(a[1]?.savedAt) || 0))
+        .slice(0, 8);
+      config.audioProfiles = Object.fromEntries(kept);
+      saveConfig(config);
+      envCache = null;
+      return json(res, 200, { ok: true, profile });
+    }
+    return json(res, 405, { ok: false, error: 'method_not_allowed' });
   }
   if (req.method === 'POST' && p === '/api/audio') {
     if (!isLocalClient(req)) return json(res, 403, { ok: false, error: 'Audio USB disponible uniquement sur le PC serveur.' });

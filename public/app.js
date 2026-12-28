@@ -8118,6 +8118,13 @@
     applyActiveAuth(status);
     if ((status.role === 'owner' || status.role === 'guest') && !status.pending) {
       hideAuthGate();
+      if (status.role === 'owner') {
+        // Ne jamais bloquer l'interface si le serveur tarde à répondre.
+        await Promise.race([
+          restoreAudioProfileIfNeeded(),
+          new Promise((resolve) => setTimeout(resolve, 1000)),
+        ]);
+      }
       initApp();
       return;
     }
@@ -11648,30 +11655,68 @@
     } catch (_) { return {}; }
   }
 
+  function currentAudioPrefs(includeKnown = true) {
+    const payload = {
+      inputId: state.audio.inputId,
+      outputId: state.audio.outputId,
+      inputLabel: state.audio.inputLabel,
+      outputLabel: state.audio.outputLabel,
+      inputGain: state.audio.inputGain,
+      volume: state.audio.volume,
+      monitor: state.audio.monitor,
+      micId: state.txAudio.micId,
+      txId: state.txAudio.txId,
+      micLabel: state.txAudio.micLabel,
+      txLabel: state.txAudio.txLabel,
+      inputChosen: state.audio.inputChosen,
+      outputChosen: state.audio.outputChosen,
+      micChosen: state.txAudio.micChosen,
+      txChosen: state.txAudio.txChosen,
+      txGain: state.txAudio.gain,
+      txVolume: state.txAudio.volume,
+      autoStart: state.audioAutoStart,
+      consent: state.audioConsent,
+      savedAt: Date.now(),
+    };
+    if (includeKnown) payload.known = state.audio.known;
+    return payload;
+  }
+
+  let audioProfileSaveTimer = null;
+  let audioProfileSavePending = null;
+
+  function scheduleAudioProfileSave(profile) {
+    if (state.auth.role !== 'owner') return;
+    audioProfileSavePending = profile;
+    if (audioProfileSaveTimer) clearTimeout(audioProfileSaveTimer);
+    audioProfileSaveTimer = setTimeout(() => {
+      const pending = audioProfileSavePending;
+      audioProfileSaveTimer = null;
+      audioProfileSavePending = null;
+      if (!pending || state.auth.role !== 'owner') return;
+      api('/api/audio/prefs', { profile: pending }).catch(() => {});
+    }, 700);
+  }
+
   function saveAudioPrefs() {
     try {
-      localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify({
-        inputId: state.audio.inputId,
-        outputId: state.audio.outputId,
-        inputLabel: state.audio.inputLabel,
-        outputLabel: state.audio.outputLabel,
-        inputGain: state.audio.inputGain,
-        volume: state.audio.volume,
-        monitor: state.audio.monitor,
-        micId: state.txAudio.micId,
-        txId: state.txAudio.txId,
-        micLabel: state.txAudio.micLabel,
-        txLabel: state.txAudio.txLabel,
-        inputChosen: state.audio.inputChosen,
-        outputChosen: state.audio.outputChosen,
-        micChosen: state.txAudio.micChosen,
-        txChosen: state.txAudio.txChosen,
-        known: state.audio.known,
-        txGain: state.txAudio.gain,
-        txVolume: state.txAudio.volume,
-        autoStart: state.audioAutoStart,
-        consent: state.audioConsent,
-      }));
+      localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify(currentAudioPrefs()));
+    } catch (_) {}
+    scheduleAudioProfileSave(currentAudioPrefs(false));
+  }
+
+  // Si le stockage du navigateur a été vidé (navigation privée, autre poste,
+  // effacement des données du site), le propriétaire retrouve sa dernière
+  // configuration audio depuis une copie de secours serveur.
+  async function restoreAudioProfileIfNeeded() {
+    if (state.auth.role !== 'owner') return;
+    const local = audioPrefs();
+    if (local && Object.keys(local).length) return;
+    try {
+      const res = await api('/api/audio/prefs');
+      if (res?.profile && typeof res.profile === 'object') {
+        localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify(res.profile));
+      }
     } catch (_) {}
   }
 
@@ -12138,6 +12183,8 @@
       // du transceiver, pas aux autres entrées/sorties du PC.
       const radioInputRe = /pcm290\d|usb audio|codec|uac|radio/i;
       const digitalInputRe = /iec958|spdif|\bdigital\b|monitor/i;
+      const monitorInputRe = /monitor|loopback/i;
+      const monitorOutputRe = /monitor|loopback/i;
       let radioInputs = inputs.filter((d) => radioInputRe.test(d.label || '')
         && !digitalInputRe.test(d.label || ''));
       let txOutputs = outputs.filter((d) => radioInputRe.test(d.label || ''));
@@ -12155,11 +12202,22 @@
       }
       const radioInputIds = new Set(radioInputs.map((d) => d.deviceId).filter(Boolean));
       const txOutputIds = new Set(txOutputs.map((d) => d.deviceId).filter(Boolean));
-      // Listes générales : tout sauf le CODEC de liaison radio.
-      const generalInputs = inputs.filter((d) => !radioInputRe.test(d.label || ''));
+      // Listes générales : tout sauf le CODEC de liaison radio. Les sources
+      // « Monitor » de PulseAudio et les boucles de retour ne sont pas des
+      // microphones et ne doivent jamais être proposées ni sélectionnées.
+      const generalInputs = inputs.filter((d) => !radioInputRe.test(d.label || '')
+        && !monitorInputRe.test(d.label || ''));
       const generalOutputs = outputs.filter((d) => !radioInputRe.test(d.label || ''));
       const generalInputIds = new Set(generalInputs.map((d) => d.deviceId).filter(Boolean));
       const generalOutputIds = new Set(generalOutputs.map((d) => d.deviceId).filter(Boolean));
+      const monitorInputIds = new Set(inputs.filter((d) => monitorInputRe.test(d.label || ''))
+        .map((d) => d.deviceId).filter(Boolean));
+      if ((state.txAudio.micId && monitorInputIds.has(state.txAudio.micId))
+          || monitorInputRe.test(state.txAudio.micLabel || '')) {
+        state.txAudio.micId = '';
+        state.txAudio.micLabel = '';
+        state.txAudio.micChosen = false;
+      }
       // Les deviceId changent sur certains navigateurs (surtout mobile ou
       // après une autorisation temporaire). On efface uniquement l'identifiant
       // devenu invalide : le libellé et le choix explicite restent en mémoire
@@ -12194,6 +12252,12 @@
       if (foundMic) {
         state.txAudio.micId = foundMic.deviceId || '';
         state.txAudio.micLabel = foundMic.label || state.txAudio.micLabel;
+      } else if (visible && state.txAudio.micChosen && state.txAudio.micLabel) {
+        // Le micro mémorisé a disparu : on autorise à nouveau la présélection
+        // d'un vrai micro plutôt que de rester sans choix (ou sur un monitor).
+        state.txAudio.micId = '';
+        state.txAudio.micLabel = '';
+        state.txAudio.micChosen = false;
       }
       const foundTx = resolve(txOutputs, state.txAudio.txId, state.txAudio.txLabel);
       if (foundTx) {
@@ -12234,7 +12298,8 @@
             state.txAudio.micLabel = speakerphone.label || '';
           } else if (!state.txAudio.micId) {
             const pcMic = generalInputs.find((d) =>
-              /micro|mic\b|headset/i.test(d.label || '') && !/family\s*17h|family\s*19h/i.test(d.label || ''));
+              /micro|mic\b|headset/i.test(d.label || '') && !/family\s*17h|family\s*19h/i.test(d.label || ''))
+              || generalInputs.find((d) => !/default|communications/i.test(d.label || ''));
             if (pcMic) {
               state.txAudio.micId = pcMic.deviceId;
               state.txAudio.micLabel = pcMic.label || '';
@@ -12255,9 +12320,10 @@
       // sur la sortie par défaut du système, qui est souvent le CODEC USB
       // (audio renvoyé vers la radio, inaudible dans le casque du PC).
       if (visible && !state.audio.outputChosen && !state.audio.outputId) {
-        const notCodec = (d) => !/usb audio|codec|uac|pcm2901/i.test(d.label || '');
-        const pcOut = generalOutputs.find((d) => /casque|headset|écouteur|speaker|haut-parleur/i.test(d.label || ''))
-          || generalOutputs.find((d) => /analog|analogue|family|pci|hdmi|displayport/i.test(d.label || ''));
+        const notCodec = (d) => !/usb audio|codec|uac|pcm2901/i.test(d.label || '')
+          && !monitorOutputRe.test(d.label || '');
+        const pcOut = generalOutputs.find((d) => notCodec(d) && /casque|headset|écouteur|speaker|haut-parleur/i.test(d.label || ''))
+          || generalOutputs.find((d) => notCodec(d) && /analog|analogue|family|pci|hdmi|displayport/i.test(d.label || ''));
         if (pcOut) {
           state.audio.outputId = pcOut.deviceId;
           state.audio.outputLabel = pcOut.label || '';
