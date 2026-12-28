@@ -39,9 +39,10 @@ test('RTTY : résiste à un bruit modéré', () => {
   assert.equal(decode(generateAudio('CQ TEST').samples, { noise: 0.025 }), 'CQ TEST');
 });
 
-test('RTTY : côté LSB sous 10 MHz et USB au-dessus', () => {
+test('RTTY : côté LSB sous 10 MHz et USB au-dessus, 60 m en USB', () => {
   assert.equal(sidebandForFreq(3_590_000), 'LSB');
   assert.equal(sidebandForFreq(7_040_000), 'LSB');
+  assert.equal(sidebandForFreq(5_354_500), 'USB');
   assert.equal(sidebandForFreq(10_000_000), 'USB');
   assert.equal(sidebandForFreq(14_080_000), 'USB');
 });

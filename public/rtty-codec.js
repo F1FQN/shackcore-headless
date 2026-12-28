@@ -37,7 +37,10 @@
   letterMap.set('\n', 2); figureMap.set('\n', 2);
 
   function sidebandForFreq(hz) {
-    return Number(hz) < 10_000_000 ? 'LSB' : 'USB';
+    const f = Number(hz) || 0;
+    // 60 m : USB (convention internationale et règle FCC de la bande).
+    if (f >= 5_351_500 && f <= 5_406_500) return 'USB';
+    return f < 10_000_000 ? 'LSB' : 'USB';
   }
 
   function decodeCode(code, shift) {

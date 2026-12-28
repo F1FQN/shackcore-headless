@@ -263,6 +263,7 @@
   };
   const CW_DEFAULT_FILTER = 1;   // filtre le plus large du poste : meilleur décodage CW
   const RTTY_DEFAULT_FILTER = 1; // 500 Hz : adapté au shift AFSK de 170 Hz
+  const RTTY_FILTER_WIDTHS = [500, 250, 50];
   const SSTV_MAX_TX_SEC = 330; // modes PD longs + marge de sécurité
 
   const TUNE_STEPS = [10, 100, 1000, 5000, 9000, 10000, 12500, 25000];
@@ -793,12 +794,12 @@
     resizeSstvSpectrum();
     void startSstvServerRx();
     if (state.sstv.autoSave) void syncSstvAutoSaveServer(true);
-    await cmd('setMode', { value: state.sstv.sideband }, { silent: true });
+    await cmd('setMode', { value: dataModeForSideband(state.sstv.sideband) }, { silent: true });
     await cmd('setFreq', { value: freq, autoSideband: false }, { silent: true });
     await cmd('setFilter', { value: 1 }, { silent: true });
     await applyModeProfile('SSTV');
     updateSstvMeta();
-    toast(`SSTV ${state.sstv.sideband} — ${fmtMhz(freq)} MHz`, 'info', 2600);
+    toast(`SSTV ${dataModeForSideband(state.sstv.sideband)} — ${fmtMhz(freq)} MHz`, 'info', 2600);
   }
 
   function closeSstvWindow(options = {}) {
@@ -830,16 +831,17 @@
   function syncSstvWindow(S) {
     if (!state.sstv.open || !S) return;
     const mode = String(S.radio.mode || '').toUpperCase();
-    if (mode !== 'USB' && mode !== 'LSB') {
+    const sideMode = sidebandOfMode(mode);
+    if (!sideMode) {
       if (Date.now() - (state.sstv.switchingUntil || 0) > 1500) {
         closeSstvWindow({ restore: false });
-        toast('SSTV fermé : le poste n’est plus en USB/LSB', 'warn', 2500);
+        toast('SSTV fermé : le poste n’est plus en USB/LSB ou USB-D/LSB-D', 'warn', 2500);
       }
       return;
     }
-    if (mode !== state.sstv.sideband && Date.now() >= (state.sstv.switchingUntil || 0)) {
-      state.sstv.sideband = mode;
-      const side = $('#sstvSideband'); if (side) side.value = mode;
+    if (sideMode !== state.sstv.sideband && Date.now() >= (state.sstv.switchingUntil || 0)) {
+      state.sstv.sideband = sideMode;
+      const side = $('#sstvSideband'); if (side) side.value = sideMode;
     }
     updateSstvMeta(S);
     updateSstvTxUi();
@@ -867,7 +869,7 @@
     state.sstv.sideband = side;
     state.sstv.switchingUntil = Date.now() + 2500;
     const sideEl = $('#sstvSideband'); if (sideEl) sideEl.value = side;
-    await cmd('setMode', { value: side }, { silent: true });
+    await cmd('setMode', { value: dataModeForSideband(side) }, { silent: true });
     await cmd('setFreq', { value: hz, autoSideband: false }, { silent: true });
     await cmd('setFilter', { value: state.sstv.filter || 1 }, { silent: true });
     updateSstvMeta();
@@ -879,7 +881,7 @@
     state.sstv.switchingUntil = Date.now() + 1500;
     const side = $('#sstvSideband'); if (side) side.value = sb;
     (async () => {
-      await cmd('setMode', { value: sb }, { silent: true });
+      await cmd('setMode', { value: dataModeForSideband(sb) }, { silent: true });
       await cmd('setFilter', { value: state.sstv.filter || 1 }, { silent: true });
     })();
     updateSstvMeta();
@@ -3877,7 +3879,9 @@
     embedModeOverlay(overlay);
     renderMercuryStatus();
     startMercuryPolling();
-    await cmd('setMode', { value: 'USB' }, { silent: true }).catch(() => {});
+    await cmd('setMode', { value: 'PKTUSB' }, { silent: true }).catch(() => {});
+    await applyModeProfile('MERCURY');
+    if (state.snapshot) renderModeButtons(state.snapshot);
   }
 
   function closeMercuryWindow(options = {}) {
@@ -3886,6 +3890,7 @@
     releaseModeOverlay(overlay);
     state.mercury.open = false;
     stopMercuryPolling();
+    if (state.snapshot) renderModeButtons(state.snapshot);
     if (options.stopEngine !== false) {
       api('/api/mercury', { action: 'stop' })
         .then(() => applyDefaultProfile())
@@ -3904,7 +3909,7 @@
       if (data?.mercury) state.mercury.status = data.mercury;
       state.mercury.started = !!data?.mercury?.running;
       if (action === 'start') {
-        await cmd('setMode', { value: 'USB' }, { silent: true }).catch(() => {});
+        await cmd('setMode', { value: 'PKTUSB' }, { silent: true }).catch(() => {});
         await applyModeProfile('MERCURY');
       } else if (action === 'stop') {
         void restoreModeProfile().then(() => applyDefaultProfile());
@@ -4980,8 +4985,20 @@
   }
 
   function rttySidebandForFreq(hz) {
-    if (window.RttyCodec?.sidebandForFreq) return window.RttyCodec.sidebandForFreq(hz);
-    return Number(hz) < 10_000_000 ? 'LSB' : 'USB';
+    const f = Number(hz) || 0;
+    // 60 m est une exception RTTY : USB, comme la convention internationale
+    // et la règle FCC sur cette bande.
+    if (f >= 5_351_500 && f <= 5_406_500) return 'USB';
+    if (window.RttyCodec?.sidebandForFreq) return window.RttyCodec.sidebandForFreq(f);
+    return f < 10_000_000 ? 'LSB' : 'USB';
+  }
+
+  async function applyRttyFilterWidth(value = state.rtty.filter || RTTY_DEFAULT_FILTER) {
+    const n = clamp(Math.trunc(Number(value)) || 1, 1, 3);
+    state.rtty.filter = n;
+    state.rtty.needsFilter = false;
+    await cmd('setFilter', { value: n }, { silent: true });
+    await cmd('setWidth', { value: RTTY_FILTER_WIDTHS[n - 1] || RTTY_FILTER_WIDTHS[0] }, { silent: true });
   }
 
   function rttyAltProfileFor(profile) {
@@ -5334,15 +5351,13 @@
     updateRttyComposer();
     updateRttyTxUi();
     resizeRttySpectrum();
-    await cmd('setMode', { value: state.rtty.sideband }, { silent: true });
+    await cmd('setMode', { value: dataModeForSideband(state.rtty.sideband) }, { silent: true });
     await cmd('setFreq', { value: call, autoSideband: false }, { silent: true });
-    await cmd('setFilter', { value: RTTY_DEFAULT_FILTER }, { silent: true });
-    state.rtty.filter = RTTY_DEFAULT_FILTER;
-    state.rtty.needsFilter = false;
+    await applyRttyFilterWidth(RTTY_DEFAULT_FILTER);
     await applyModeProfile('RTTY');
     armModeOpenAlign('RTTY');
     updateRttyMeta();
-    toast(`RTTY ${state.rtty.sideband} — ${fmtMhz(call)} MHz`, 'info', 2600);
+    toast(`RTTY ${dataModeForSideband(state.rtty.sideband)} — ${fmtMhz(call)} MHz`, 'info', 2600);
   }
 
   function closeRttyWindow(options = {}) {
@@ -5371,14 +5386,16 @@
   function syncRttyWindow(S) {
     if (!state.rtty.open || !S) return;
     const mode = String(S.radio.mode || '').toUpperCase();
+    const sideMode = sidebandOfMode(mode);
     // La page RTTY reste ouverte même si le CAT n'est pas encore revenu en
-    // USB/LSB : l'opérateur peut ainsi la configurer sans qu'elle se ferme.
-    if (mode !== 'USB' && mode !== 'LSB') return;
-    if (mode !== state.rtty.sideband && Date.now() >= (state.rtty.switchingUntil || 0)) {
+    // USB/LSB ou USB-D/LSB-D : l'opérateur peut ainsi la configurer sans
+    // qu'elle se ferme.
+    if (!sideMode) return;
+    if (sideMode !== state.rtty.sideband && Date.now() >= (state.rtty.switchingUntil || 0)) {
       stopRttyAuto();
-      state.rtty.sideband = mode;
-      state.rtty.reverse = mode === 'LSB';
-      const side = $('#rttySideband'); if (side) side.value = mode;
+      state.rtty.sideband = sideMode;
+      state.rtty.reverse = sideMode === 'LSB';
+      const side = $('#rttySideband'); if (side) side.value = sideMode;
       const rev = $('#rttyReverse'); if (rev) rev.checked = state.rtty.reverse;
       state.rtty.decoder?.setReverse(state.rtty.reverse);
       state.rtty.altDecoder?.setReverse(state.rtty.reverse);
@@ -5402,7 +5419,7 @@
     setText('rttySidebandState', state.rtty.sideband);
     setText('rttyCalling', `APPEL ${fmtHz(rttyCallingForBand(currentBandName(S)))}`);
     setText('rttyTxState', state.rtty.tx.active ? 'ÉMISSION' : 'PRÊT');
-    $$('#rttyFilter button').forEach((b) => b.classList.toggle('active', Number(b.dataset.rttyFilter) === S.radio.filter));
+    $$('#rttyFilter button').forEach((b) => b.classList.toggle('active', Number(b.dataset.rttyFilter) === (state.rtty.filter || RTTY_DEFAULT_FILTER)));
   }
 
   function updateRttyComposer() {
@@ -5442,8 +5459,8 @@
     if (state.rtty.serverRx) api('/api/rtty/rx/reverse', { reverse: state.rtty.reverse }).catch(() => {});
     configureDeepRtty();
     (async () => {
-      await cmd('setMode', { value: sb }, { silent: true });
-      await cmd('setFilter', { value: state.rtty.filter || RTTY_DEFAULT_FILTER }, { silent: true });
+      await cmd('setMode', { value: dataModeForSideband(sb) }, { silent: true });
+      await applyRttyFilterWidth(state.rtty.filter || RTTY_DEFAULT_FILTER);
     })();
     updateRttyMeta();
   }
@@ -5664,10 +5681,7 @@
   }
 
   async function setRttyFilter(value) {
-    const n = clamp(Math.trunc(Number(value)) || 1, 1, 3);
-    state.rtty.filter = n;
-    state.rtty.needsFilter = false;
-    await cmd('setFilter', { value: n }, { silent: true });
+    await applyRttyFilterWidth(value);
     updateRttyMeta();
   }
 
@@ -5685,9 +5699,9 @@
     state.rtty.decoder?.setReverse(state.rtty.reverse);
       state.rtty.altDecoder?.setReverse(state.rtty.reverse);
     updateRttyMeta();
-    await cmd('setMode', { value: side }, { silent: true });
+    await cmd('setMode', { value: dataModeForSideband(side) }, { silent: true });
     await cmd('setFreq', { value: hz, autoSideband: false }, { silent: true });
-    await cmd('setFilter', { value: state.rtty.filter || RTTY_DEFAULT_FILTER }, { silent: true });
+    await applyRttyFilterWidth(state.rtty.filter || RTTY_DEFAULT_FILTER);
     updateRttyMeta();
   }
 
@@ -9174,10 +9188,10 @@
 
   // -------------------------------------------------------------- fréquence
   function uiAutoSideband() {
-    // Les modes numériques gèrent eux-mêmes DATA/voix ; JS8 et RADE restent
-    // en USB-D, RTTY et SSTV gardent leur sens. Ne pas laisser un réglage
+    // Les modes numériques gèrent eux-mêmes DATA/voix ; RTTY, SSTV, JS8,
+    // RADE et MERCURY restent en mode DATA. Ne pas laisser un réglage
     // VFO/bande écraser le sideband imposé par la fenêtre de mode.
-    return !state.rtty.open && !state.sstv.open && !state.js8.open && !state.rade.open;
+    return !state.rtty.open && !state.sstv.open && !state.js8.open && !state.rade.open && !state.mercury?.open;
   }
 
   // Les routines de centrage automatique sont autorisées à viser une
@@ -9793,6 +9807,17 @@
     return ['PKTUSB', 'PKTLSB', 'AM-D', 'FM-D'].includes(mode);
   }
 
+  function dataModeForSideband(value) {
+    return value === 'LSB' ? 'PKTLSB' : 'PKTUSB';
+  }
+
+  function sidebandOfMode(mode) {
+    const m = String(mode || '').toUpperCase();
+    if (m === 'LSB' || m === 'PKTLSB') return 'LSB';
+    if (m === 'USB' || m === 'PKTUSB') return 'USB';
+    return '';
+  }
+
   function nextDataMode(mode) {
     switch (mode) {
       case 'PKTUSB': return 'USB';
@@ -9885,7 +9910,7 @@
   function renderModeButtons(S) {
     const m = S.radio.mode;
     const data = dataModeOf(m);
-    const cacheKey = `${m}|${S.radio.modeLabel || ''}|${!!state.rtty.open}|${!!state.sstv.open}|${!!state.js8.open}|${!!state.rade.open}|${state.rade.version || ''}|${S.radio.freq || 0}`;
+    const cacheKey = `${m}|${S.radio.modeLabel || ''}|${!!state.rtty.open}|${!!state.sstv.open}|${!!state.js8.open}|${!!state.rade.open}|${!!state.mercury.open}|${state.rade.version || ''}|${S.radio.freq || 0}`;
     if (state.modeButtonsKey === cacheKey) return;
     state.modeButtonsKey = cacheKey;
     const radeLamp = state.rade.open ? radeIndicatorSideband(S) : '';
@@ -9902,8 +9927,7 @@
       else if (v === 'MERCURY') on = !!state.mercury.open;
       else if (v === 'USB' || v === 'LSB') {
         if (state.rade.open) on = radeLamp === v;
-        else if (state.rtty.open || state.sstv.open || state.js8.open) on = false;
-        else on = m === v;
+        else on = sidebandOfMode(m) === v;
       }
       else on = m === v;
       b.classList.toggle('on', on);
