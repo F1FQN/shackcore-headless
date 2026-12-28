@@ -37,13 +37,13 @@ test('La palette waterfall est un arc-en-ciel contrasté', () => {
   const stops = new Function(`return ${match[1]}`)();
   assert.ok(stops.length >= 12);
   assert.deepEqual(stops[0], [0, 0, 0, 8]);
-  assert.deepEqual(stops.at(-1), [1, 255, 0, 0]);
+  assert.deepEqual(stops.at(-1), [1, 230, 70, 58]);
   for (let i = 1; i < stops.length; i++) assert.ok(stops[i][0] > stops[i - 1][0]);
   const has = (pred) => stops.some(pred);
   assert.ok(has(([, r, g, b]) => r < 10 && g > 40 && b > 160), 'bleu vif');
   assert.ok(has(([, r, g, b]) => r < 20 && g > 230 && b > 80 && b < 180), 'cyan/vert');
   assert.ok(has(([, r, g, b]) => r > 150 && g > 220 && b < 60), 'jaune');
-  assert.ok(has(([, r, g, b]) => r > 250 && g < 80 && b < 80), 'rouge');
+  assert.ok(has(([, r, g, b]) => r > 220 && g > 50 && g < 110 && b < 80), 'rouge adouci');
 });
 
 test('La palette classique, les spectres secondaires et RADE partagent les mêmes arrêts', () => {
@@ -65,7 +65,7 @@ test('Les niveaux faibles, moyens et forts se distinguent nettement', () => {
   const high = fn(0.95, stops);
   assert.ok(low[2] < 80 && low[0] < 20, 'faible = bleu sombre');
   assert.ok(mid[1] > 200 && mid[0] < 60, 'moyen = vert');
-  assert.ok(high[0] > 240 && high[1] < 90, 'fort = rouge');
+  assert.ok(high[0] > 235 && high[1] > 70 && high[1] < 105 && high[2] < 70, 'fort = rouge adouci');
 });
 
 
