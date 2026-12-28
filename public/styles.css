@@ -6705,58 +6705,37 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 .screen.mode-embedded > .cw-overlay .rade-window .rade-actions .rade-cq-wrap { flex: 1 1 0; min-width: 0; }
 .screen.mode-embedded > .cw-overlay .rade-window .rade-tool-row .cw-row-actions { margin-left: 0; justify-content: flex-start; }
 
-/* JS8 : la fenêtre de décodage doit avoir toute la surface utile et un
-   unique défilement, celui de la fenêtre entière. Sans cela, le journal et
-   la colonne stations/émission ont chacun leur propre ascenseur et donnent
-   l'impression que seul le bloc de droite défile. */
-body.js8-fullscreen-open { overflow: hidden !important; }
-#js8Overlay.js8-fullscreen:not([hidden]) {
-  position: fixed;
-  inset: 8px;
-  z-index: 200;
-  display: block;
-  padding: 0;
-  background: #010608;
-  border: 1px solid #23515c;
-  border-radius: 8px;
-  box-shadow: 0 20px 70px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(120, 230, 255, .08);
-}
-#js8Overlay.js8-fullscreen .js8-window {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
+/* JS8 reste incrusté dans l'écran, comme les autres modes. En revanche,
+   son contenu défile dans la fenêtre entière : le journal et la colonne
+   stations/émission ne doivent pas avoir d'ascenseur interne séparé. */
+.screen.mode-embedded > #js8Overlay .js8-window {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-#js8Overlay.js8-fullscreen .js8-window > .cw-head {
+.screen.mode-embedded > #js8Overlay .js8-window > .cw-head {
   position: sticky;
   top: 0;
   z-index: 5;
   background: #071216;
   box-shadow: 0 8px 18px rgba(0, 0, 0, .35);
 }
-#js8Overlay.js8-fullscreen .js8-window .js8-columns,
-#js8Overlay.js8-fullscreen .js8-window .js8-log-card,
-#js8Overlay.js8-fullscreen .js8-window .js8-side,
-#js8Overlay.js8-fullscreen .js8-window .js8-stations-card,
-#js8Overlay.js8-fullscreen .js8-window .js8-tx-card {
+.screen.mode-embedded > #js8Overlay .js8-window .js8-columns,
+.screen.mode-embedded > #js8Overlay .js8-window .js8-log-card,
+.screen.mode-embedded > #js8Overlay .js8-window .js8-side,
+.screen.mode-embedded > #js8Overlay .js8-window .js8-stations-card,
+.screen.mode-embedded > #js8Overlay .js8-window .js8-tx-card {
   flex: 0 0 auto;
   overflow: visible;
 }
-#js8Overlay.js8-fullscreen .js8-window .js8-log,
-#js8Overlay.js8-fullscreen .js8-window .js8-stations {
+.screen.mode-embedded > #js8Overlay .js8-window .js8-log,
+.screen.mode-embedded > #js8Overlay .js8-window .js8-stations {
   flex: 0 0 auto;
   overflow: visible;
 }
-#js8Overlay.js8-fullscreen .js8-window .cw-spectrum-card { flex-basis: 220px; }
-#js8Overlay.js8-fullscreen .js8-window .js8-log { min-height: 240px; }
-#js8Overlay.js8-fullscreen .js8-window .js8-stations { min-height: 80px; }
-
-@media (max-width: 900px) {
-  #js8Overlay.js8-fullscreen:not([hidden]) { inset: 0; border-radius: 0; border: 0; }
-}
+.screen.mode-embedded > #js8Overlay .js8-window .cw-spectrum-card { flex-basis: 220px; }
+.screen.mode-embedded > #js8Overlay .js8-window .js8-log { min-height: 240px; }
+.screen.mode-embedded > #js8Overlay .js8-window .js8-stations { min-height: 80px; }
 
 /* ===================== RÉCEPTION JS8 ET QSY RADE AGRANDIS =====
    En paysage, la fenêtre de mode reste intégrée à l'écran : on récupère la

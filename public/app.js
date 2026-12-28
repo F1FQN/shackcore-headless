@@ -2002,12 +2002,8 @@
     state.js8.messages = []; state.js8.stations = new Map(); state.js8.chains = [];
     state.js8.txQueue = [];
     const overlay = $('#js8Overlay');
-    if (overlay) {
-      overlay.hidden = false;
-      overlay.classList.add('js8-fullscreen');
-      if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
-      document.body.classList.add('js8-fullscreen-open');
-    }
+    if (overlay) overlay.hidden = false;
+    embedModeOverlay(overlay);
     const sub = $('#js8Submode'); if (sub) sub.value = String(state.js8.submode);
     const auto = $('#js8AutoAck'); if (auto) auto.checked = !!state.js8.autoAck;
     renderJs8Messages(); renderJs8Stations();
@@ -2111,12 +2107,7 @@
     state.js8.txQueue = []; state.js8.prepared = null;
     if (state.js8.timer) { clearInterval(state.js8.timer); state.js8.timer = null; }
     if (state.js8.decoder) { try { state.js8.decoder.free(); } catch (_) {} state.js8.decoder = null; }
-    const overlay = $('#js8Overlay');
-    if (overlay) {
-      overlay.hidden = true;
-      overlay.classList.remove('js8-fullscreen');
-    }
-    document.body.classList.remove('js8-fullscreen-open');
+    const overlay = $('#js8Overlay'); if (overlay) overlay.hidden = true;
     releaseModeOverlay(overlay);
     refreshAudioTap();
     state.js8.returnCtx = null;
