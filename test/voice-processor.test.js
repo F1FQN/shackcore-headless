@@ -22,7 +22,7 @@ test('Le bouton Voix est placé à gauche de l’enregistreur', () => {
 });
 
 test('Le bouton Voix garde la forme des touches et le profil est en orange', () => {
-  assert.match(css, /\.recorder-trio\s*\{[\s\S]*?flex:\s*1\.6;/);
+  assert.match(css, /\.recorder-trio\s*\{[\s\S]*?flex:\s*2\.1;/);
   assert.match(css, /\.voice-key\s*\{[\s\S]*?flex-direction:\s*column;/);
   assert.match(css, /\.voice-profile\s*\{[\s\S]*?color:\s*#ffb347;/);
 });
@@ -72,7 +72,7 @@ test('RADE contourne la chaîne vocale et la rebranche à la fermeture', () => {
 });
 
 test('Le bouton Voix est neutralisé pour le profil SWL', () => {
-  assert.match(app, /disableGuestSelector\('#voiceProfileBtn,/);
+  assert.match(app, /disableGuestSelector\('#beepRogerBtn, #voiceProfileBtn,/);
 });
 
 test('La traduction du bouton et des profils existe dans les cinq langues', () => {

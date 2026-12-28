@@ -412,6 +412,10 @@
       gateOpen: false, lastDraw: 0, voiceChain: null,
     },
     voice: { profile: 'standard' },
+    beepRoger: {
+      profile: 'off', timer: null, tone: null, releaseSource: 'ui',
+      micMuted: false, tx: null,
+    },
     memSlot: 0,
     lastPotBar: 0,
     js8: {
@@ -8258,7 +8262,7 @@
     disableGuestSelector('#fnComp, #scanKey, #lockKey');
     disableGuestSelector('#potAf, #potPower, #potMic, #txPower, #txUsbAf, #txComp, #txMon, #txVox, #txAntiVox, #txVoxDelay, #txKeyer, #txPitch');
     disableGuestSelector('#audioGoTx, #audioTxEnable, #audioTxDisable, #audioTxGain, #audioTxVolume, #audioTxPtt');
-    disableGuestSelector('#voiceProfileBtn, #diffusionBtn, #diffusionStop, #diffusionFile, #diffusionFile');
+    disableGuestSelector('#beepRogerBtn, #voiceProfileBtn, #diffusionBtn, #diffusionStop, #diffusionFile, #diffusionFile');
     disableGuestSelector('#radeCq, #radeCqPick, #radeMessage');
     disableGuestSelector('#mercuryStart, #mercuryStop, #mercuryConnect, #mercuryDisconnect, #mercuryListen, #mercuryCq, #mercurySend, #mercuryAbort, #mercuryPeer, #mercuryBandwidth, #mercuryText');
     disableGuestSelector('#cwSend, #cwStop, #rttySend, #rttyStop, #rttyDiddle, #sstvSend, #sstvStop, #js8Send, #js8Stop, #js8Cq, #js8Hb, #js8Msg, #js8Snr, #js8Grid, #js8AutoAck');
@@ -9660,12 +9664,70 @@
     });
   }
 
+  const BEEP_ROGER_SAFETY_SOURCES = new Set(['blur', 'hidden', 'escape', 'shutdown']);
+
+  function stopRogerBeep() {
+    const rb = state.beepRoger;
+    if (!rb) return;
+    if (rb.timer) { clearTimeout(rb.timer); rb.timer = null; }
+    if (rb.tone) {
+      try { rb.tone.stop(); } catch (_) {}
+      rb.tone = null;
+    }
+    if (rb.micMuted) {
+      try { rb.tx?.source?.connect(rb.tx.inputGainNode); } catch (_) {}
+      rb.micMuted = false;
+    }
+    rb.tx = null;
+  }
+
+  // Le beep est injecté dans la sortie TX et le micro est coupé pendant
+  // quelques centaines de millisecondes. Le PTT reste actif jusqu'à la fin.
+  function startRogerBeep(source) {
+    if (state.beepRoger.timer) return true;
+    const profile = beepRogerProfile();
+    if (profile === 'off') return false;
+    const S = state.snapshot;
+    const tx = state.txAudio;
+    const api = window.ShackCoreBeepRoger;
+    if (!S || !api?.schedule) return false;
+    if (!VOICE_MODES.has(String(S.radio?.mode || '').toUpperCase())) return false;
+    if (decoderWindowOpen()) return false;
+    if (!tx?.active || !tx.ctx || !tx.source || !tx.inputGainNode) return false;
+    const target = tx.remoteProcessor || tx.outputGainNode;
+    if (!target) return false;
+
+    let micMuted = false;
+    try { tx.source.disconnect(tx.inputGainNode); micMuted = true; } catch (_) {}
+    let tone = null;
+    try { tone = api.schedule(tx.ctx, target, profile); } catch (err) { console.warn('[beep roger]', err); }
+    if (!tone) {
+      if (micMuted) {
+        try { tx.source.connect(tx.inputGainNode); } catch (_) {}
+      }
+      return false;
+    }
+
+    state.beepRoger.tone = tone;
+    state.beepRoger.micMuted = micMuted;
+    state.beepRoger.tx = tx;
+    state.beepRoger.releaseSource = source || 'ui';
+    state.beepRoger.timer = setTimeout(() => {
+      if (!state.beepRoger.timer) return;
+      const releaseSource = state.beepRoger.releaseSource || 'ui';
+      stopRogerBeep();
+      void setPtt(false, releaseSource, { skipRoger: true });
+    }, Math.max(80, tone.duration * 1000 + 90));
+    return true;
+  }
+
   let pttBusy = false;
-  async function setPtt(on, source = 'ui') {
+  async function setPtt(on, source = 'ui', options = {}) {
     const S = state.snapshot;
     if (!S) return;
     if (isGuest() && on) return;
     if (on) {
+      if (state.beepRoger.timer) stopRogerBeep();
       if (state.rade.open && state.rade.rxOnly) { announceRadeRxOnly(); return; }
       if (!S.server.powered) { toast('Poste en veille : PTT impossible.', 'warn'); return; }
       if (!S.server.connected) { toast('CAT hors ligne : PTT impossible. Vérifiez le port série.', 'error'); return; }
@@ -9684,6 +9746,9 @@
       // reste affiché le temps de l’émission de cette trame.
       if (state.rade.pttActive && !state.rade.cq.active) { radePttUp(); return; }
       if (!state.pttDown && !S.radio.ptt) { state.pttDown = false; return; }
+      const immediate = options.skipRoger === true || BEEP_ROGER_SAFETY_SOURCES.has(source);
+      if (immediate) stopRogerBeep();
+      else if (startRogerBeep(source)) return;
       state.pttDown = false;
       document.body.classList.remove('tx');
       $('#pttBtn')?.classList.remove('on');
@@ -11827,6 +11892,9 @@
   }
 
   function bindAudio() {
+    loadBeepRogerProfile();
+    $('#beepRogerBtn')?.addEventListener('click', cycleBeepRogerProfile);
+    updateBeepRogerUi();
     loadVoiceProfile();
     $('#voiceProfileBtn')?.addEventListener('click', cycleVoiceProfile);
     updateVoiceProfileUi();
@@ -12822,6 +12890,59 @@
       toast('Autorisation audio refusée : ' + err.message, 'error', 5000);
       return false;
     }
+  }
+
+  // ------------------------------------------------------- beep de fin d'émission
+  const BEEP_ROGER_PROFILE_STORAGE = 'shackcore.beepRogerProfile';
+  const BEEP_ROGER_PROFILE_ORDER = ['off', 'beep', 'k'];
+  const BEEP_ROGER_PROFILE_LABELS = { off: 'DÉSACTIVÉ', beep: 'BEEP', k: 'K' };
+
+  function normalizeBeepRogerProfile(value) {
+    const v = String(value || '').toLowerCase();
+    return BEEP_ROGER_PROFILE_ORDER.includes(v) ? v : 'off';
+  }
+
+  function beepRogerProfile() {
+    return normalizeBeepRogerProfile(state.beepRoger?.profile);
+  }
+
+  function loadBeepRogerProfile() {
+    try {
+      state.beepRoger.profile = normalizeBeepRogerProfile(localStorage.getItem(BEEP_ROGER_PROFILE_STORAGE));
+    } catch (_) {
+      state.beepRoger.profile = 'off';
+    }
+  }
+
+  function saveBeepRogerProfile() {
+    try { localStorage.setItem(BEEP_ROGER_PROFILE_STORAGE, beepRogerProfile()); } catch (_) {}
+  }
+
+  function updateBeepRogerUi() {
+    const profile = beepRogerProfile();
+    const label = BEEP_ROGER_PROFILE_LABELS[profile] || BEEP_ROGER_PROFILE_LABELS.off;
+    const el = $('#beepRogerLabel');
+    if (el) {
+      const text = i18nText(label);
+      if (el.textContent !== text) el.textContent = text;
+    }
+    const btn = $('#beepRogerBtn');
+    if (btn) {
+      btn.classList.toggle('profile-active', profile !== 'off');
+      btn.dataset.profile = profile;
+    }
+  }
+
+  function setBeepRogerProfile(profile) {
+    state.beepRoger.profile = normalizeBeepRogerProfile(profile);
+    saveBeepRogerProfile();
+    updateBeepRogerUi();
+  }
+
+  function cycleBeepRogerProfile() {
+    const current = beepRogerProfile();
+    const next = BEEP_ROGER_PROFILE_ORDER[(BEEP_ROGER_PROFILE_ORDER.indexOf(current) + 1) % BEEP_ROGER_PROFILE_ORDER.length];
+    setBeepRogerProfile(next);
   }
 
   // ------------------------------------------------------- traitement de la voix

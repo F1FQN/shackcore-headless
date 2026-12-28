@@ -5290,14 +5290,14 @@ body.desktop-shell .reporter-toolbar { font-size: 12px; }
   46%, 100% { opacity: .35; }
 }
 
-/* Quatre commandes égales à droite du deck : voix, enregistreur, diffusion, stop.
-   Le trio dispose d'un peu plus de place pour que le nouveau bouton Voix garde
-   la même taille que l'enregistreur, au prix d'un léger rétrécissement de MEM,
-   SCAN et F-INP. */
+/* Cinq commandes égales à droite du deck : beep roger, voix, enregistreur,
+   diffusion, stop. Le groupe dispose de plus de place pour que les boutons
+   Voix et BEEP ROGER gardent la même taille que l'enregistreur, au prix d'un
+   léger rétrécissement de MEM, SCAN et F-INP. */
 .recorder-trio {
   display: flex;
   gap: 4px;
-  flex: 1.6;
+  flex: 2.1;
   min-width: 0;
 }
 .recorder-trio .key {
@@ -5330,6 +5330,31 @@ body.desktop-shell .reporter-toolbar { font-size: 12px; }
   text-shadow: 0 0 6px rgba(255, 160, 40, .28);
 }
 .voice-key.profile-active {
+  border-color: #5a421b;
+}
+.beep-key {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1;
+}
+.beep-label {
+  display: block;
+  font-size: 6.4px;
+  letter-spacing: .05em;
+  color: inherit;
+}
+.beep-profile {
+  display: block;
+  color: #ffb347;
+  font-size: 6.6px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-shadow: 0 0 6px rgba(255, 160, 40, .28);
+}
+.beep-key.profile-active {
   border-color: #5a421b;
 }
 .diffusion-key.active {
