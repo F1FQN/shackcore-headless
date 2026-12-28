@@ -12,7 +12,7 @@ test('JS8 : fenêtre intégrée et défilement unique', () => {
   assert.match(html, /<section class="js8-log-card">/);
   assert.match(css, /\.screen\.mode-embedded > #js8Overlay \.js8-window \{[\s\S]*?overflow-y: auto;/);
   assert.match(css, /\.screen\.mode-embedded > #js8Overlay \.js8-window \.js8-side,[\s\S]*?overflow: visible;/);
-  assert.match(css, /\.screen\.mode-embedded > #js8Overlay \.js8-window \.js8-log,[\s\S]*?overflow: visible;/);
+  assert.match(css, /\.screen\.mode-embedded > #js8Overlay \.js8-window \.js8-log \{[\s\S]*?flex: 1 1 auto;[\s\S]*?overflow: visible;/);
   assert.doesNotMatch(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \{ overflow-y: hidden; \}/);
 });
 

@@ -6728,13 +6728,16 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   flex: 0 0 auto;
   overflow: visible;
 }
-.screen.mode-embedded > #js8Overlay .js8-window .js8-log,
 .screen.mode-embedded > #js8Overlay .js8-window .js8-stations {
   flex: 0 0 auto;
   overflow: visible;
 }
+.screen.mode-embedded > #js8Overlay .js8-window .js8-log {
+  flex: 1 1 auto;
+  min-height: 240px;
+  overflow: visible;
+}
 .screen.mode-embedded > #js8Overlay .js8-window .cw-spectrum-card { flex-basis: 220px; }
-.screen.mode-embedded > #js8Overlay .js8-window .js8-log { min-height: 240px; }
 .screen.mode-embedded > #js8Overlay .js8-window .js8-stations { min-height: 80px; }
 
 /* ===================== RÉCEPTION JS8 ET QSY RADE AGRANDIS =====
