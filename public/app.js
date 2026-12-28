@@ -3132,24 +3132,53 @@
     return spec;
   }
 
-  const RADE_WF_STOPS = [
-    [0.00, 0, 0, 4], [0.18, 0, 0, 45], [0.34, 0, 38, 120],
-    [0.50, 0, 130, 175], [0.65, 0, 190, 105], [0.79, 220, 205, 0],
-    [0.90, 255, 130, 0], [1.00, 255, 42, 24],
+  // Palette waterfall commune : arc-en-ciel très contrasté, inspiré des
+  // waterfalls de réception HF. Le bas de l'échelle reste bleu foncé, les
+  // signaux moyens virent au cyan/vert, les signaux forts au jaune/rouge.
+  const WATERFALL_COLOR_STOPS = [
+    [0.00, 0, 0, 8],
+    [0.08, 0, 0, 48],
+    [0.18, 0, 20, 120],
+    [0.28, 0, 58, 200],
+    [0.38, 0, 112, 255],
+    [0.47, 0, 190, 255],
+    [0.55, 0, 235, 210],
+    [0.62, 0, 245, 110],
+    [0.68, 35, 250, 30],
+    [0.75, 175, 255, 0],
+    [0.81, 255, 220, 0],
+    [0.87, 255, 140, 0],
+    [0.93, 255, 55, 0],
+    [0.98, 255, 10, 0],
+    [1.00, 255, 0, 0],
   ];
 
-  function radeWaterfallColor(db) {
-    const floorDb = RADE_SPECTRUM_LAYOUT.rx.rxFloorDb;
-    const t = clamp((db - floorDb) / (0 - floorDb), 0, 1);
+  function waterfallColorAt(t, stops = WATERFALL_COLOR_STOPS) {
+    const x = clamp(Number(t) || 0, 0, 1);
     let i = 1;
-    while (i < RADE_WF_STOPS.length - 1 && t > RADE_WF_STOPS[i][0]) i++;
-    const a = RADE_WF_STOPS[i - 1], b = RADE_WF_STOPS[i];
-    const f = (t - a[0]) / Math.max(1e-6, b[0] - a[0]);
+    while (i < stops.length - 1 && x > stops[i][0]) i++;
+    const a = stops[i - 1], b = stops[i];
+    const f = (x - a[0]) / Math.max(1e-6, b[0] - a[0]);
     return [
       Math.round(a[1] + (b[1] - a[1]) * f),
       Math.round(a[2] + (b[2] - a[2]) * f),
       Math.round(a[3] + (b[3] - a[3]) * f),
     ];
+  }
+
+  // Étalement de contraste commun : le plancher de bruit reste bleu profond et
+  // les signaux utiles montent plus vite vers le vert, le jaune et le rouge.
+  const WATERFALL_BLACK_LEVEL = 0.35;
+  const WATERFALL_WHITE_LEVEL = 0.70;
+
+  function waterfallContrast(t) {
+    return clamp((Number(t) - WATERFALL_BLACK_LEVEL) / (WATERFALL_WHITE_LEVEL - WATERFALL_BLACK_LEVEL), 0, 1);
+  }
+
+  function radeWaterfallColor(db) {
+    const floorDb = RADE_SPECTRUM_LAYOUT.rx.rxFloorDb;
+    const t = clamp((db - floorDb) / (0 - floorDb), 0, 1);
+    return waterfallColorAt(waterfallContrast(t));
   }
 
   function drawRadeWaterfallFrame(tap, spec, cfg) {
@@ -11145,13 +11174,10 @@
         g = Math.round(clamp(t > .2 ? (t - .2) * 330 : 0, 0, 255));
         b = Math.round(clamp(t < .68 ? 80 + t * 260 : 255 - (t - .68) * 600, 0, 255));
       } else {
-        // Palette classique : noir/bleu nuit -> bleu -> cyan -> vert -> jaune -> orange -> rouge
-        if (t < .22) { const k = t / .22; r = 2; g = 8 + k * 30; b = 24 + k * 60; }
-        else if (t < .42) { const k = (t - .22) / .2; r = 2; g = 38 + k * 150; b = 84 + k * 100; }
-        else if (t < .6) { const k = (t - .42) / .18; r = 2 + k * 50; g = 188 + k * 60; b = 184 - k * 120; }
-        else if (t < .76) { const k = (t - .6) / .16; r = 52 + k * 200; g = 248 - k * 30; b = 64 - k * 40; }
-        else if (t < .9) { const k = (t - .76) / .14; r = 252; g = 218 - k * 100; b = 24 - k * 20; }
-        else { const k = (t - .9) / .1; r = 252; g = 118 - k * 60; b = 4 + k * 40; }
+        // Palette classique : arc-en-ciel contrasté bleu -> cyan -> vert ->
+        // jaune -> orange -> rouge, commune au scope et au waterfall RADE.
+        const [rr, gg, bb] = waterfallColorAt(t);
+        r = rr; g = gg; b = bb;
       }
       map[i * 3] = r; map[i * 3 + 1] = g; map[i * 3 + 2] = b;
     }
@@ -11239,7 +11265,7 @@
         let dbm = bins[Math.min(bins.length - 1, idx)];
         if (jitter) dbm += (Math.random() - 0.5) * jitter;
         let t = (dbm - bottom) / (top - bottom);
-        t = clamp(t, 0, 1);
+        t = waterfallContrast(t);
         const c = Math.floor(t * 255) * 3;
         data.data[x * 4] = sc.colorMap[c];
         data.data[x * 4 + 1] = sc.colorMap[c + 1];
