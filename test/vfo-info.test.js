@@ -42,7 +42,7 @@ test('AGC : une seule commande CI-V, sans relance', async () => {
   rig.request = async (cmd, expected, opts) => {
     calls += 1;
     assert.equal(expected, 1);
-    assert.match(cmd, /send_raw 0xfb .*0x16:0x12/);
+    assert.match(cmd, /send_raw ICOM .*0x16:0x12/);
     return { ok: true, lines: ['0xfe 0xfe 0x94 0xe0 0x16 0x12 0x01 0xfd 0xfb'], error: null };
   };
   const res = await rig.setAgc(2);

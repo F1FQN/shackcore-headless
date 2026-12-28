@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { HamlibRig } = require('../lib/hamlib-rig');
 
-const FRAME_PREFIX = '\\send_raw 0xfb 0xFE:0xFE:0x94:0xE0:';
+const FRAME_PREFIX = '\\send_raw ICOM 0xFE:0xFE:0x94:0xE0:';
 const FRAME_SUFFIX = ':0xFD';
 
 function instance(calls) {

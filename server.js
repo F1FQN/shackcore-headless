@@ -24,6 +24,7 @@ const { AudioBridge } = require('./lib/audio-bridge');
 const { MercuryBridge } = require('./lib/mercury-bridge');
 const { DiffusionPlayer } = require('./lib/diffusion');
 const { ModeProfileManager } = require('./lib/mode-profiles');
+const { RigClockSync } = require('./lib/rig-clock');
 const { SstvWorkerRx } = require('./lib/sstv-worker-rx');
 const { Js8ServerRx } = require('./lib/js8-server-rx');
 const { Js8Inbox } = require('./lib/js8-inbox');
@@ -110,6 +111,10 @@ if (config.setupComplete !== profileComplete) {
 
 const manager = new RigManager(config);
 const modeProfiles = new ModeProfileManager(manager);
+const radioClock = new RigClockSync(manager, {
+  getTimeZone: () => config.station?.timezone || '',
+  log: (line) => console.log(line),
+});
 let reporterClient = null;
 let reporterRefs = 0;
 let reporterStationActive = false;
@@ -2192,6 +2197,7 @@ server.listen(PORT, HOST, async () => {
   if (httpsServer) {
     console.log(`  Audio HTTPS : https://<IP-du-PC>:${HTTPS_PORT}`);
   }
+  radioClock.start();
   manager.start().catch((err) => {
     console.error('[CAT] démarrage impossible :', err.message);
     broadcast('status', { connected: false, error: err.message });
@@ -2223,6 +2229,7 @@ async function shutdown(signal) {
     if (manager.pttActive) await manager.setPtt(false);
   } catch (_) {}
   try { stationReporter.stop(); } catch (_) {}
+  try { radioClock.stop(); } catch (_) {}
   try { audioBridge.close(); } catch (_) {}
   try { await diffusion.stop(); } catch (_) {}
   try { await mercury.stop(); } catch (_) {}
