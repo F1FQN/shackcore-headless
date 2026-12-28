@@ -5290,11 +5290,14 @@ body.desktop-shell .reporter-toolbar { font-size: 12px; }
   46%, 100% { opacity: .35; }
 }
 
-/* Trois commandes égales à droite du deck : enregistreur, diffusion, stop. */
+/* Quatre commandes égales à droite du deck : voix, enregistreur, diffusion, stop.
+   Le trio dispose d'un peu plus de place pour que le nouveau bouton Voix garde
+   la même taille que l'enregistreur, au prix d'un léger rétrécissement de MEM,
+   SCAN et F-INP. */
 .recorder-trio {
   display: flex;
   gap: 4px;
-  flex: 1;
+  flex: 1.6;
   min-width: 0;
 }
 .recorder-trio .key {
@@ -5303,6 +5306,31 @@ body.desktop-shell .reporter-toolbar { font-size: 12px; }
   padding: 0 4px;
   font-size: 6.8px;
   letter-spacing: .03em;
+}
+.voice-key {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  line-height: 1;
+}
+.voice-label {
+  display: block;
+  font-size: 6.8px;
+  letter-spacing: .08em;
+  color: inherit;
+}
+.voice-profile {
+  display: block;
+  color: #ffb347;
+  font-size: 6.6px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-shadow: 0 0 6px rgba(255, 160, 40, .28);
+}
+.voice-key.profile-active {
+  border-color: #5a421b;
 }
 .diffusion-key.active {
   color: #ffd66b;

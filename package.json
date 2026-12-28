@@ -9,7 +9,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test test/",
-    "check": "node --check server.js && for f in lib/*.js; do node --check \"$f\" || exit 1; done && node --check public/audio-devices.js && node --check public/auth-i18n.js && node --check public/app.js && node --check public/rade-spectrum.js",
+    "check": "node --check server.js && for f in lib/*.js; do node --check \"$f\" || exit 1; done && node --check public/audio-devices.js && node --check public/auth-i18n.js && node --check public/app.js && node --check public/voice-processor.js && node --check public/rade-spectrum.js",
     "upstream": "node tools/check-upstreams.js"
   },
   "engines": {

@@ -409,8 +409,9 @@
       inputLevel: 0, outputLevel: 0,
       micId: '', txId: '', gain: 1, volume: 0.8,
       micLabel: '', txLabel: '', micChosen: false, txChosen: false,
-      gateOpen: false, lastDraw: 0,
+      gateOpen: false, lastDraw: 0, voiceChain: null,
     },
+    voice: { profile: 'standard' },
     memSlot: 0,
     lastPotBar: 0,
     js8: {
@@ -2772,7 +2773,7 @@
     // En audio distant, la voie brute passe par le processeur WebSocket
     // (tx.remoteProcessor), pas par outputGainNode : il faut couper ce
     // chemin-là, sinon voix et modem sont mélangés sur le même socket.
-    const rawTxTarget = tx.remoteProcessor || tx.outputGainNode;
+    const rawTxTarget = tx.voiceChain?.input || tx.remoteProcessor || tx.outputGainNode;
     if (tx.inputAnalyser && rawTxTarget) {
       try { tx.inputAnalyser.disconnect(rawTxTarget); } catch (_) {}
       rade.rawTxConnected = false;
@@ -2860,7 +2861,7 @@
       try { rx.inputAnalyser.connect(rx.outputGainNode); } catch (_) {}
       rade.rawRxConnected = true;
     }
-    const rawTxTarget = tx.remoteProcessor || tx.outputGainNode;
+    const rawTxTarget = tx.voiceChain?.input || tx.remoteProcessor || tx.outputGainNode;
     if (!rade.rawTxConnected && tx.inputAnalyser && rawTxTarget) {
       try { tx.inputAnalyser.connect(rawTxTarget); } catch (_) {}
       rade.rawTxConnected = true;
@@ -8228,7 +8229,7 @@
     disableGuestSelector('#fnComp, #scanKey, #lockKey');
     disableGuestSelector('#potAf, #potPower, #potMic, #txPower, #txUsbAf, #txComp, #txMon, #txVox, #txAntiVox, #txVoxDelay, #txKeyer, #txPitch');
     disableGuestSelector('#audioGoTx, #audioTxEnable, #audioTxDisable, #audioTxGain, #audioTxVolume, #audioTxPtt');
-    disableGuestSelector('#diffusionBtn, #diffusionStop, #diffusionFile, #diffusionFile');
+    disableGuestSelector('#voiceProfileBtn, #diffusionBtn, #diffusionStop, #diffusionFile, #diffusionFile');
     disableGuestSelector('#radeCq, #radeCqPick, #radeMessage');
     disableGuestSelector('#mercuryStart, #mercuryStop, #mercuryConnect, #mercuryDisconnect, #mercuryListen, #mercuryCq, #mercurySend, #mercuryAbort, #mercuryPeer, #mercuryBandwidth, #mercuryText');
     disableGuestSelector('#cwSend, #cwStop, #rttySend, #rttyStop, #rttyDiddle, #sstvSend, #sstvStop, #js8Send, #js8Stop, #js8Cq, #js8Hb, #js8Msg, #js8Snr, #js8Grid, #js8AutoAck');
@@ -11800,6 +11801,9 @@
   }
 
   function bindAudio() {
+    loadVoiceProfile();
+    $('#voiceProfileBtn')?.addEventListener('click', cycleVoiceProfile);
+    updateVoiceProfileUi();
     const prefs = audioPrefs();
     const a = state.audio;
     a.inputId = typeof prefs.inputId === 'string' ? prefs.inputId : '';
@@ -12442,7 +12446,7 @@
     };
     source.connect(inputGainNode);
     inputGainNode.connect(inputAnalyser);
-    inputAnalyser.connect(processor);
+    const voiceChain = connectTxVoiceChain(ctx, inputAnalyser, processor);
     processor.connect(zero);
     zero.connect(ctx.destination);
     state.txAudio = {
@@ -12450,7 +12454,7 @@
       active: true, ctx, stream, source, inputGainNode, inputAnalyser,
       outputGainNode: null, outputAnalyser: inputAnalyser, inputLevel: 0, outputLevel: 0,
       mediaDest: null, sink: null, gateOpen: false, txId: '__server_tx__',
-      txLabel: 'CODEC USB du serveur', remoteProcessor: processor,
+      txLabel: 'CODEC USB du serveur', remoteProcessor: processor, voiceChain,
     };
     ensureRemoteAudioSocket();
     applyTxGains();
@@ -12794,6 +12798,90 @@
     }
   }
 
+  // ------------------------------------------------------- traitement de la voix
+  const VOICE_PROFILE_STORAGE = 'shackcore.voiceProfile';
+  const VOICE_PROFILE_ORDER = ['standard', 'locale', 'dx'];
+  const VOICE_PROFILE_LABELS = { standard: 'STANDARD', locale: 'LOCALE', dx: 'DX' };
+
+  function normalizeVoiceProfile(value) {
+    const v = String(value || '').toLowerCase();
+    return VOICE_PROFILE_ORDER.includes(v) ? v : 'standard';
+  }
+
+  function voiceProfile() {
+    return normalizeVoiceProfile(state.voice?.profile);
+  }
+
+  function loadVoiceProfile() {
+    try {
+      state.voice.profile = normalizeVoiceProfile(localStorage.getItem(VOICE_PROFILE_STORAGE));
+    } catch (_) {
+      state.voice.profile = 'standard';
+    }
+  }
+
+  function saveVoiceProfile() {
+    try { localStorage.setItem(VOICE_PROFILE_STORAGE, voiceProfile()); } catch (_) {}
+  }
+
+  function updateVoiceProfileUi() {
+    const profile = voiceProfile();
+    const label = VOICE_PROFILE_LABELS[profile] || VOICE_PROFILE_LABELS.standard;
+    const el = $('#voiceProfileLabel');
+    if (el) {
+      const text = i18nText(label);
+      if (el.textContent !== text) el.textContent = text;
+    }
+    const btn = $('#voiceProfileBtn');
+    if (btn) {
+      btn.classList.toggle('profile-active', profile !== 'standard');
+      btn.dataset.profile = profile;
+    }
+  }
+
+  function applyVoiceProfileToAudio() {
+    const chain = state.txAudio?.voiceChain;
+    const api = window.ShackCoreVoiceProcessor;
+    if (chain && api?.setProfile) {
+      try { api.setProfile(chain, voiceProfile()); } catch (err) { console.warn('[voix] profil', err); }
+    }
+  }
+
+  function setVoiceProfile(profile) {
+    state.voice.profile = normalizeVoiceProfile(profile);
+    saveVoiceProfile();
+    updateVoiceProfileUi();
+    applyVoiceProfileToAudio();
+  }
+
+  function cycleVoiceProfile() {
+    const current = voiceProfile();
+    const next = VOICE_PROFILE_ORDER[(VOICE_PROFILE_ORDER.indexOf(current) + 1) % VOICE_PROFILE_ORDER.length];
+    setVoiceProfile(next);
+  }
+
+  function createTxVoiceChain(ctx) {
+    const api = window.ShackCoreVoiceProcessor;
+    if (!api?.build) return null;
+    try {
+      return api.build(ctx, voiceProfile());
+    } catch (err) {
+      console.warn('[voix] chaîne indisponible', err);
+      return null;
+    }
+  }
+
+  function connectTxVoiceChain(ctx, inputNode, targetNode) {
+    const chain = createTxVoiceChain(ctx);
+    if (!chain) {
+      inputNode.connect(targetNode);
+      return null;
+    }
+    inputNode.connect(chain.input);
+    chain.output.connect(targetNode);
+    return chain;
+  }
+
   async function enableTxAudio(options = {}) {
     if (isGuest() && !options.rade) return;
     if (state.remoteAudio) return enableRemoteTx(options);
@@ -12883,7 +12971,7 @@
       const mediaDest = ctx.createMediaStreamDestination();
       source.connect(inputGainNode);
       inputGainNode.connect(inputAnalyser);
-      inputAnalyser.connect(outputGainNode);
+      const voiceChain = connectTxVoiceChain(ctx, inputAnalyser, outputGainNode);
       outputGainNode.connect(outputAnalyser);
       outputAnalyser.connect(mediaDest);
 
@@ -12896,7 +12984,7 @@
       state.txAudio = {
         ...state.txAudio,
         active: true, ctx, stream, source,
-        inputGainNode, inputAnalyser, outputGainNode, outputAnalyser, mediaDest, sink,
+        inputGainNode, inputAnalyser, outputGainNode, outputAnalyser, mediaDest, sink, voiceChain,
         inputLevel: 0, outputLevel: 0, gateOpen: false,
       };
       await setSinkForElement(sink, txId);
@@ -12932,6 +13020,7 @@
       ...a, active: false, ctx: null, stream: null, source: null,
       inputGainNode: null, inputAnalyser: null, outputGainNode: null, outputAnalyser: null,
       mediaDest: null, sink: null, inputLevel: 0, outputLevel: 0, gateOpen: false,
+      voiceChain: null,
     };
     const inBar = $('#audioTxInputLevelBar'); if (inBar) inBar.style.width = '0%';
     const outBar = $('#audioTxOutputLevelBar'); if (outBar) outBar.style.width = '0%';

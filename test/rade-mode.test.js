@@ -135,8 +135,8 @@ test('Une sélection RADE part sur la fréquence par défaut de la bande courant
 });
 
 test('En audio distant, RADE coupe la voie micro brute et réutilise le pont TX', () => {
-  assert.match(app, /const rawTxTarget = tx\.remoteProcessor \|\| tx\.outputGainNode/);
+  assert.match(app, /const rawTxTarget = (?:tx\.voiceChain\?\.input \|\| )?tx\.remoteProcessor \|\| tx\.outputGainNode/);
   assert.match(app, /tx\.inputAnalyser\.disconnect\(rawTxTarget\)/);
   assert.match(app, /if \(tx\.remoteProcessor\) outNode\.connect\(tx\.remoteProcessor\)/);
-  assert.match(app, /const rawTxTarget = tx\.remoteProcessor \|\| tx\.outputGainNode;[\s\S]{0,220}tx\.inputAnalyser\.connect\(rawTxTarget\)/);
+  assert.match(app, /const rawTxTarget = (?:tx\.voiceChain\?\.input \|\| )?tx\.remoteProcessor \|\| tx\.outputGainNode;[\s\S]{0,220}tx\.inputAnalyser\.connect\(rawTxTarget\)/);
 });
