@@ -2,8 +2,8 @@
 
 État au **27 décembre 2026**, après la publication de la version **1.0.41**.
 La version **1.0.41** est publiée (tag `v1.0.41`, branche `main`) sur le site et
-GitHub. La version **1.0.42** est une construction locale non publiée ; aucune
-mise à jour de composant amont n’y est intégrée.
+GitHub. La version **1.0.42** est publiée (tag `v1.0.42`, branche `main`) ;
+aucune mise à jour de composant amont n’y est intégrée.
 
 ## Procédure
 

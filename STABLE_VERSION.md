@@ -1,11 +1,12 @@
 # Version de référence
 
-## Version locale préparée : 1.0.42 — 2026-12-28
+## Version publiée : 1.0.42 — 2026-12-28
 
-La version **1.0.42** est construite et déployée localement sur le Raspberry Pi,
-mais n’est **pas publiée** sur le site `shackcore.eu` ni sur GitHub.
+La version **1.0.42** est publiée sur le site `shackcore.eu` et sur GitHub
+(release `v1.0.42`).
 
 - branche : `main`
+- tag : `v1.0.42`
 - paquet PC : `dist/ShackCore_Headless_1.0.42.AppImage`
 - paquet complet : `dist/ShackCore_Headless_1.0.42.zip`
 - AppImages Raspberry Pi :
@@ -36,7 +37,7 @@ Cette version ajoute notamment :
 
 Validation : **237 tests réussis**.
 
-## Version publiée : 1.0.41 — 2026-12-27
+## Version publiée précédente : 1.0.41 — 2026-12-27
 
 La version **1.0.41** est publiée sur le site `shackcore.eu` et sur GitHub
 (release `v1.0.41`).
