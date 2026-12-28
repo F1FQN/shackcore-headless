@@ -1,6 +1,6 @@
 # About this manual
 
-This manual describes **ShackCore 1.0.41**, remote-control software for transceivers compatible with ICOM’s CAT / CI-V protocol. The server runs on Linux (x86_64 PC or Raspberry Pi); Windows and macOS versions are in development. Initial setup is done in the terminal and operation is performed in a browser.
+This manual describes **ShackCore 1.0.42**, remote-control software for transceivers compatible with ICOM’s CAT / CI-V protocol. The server runs on Linux (x86_64 PC or Raspberry Pi); Windows and macOS versions are in development. Initial setup is done in the terminal and operation is performed in a browser.
 
 **Design: Patrick F1FQN**  
 **AI assistance: DeepSeek Flash**  
@@ -58,9 +58,12 @@ ShackCore does not open **any application window**. The terminal is only used to
 
 - VFO A/B, **100 Hz** grid by default (10 Hz with RIT/XIT or after auto-calibration), default step **100 Hz**;
 - LSB, USB, AM, FM, CW, RTTY, DATA and associated DATA modes;
+- RTTY, SSTV, JS8 and MERCURY in DATA by default, with a per-mode DATA/SSB toggle; RADE locked to DATA;
+- NTP synchronisation of the server and automatic IC-7300 clock setting;
 - FIL1/2/3, PBT, NB, NR, notch, AGC filters (F/M/S LEDs);
 - S-meter, power, SWR, ALC, compression;
 - real RF scope of the IC-7300, waterfall and auto-calibration;
+- CW, RTTY, SSTV, JS8 and RADE spectrum graduations aligned with the main scope;
 - mode windows embedded in the screen and LOG / MACROS / HELP toolbars;
 - floating, non-blocking JS8 Inbox, RADE CQ and FreeDV Reporter subwindows;
 - SETTINGS block with horizontal precision faders, including USB MIC GAIN (MICGAIN) and TX POWER;
@@ -72,7 +75,7 @@ ShackCore does not open **any application window**. The terminal is only used to
 - persistent QSO log, ADIF import/export and per-mode macros;
 - RTTY: decoder profiles, secondary decoder and continuous AFC;
 - SSTV: server-side auto-save and automatic slant correction;
-- JS8: simultaneous server reception of all five submodes;
+- JS8: simultaneous server reception of all five submodes; stretched log in MESSAGES and single-scroll window;
 - RADE V2 on USB, QSO logging from FreeDV Reporter, and filters/preamp/attenuator driven by direct CI-V;
 - mono MP3 audio recorder, including RADE decoding;
 - transmitting a WAV or MP3 file, with STOP;
@@ -113,7 +116,7 @@ CAT and PTT go through the server. The audio is captured and rendered by the bro
 ## 2.1 Prerequisites
 
 - Linux PC x86_64 or Raspberry Pi (see annex);
-- Hamlib 5 with multicast support, included in the 1.0.41 AppImage;
+- Hamlib 5 with multicast support, included in the 1.0.42 AppImage;
 - `ffmpeg` for MP3 recorder;
 - good-quality USB cable, preferably shielded, with clip-on ferrite chokes possible at each end;
 - PulseAudio or PipeWire with `parec` and `pacat` for the audio bridge;
@@ -140,18 +143,18 @@ arecord -l
 ## 2.2 Installation
 
 ```bash
-unzip ShackCore_Headless_1.0.41.zip
-cd ShackCore_Headless_1.0.41
-chmod +x ShackCore_Headless_1.0.41 ShackCore_Headless_1.0.41.AppImage
-./ShackCore_Headless_1.0.41
+unzip ShackCore_Headless_1.0.42.zip
+cd ShackCore_Headless_1.0.42
+chmod +x ShackCore_Headless_1.0.42 ShackCore_Headless_1.0.42.AppImage
+./ShackCore_Headless_1.0.42
 ```
 
-The `ShackCore_Headless_1.0.41` launcher forces operation without FUSE. It boots on all x86_64 Linux distributions, even if `libfuse2` is not installed. The AppImage remains available for direct launch on FUSE-equipped systems.
+The `ShackCore_Headless_1.0.42` launcher forces operation without FUSE. It boots on all x86_64 Linux distributions, even if `libfuse2` is not installed. The AppImage remains available for direct launch on FUSE-equipped systems.
 
 Direct emergency launch:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.41.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.42.AppImage
 ```
 
 The Node.js runtime is included: Node is not required on the system.
@@ -292,6 +295,8 @@ In the station menu:
 
 After changing *CI-V USB Port* or *CI-V USB Baud Rate*, restart ShackCore. Without *Unlink from [REMOTE]*, *CI-V USB Baud Rate* is not used.
 
+ShackCore synchronises the server clock via NTP and sets the IC-7300 clock at startup and then every hour. The clock is set at the start of a minute; seconds cannot be set via CI-V on this radio. If setting fails (radio off, PTT active, NTP not synchronised), ShackCore retries every minute.
+
 > **Scope rate:** ShackCore's SSE stream runs at 10 Hz, but the actual rate depends on the rig's CI-V frames. An IC-7300 frame is about 475 bytes. Around 4 frames/s corresponds to ~19,200 baud: check *CI-V USB Baud Rate* = `115200` and *CI-V USB Port* = `Unlink from [REMOTE]` before looking elsewhere.
 
 ## 4.2 Saved settings
@@ -421,7 +426,7 @@ Mode buttons: LSB, USB, AM, FM, CW, RTTY, SSTV, JS8, RADEv1, RADEv2, MERCURY, DA
 
 FIL1/2/3 filters are mode specific. CW and RTTY use FIL1 by default.
 
-In DATA mode (JS8 or RADE), the mode is transient: when the page is reloaded or the session reconnects, ShackCore restores the previous voice context (mode, frequency, filter, width).
+RTTY, SSTV, JS8 and MERCURY use DATA mode by default. When one of these windows is open, the DATA button toggles DATA ↔ SSB without closing it; the choice is remembered per mode and kept across band changes. RADE V1/V2 remains locked to DATA. The indicators show the mode, DATA and LSB/USB according to the mode actually applied. In DATA modes, NR, NB, notch and COMP are disabled and restored on exit; COMP remains active in LSB/USB voice. DATA modes are transient: on reload or reconnect, ShackCore restores the previous voice context (mode, frequency, filter, width). SSTV returns to FIL1 (2400 Hz) when opened.
 
 The AGC button displays the current mode:
 
@@ -453,6 +458,7 @@ The scope uses the actual CI-V frames from the IC-7300. He suggests:
 - click to tune;
 - double-click to recenter;
 - **AUTO TUNE** to lock a stable carrier, and **SPAN** screen softkey to change the span.
+- the CW, RTTY, SSTV, JS8 and RADE window spectra use the main scope graduations: 7 frequency markers, 5 dB levels and readable labels.
 
 The SSE stream is sent at 10 Hz, but the actual rate of new frames depends on the CI-V link and the rig. An IC-7300 frame is about 475 bytes: about 4 frames/s corresponds to ~19,200 baud. Check *CI-V USB Baud Rate* = `115200` and *CI-V USB Port* = `Unlink from [REMOTE]`, then compare SLOW/MID/FAST with the rig display.
 
@@ -534,7 +540,9 @@ The mode windows are **embedded in the transceiver screen**: they no longer open
 - detected callsign and optional **CALL** alert;
 - FIL1 (500 Hz) by default;
 - USB/LSB and inversion selector;
-- LSB below 10 MHz, USB above;
+- **DATA by default**: LSB-D below 10 MHz, USB-D above, **USB-D on 60 m**; the DATA button switches back to LSB/USB;
+- NR, NB, notch and COMP disabled in DATA and restored on exit;
+- RTTY width preserved across band and DATA/SSB changes;
 - **LOG / MACROS / HELP** toolbar.
 
 ## 7.3 SSTV
@@ -547,7 +555,9 @@ The mode windows are **embedded in the transceiver screen**: they no longer open
 - SAVE button in PNG;
 - **AUTO-SAVE** of received images, server-side;
 - automatic slant correction;
-- LSB below 10 MHz, USB above;
+- **DATA by default**: LSB-D below 10 MHz (USB-D on 60 m), USB-D above; DATA/SSB toggle;
+- FIL1 (2400 Hz) by default;
+- NR, NB, notch and COMP disabled in DATA;
 - **LOG / HELP** toolbar.
 
 ### SSTV auto-save
@@ -579,7 +589,9 @@ value is shown in the window.
 - stations, SNR and audio frequency;
 - messages, CQ, frame queue;
 - transmission at the next slot;
-- **USB-D on all bands**;
+- **USB-D on all bands**; DATA button: USB-D/USB;
+- NR, NB, notch and COMP disabled in DATA;
+- embedded single-scroll window; log fills the MESSAGES block and the header stays sticky;
 - **LOG / MACROS / HELP** toolbar.
 
 ## 7.5 Mercury 1.9.28
@@ -597,6 +609,8 @@ integrated into the server in the form of a native engine driven by its TNC TCP.
 - **PTT via rigctld**, shared with ShackCore CAT;
 - ARQ, PTT, buffer, flow and SNR log;
 - QC, listening, connection and messages;
+- **USB-D by default**, DATA/SSB toggle;
+- NR, NB, notch and COMP disabled in DATA;
 - **LOG / MACROS / HELP** toolbar.
 
 The engine is started from the Mercury window, then stopped when it is
@@ -640,7 +654,7 @@ Selecting RADEv1 or RADEv2 places the VFO on the default calling frequency of th
 When the modem is active, the station registers with:
 
 ```text
-ShackCore 1.0.41 by <indicatif>
+ShackCore 1.0.42 by <indicatif>
 ```
 
 ## 7.8 QSO Log and Macros
@@ -669,6 +683,8 @@ The CW, RTTY, SSTV, JS8, Mercury and RADE windows are embedded in the transceive
 - **Subwindows**: JS8 Inbox, RADE CQ and FreeDV Reporter open in floating, movable and non-blocking windows; Escape or their cross closes them.
 - **Close** (✕) closes the mode and restores the previous context.
 - **CLEAR** clears received data and resets the decoder in CW, RTTY and Mercury.
+
+In JS8, the message log fills the MESSAGES block and the window scroll is unique.
 
 The integrated guides are available in five languages; they document the settings, operation and buttons of each mode.
 
@@ -808,7 +824,7 @@ No personal files are included in the AppImage.
 ## 10.3 Shutdown
 
 ```bash
-./ShackCore_Headless_1.0.41.AppImage --stop
+./ShackCore_Headless_1.0.42.AppImage --stop
 ```
 
 ## 10.4 Update
@@ -1011,8 +1027,8 @@ ShackCore is available for Linux PCs (x86_64) and Raspberry Pi. This section des
 
 | Target | BASE SD image to flash | ARM64 AppImage |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, compatible CM | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.41_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.41_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, compatible CM | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.42_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.42_arm64-pi5.AppImage` |
 
 The BASE SD image is already operational: it contains a ShackCore 1.0.36 base, the Node.js runtime, Hamlib 5, the boot service and automatic updates. There is no operating system to install and no AppImage to copy manually. After flashing, the station boots and the first-login assistant configures ShackCore.
 

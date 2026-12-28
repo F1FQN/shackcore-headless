@@ -4,7 +4,7 @@
 
 Designed by **Patrick (F1FQN)** with assistance from **DeepSeek Flash** AI.
 
-**Documented version: 1.0.41** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
+**Documented version: 1.0.42** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
 
 ## Overview
 
@@ -12,12 +12,16 @@ ShackCore is client-server transceiver-control software. The server runs on Linu
 
 The software supports local control, remote control on the local network and remote control over the Internet. Remote access is password-protected, and the optional SWL profile allows reception-only sharing.
 
-## What's new in 1.0.41
+## What's new in 1.0.42
 
-- AUTO TUNE selects the nearest significant carrier and no longer switches LSB↔USB;
-- one-shot CW/RTTY alignment on opening and SSB/CW Synchronous Tuning compensation;
-- RADE V1/V2: band calling frequency on selection and band change, LSB/USB/DATA/RADEx indicators and preserved RADE width;
-- RTTY, SSTV and JS8: default calling frequency for the band and EU/US profile.
+- RTTY, SSTV, JS8 and MERCURY use DATA mode by default; the DATA button toggles DATA/SSB and remembers the choice per mode, while RADE remains locked to DATA;
+- RTTY 60 m in USB-D, width preserved and consistent mode indicators (mode + DATA + LSB/USB);
+- NR, NB, notch and COMP disabled in DATA modes; COMP restored in LSB/USB voice;
+- SSTV returns to FIL1 (2400 Hz) when opened;
+- Raspberry Pi clock synchronised by NTP and IC-7300 clock set at startup and every hour;
+- spectrum graduations for CW, RTTY, SSTV, JS8 and RADE aligned with the main scope;
+- embedded JS8 window with a single scroll and stretched MESSAGES log;
+- audio consent window enlarged and more readable.
 
 ## Features
 
@@ -107,14 +111,14 @@ Power on the transceiver. Leave it in standby or switched off according to your 
 From a terminal:
 
 ```bash
-cd /path/to/ShackCore_Headless_1.0.41
-chmod +x ShackCore_Headless_1.0.41.AppImage
-./ShackCore_Headless_1.0.41.AppImage
+cd /path/to/ShackCore_Headless_1.0.42
+chmod +x ShackCore_Headless_1.0.42.AppImage
+./ShackCore_Headless_1.0.42.AppImage
 ```
 
 The AppImage can also be launched from the graphical desktop. Double-clicking it automatically opens a terminal window.
 
-The package also includes the portable launcher `ShackCore_Headless_1.0.41`, useful when FUSE is unavailable.
+The package also includes the portable launcher `ShackCore_Headless_1.0.42`, useful when FUSE is unavailable.
 
 ### 3. Follow the interactive setup
 

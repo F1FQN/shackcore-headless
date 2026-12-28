@@ -4,7 +4,7 @@
 
 Conçu par **Patrick (F1FQN)** avec l’assistance de l’IA **DeepSeek Flash**.
 
-**Version documentée : 1.0.41** · **Licence : AGPL-3.0-only** · **Serveur : Linux x86_64 et Raspberry Pi (AppImage unique)** · **Clients : navigateurs web**
+**Version documentée : 1.0.42** · **Licence : AGPL-3.0-only** · **Serveur : Linux x86_64 et Raspberry Pi (AppImage unique)** · **Clients : navigateurs web**
 
 ## Présentation
 
@@ -12,12 +12,16 @@ ShackCore est un logiciel client-serveur de contrôle d’émetteur-récepteur. 
 
 Le logiciel permet le contrôle local, le contrôle déporté sur le réseau local et le contrôle distant via Internet. L’accès distant est protégé par mot de passe et le profil SWL permet, en option, de partager la réception seule.
 
-## Nouveautés 1.0.41
+## Nouveautés 1.0.42
 
-- AUTO TUNE privilégie la porteuse significative la plus proche et ne change plus LSB↔USB ;
-- calage ponctuel CW/RTTY à l’ouverture et compensation SSB/CW Synchronous Tuning ;
-- RADE V1/V2 : fréquence d’appel de la bande à la sélection et au changement de bande, voyants LSB/USB/DATA/RADEx et largeur RADE conservée ;
-- RTTY, SSTV et JS8 : fréquence d’appel par défaut selon la bande et le profil EU/US.
+- RTTY, SSTV, JS8 et MERCURY utilisent le mode DATA par défaut ; le bouton DATA bascule DATA/SSB et mémorise le choix par mode, RADE restant verrouillé en DATA ;
+- RTTY 60 m en USB-D, largeur conservée et voyants de mode cohérents (mode + DATA + LSB/USB) ;
+- NR, NB, notch et COMP coupés dans les modes DATA ; COMP restauré en phonie LSB/USB ;
+- SSTV revient sur FIL1 (2400 Hz) à l’ouverture ;
+- heure du Pi synchronisée par NTP et horloge de l’IC-7300 réglée au démarrage et toutes les heures ;
+- graduations des spectres CW, RTTY, SSTV, JS8 et RADE alignées sur le spectre principal ;
+- fenêtre JS8 incrustée avec défilement unique et journal MESSAGES étiré ;
+- fenêtre de consentement audio agrandie et plus lisible.
 
 ## Fonctionnalités
 
@@ -107,14 +111,14 @@ Mettez l’émetteur-récepteur sous tension. Laissez-le en veille ou éteint se
 Depuis un terminal :
 
 ```bash
-cd /chemin/vers/ShackCore_Headless_1.0.41
-chmod +x ShackCore_Headless_1.0.41.AppImage
-./ShackCore_Headless_1.0.41.AppImage
+cd /chemin/vers/ShackCore_Headless_1.0.42
+chmod +x ShackCore_Headless_1.0.42.AppImage
+./ShackCore_Headless_1.0.42.AppImage
 ```
 
 L’AppImage peut également être lancée depuis l’interface graphique. Un double-clic ouvre automatiquement une fenêtre de terminal.
 
-Le paquet fournit aussi le lanceur portable `ShackCore_Headless_1.0.41`, utile lorsque FUSE n’est pas disponible.
+Le paquet fournit aussi le lanceur portable `ShackCore_Headless_1.0.42`, utile lorsque FUSE n’est pas disponible.
 
 ### 3. Suivre l’assistant interactif
 

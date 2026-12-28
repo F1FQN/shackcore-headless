@@ -4,7 +4,7 @@
 
 Diseñado por **Patrick (F1FQN)** con la asistencia de la IA **DeepSeek Flash**.
 
-**Versión documentada: 1.0.41** · **Licencia: AGPL-3.0-only** · **Servidor: Linux x86_64 y Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
+**Versión documentada: 1.0.42** · **Licencia: AGPL-3.0-only** · **Servidor: Linux x86_64 y Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Presentación
 
@@ -12,12 +12,16 @@ ShackCore es un software cliente-servidor de control de transceptores. El servid
 
 El software permite el control local, el control remoto en la red local y el control a distancia por Internet. El acceso remoto está protegido con contraseña y el perfil SWL permite, opcionalmente, compartir la recepción en modo de solo escucha.
 
-## Novedades de la 1.0.41
+## Novedades de la 1.0.42
 
-- AUTO TUNE selecciona la portadora significativa más cercana y ya no cambia LSB↔USB;
-- alineación puntual de CW/RTTY al abrir y compensación de SSB/CW Synchronous Tuning;
-- RADE V1/V2: frecuencia de llamada de la banda al seleccionar y al cambiar de banda, indicadores LSB/USB/DATA/RADEx y ancho RADE conservado;
-- RTTY, SSTV y JS8: frecuencia de llamada por defecto según la banda y el perfil EU/US.
+- RTTY, SSTV, JS8 y MERCURY usan el modo DATA por defecto; el botón DATA alterna DATA/SSB y memoriza la elección por modo, mientras RADE permanece bloqueado en DATA;
+- RTTY 60 m en USB-D, ancho conservado e indicadores coherentes (modo + DATA + LSB/USB);
+- NR, NB, notch y COMP desactivados en los modos DATA; COMP restaurado en voz LSB/USB;
+- SSTV vuelve a FIL1 (2400 Hz) al abrirse;
+- reloj de la Raspberry Pi sincronizado por NTP y reloj del IC-7300 ajustado al arrancar y cada hora;
+- graduaciones de los espectros CW, RTTY, SSTV, JS8 y RADE alineadas con el espectro principal;
+- ventana JS8 integrada con desplazamiento único y registro MESSAGES ampliado;
+- ventana de consentimiento de audio ampliada y más legible.
 
 ## Funcionalidades
 
@@ -107,14 +111,14 @@ Encienda el transceptor. Déjelo en espera o apagado según su procedimiento hab
 Desde una terminal:
 
 ```bash
-cd /ruta/a/ShackCore_Headless_1.0.41
-chmod +x ShackCore_Headless_1.0.41.AppImage
-./ShackCore_Headless_1.0.41.AppImage
+cd /ruta/a/ShackCore_Headless_1.0.42
+chmod +x ShackCore_Headless_1.0.42.AppImage
+./ShackCore_Headless_1.0.42.AppImage
 ```
 
 El AppImage también puede iniciarse desde el entorno gráfico. Al hacer doble clic se abre automáticamente una ventana de terminal.
 
-El paquete incluye además el lanzador portátil `ShackCore_Headless_1.0.41`, útil cuando FUSE no está disponible.
+El paquete incluye además el lanzador portátil `ShackCore_Headless_1.0.42`, útil cuando FUSE no está disponible.
 
 ### 3. Seguir el asistente interactivo
 

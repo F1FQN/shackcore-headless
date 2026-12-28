@@ -4,7 +4,7 @@
 
 Concebido por **Patrick (F1FQN)** com a assistência da IA **DeepSeek Flash**.
 
-**Versão documentada: 1.0.41** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
+**Versão documentada: 1.0.42** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Apresentação
 
@@ -12,12 +12,16 @@ O ShackCore é um software cliente-servidor de controlo de transcetor. O servido
 
 O software permite o controlo local, o controlo remoto na rede local e o controlo remoto através da Internet. O acesso remoto está protegido por palavra-passe e o perfil SWL permite, opcionalmente, partilhar a receção em modo de escuta apenas.
 
-## Novidades da 1.0.41
+## Novidades da 1.0.42
 
-- AUTO TUNE escolhe a portadora significativa mais próxima e já não muda LSB↔USB;
-- alinhamento pontual CW/RTTY na abertura e compensação SSB/CW Synchronous Tuning;
-- RADE V1/V2: frequência de chamada da banda ao selecionar e ao mudar de banda, indicadores LSB/USB/DATA/RADEx e largura RADE preservada;
-- RTTY, SSTV e JS8: frequência de chamada predefinida para a banda e perfil EU/US.
+- RTTY, SSTV, JS8 e MERCURY usam o modo DATA por predefinição; o botão DATA alterna DATA/SSB e memoriza a escolha por modo, enquanto RADE permanece bloqueado em DATA;
+- RTTY 60 m em USB-D, largura preservada e indicadores de modo coerentes (modo + DATA + LSB/USB);
+- NR, NB, notch e COMP desativados nos modos DATA; COMP restaurado em voz LSB/USB;
+- SSTV regressa a FIL1 (2400 Hz) ao abrir;
+- relógio do Raspberry Pi sincronizado por NTP e relógio do IC-7300 ajustado no arranque e de hora a hora;
+- graduações dos espetros CW, RTTY, SSTV, JS8 e RADE alinhadas com o espetro principal;
+- janela JS8 integrada com deslocamento único e registo MESSAGES ampliado;
+- janela de consentimento de áudio ampliada e mais legível.
 
 ## Funcionalidades
 
@@ -107,14 +111,14 @@ Ligue o transcetor. Deixe-o em espera ou desligado conforme o procedimento habit
 Num terminal:
 
 ```bash
-cd /caminho/para/ShackCore_Headless_1.0.41
-chmod +x ShackCore_Headless_1.0.41.AppImage
-./ShackCore_Headless_1.0.41.AppImage
+cd /caminho/para/ShackCore_Headless_1.0.42
+chmod +x ShackCore_Headless_1.0.42.AppImage
+./ShackCore_Headless_1.0.42.AppImage
 ```
 
 O AppImage também pode ser iniciado a partir do ambiente gráfico. Um duplo clique abre automaticamente uma janela de terminal.
 
-O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.41`, útil quando o FUSE não está disponível.
+O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.42`, útil quando o FUSE não está disponível.
 
 ### 3. Seguir o assistente interativo
 

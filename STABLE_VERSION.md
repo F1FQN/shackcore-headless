@@ -1,5 +1,41 @@
 # Version de référence
 
+## Version locale préparée : 1.0.42 — 2026-12-28
+
+La version **1.0.42** est construite et déployée localement sur le Raspberry Pi,
+mais n’est **pas publiée** sur le site `shackcore.eu` ni sur GitHub.
+
+- branche : `main`
+- paquet PC : `dist/ShackCore_Headless_1.0.42.AppImage`
+- paquet complet : `dist/ShackCore_Headless_1.0.42.zip`
+- AppImages Raspberry Pi :
+  - `dist/ShackCore_Headless_1.0.42_arm64.AppImage`
+  - `dist/ShackCore_Headless_1.0.42_arm64-pi5.AppImage`
+- images SD BASE : inchangées pour cette version, base 1.0.36, mises à jour
+  automatiquement vers la version ARM64 publiée au démarrage :
+  - `dist/ShackCore_RPi234_ARMv8_BASE.img.xz`
+  - `dist/ShackCore_RPi5_ARMv8_BASE.img.xz`
+- documentation : cinq manuels PDF (FR, EN, ES, IT, PT) et cinq fiches de
+  fonctionnement en version 1.0.42.
+- archive de sources : `dist/shackcore-1.0.42-source.tar.gz`.
+
+Cette version ajoute notamment :
+
+- RTTY, SSTV, JS8 et MERCURY en mode DATA par défaut, avec bascule DATA/SSB
+  mémorisée par mode ; RADE V1/V2 reste verrouillé en DATA ;
+- RTTY 60 m en USB-D, largeur conservée et voyants de mode cohérents ;
+- SSTV sur FIL1 (2400 Hz) par défaut ;
+- NR, NB, notch et COMP coupés dans les modes DATA et restaurés à la sortie ;
+  COMP reste actif en phonie LSB/USB ;
+- synchronisation NTP du serveur et réglage automatique de l’horloge de
+  l’IC-7300 au démarrage puis toutes les heures ;
+- graduations des spectres CW, RTTY, SSTV, JS8 et RADE alignées sur le spectre
+  principal ;
+- fenêtre JS8 incrustée à défilement unique et journal MESSAGES étiré ;
+- fenêtre de consentement audio agrandie et plus lisible.
+
+Validation : **237 tests réussis**.
+
 ## Version publiée : 1.0.41 — 2026-12-27
 
 La version **1.0.41** est publiée sur le site `shackcore.eu` et sur GitHub
