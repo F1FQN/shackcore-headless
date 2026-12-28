@@ -2125,10 +2125,15 @@ server.on('upgrade', handleAudioUpgrade);
 if (httpsServer) httpsServer.on('upgrade', handleAudioUpgrade);
 
 // --------------------------------------------------------------- broadcasts
+let lastStateBroadcast = 0;
 setInterval(() => {
   if (!sseClients.size) return;
   const now = Date.now();
-  if (!stateJsonCache || now - stateJsonAt > 80) {
+  const tx = !!manager.pttActive;
+  const cadence = tx ? 50 : 100;
+  if (now - lastStateBroadcast < cadence) return;
+  lastStateBroadcast = now;
+  if (!stateJsonCache || now - stateJsonAt > (tx ? 25 : 80)) {
     // Les capacités Hamlib sont statiques : elles sont envoyées une fois dans
     // l'état initial, puis omises du flux périodique pour alléger le JSON.
     const { caps, ...lightState } = manager.getState();
@@ -2139,7 +2144,7 @@ setInterval(() => {
   for (const res of sseClients) {
     try { res.write(payload); } catch (_) {}
   }
-}, 100);
+}, 50);
 
 // Sécurité PTT : coupure automatique après 3 minutes, et si plus aucun
 // navigateur n'est connecté.

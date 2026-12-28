@@ -10691,9 +10691,19 @@
     }
   }
 
+  function meterBallisticCoefficient(target, current, txMeters) {
+    if (txMeters) return target > current ? 0.9 : 0.7;
+    return target > current ? 0.55 : 0.16;
+  }
+
+  function meterFrameInterval(txMeters) {
+    return txMeters ? 16 : 35;
+  }
+
   function animateMeter(ts) {
     if (!state.meterAnimating) return;
-    if (ts - state.meterLastAnim < 35) return;
+    const txMeters = state.vuPair === 2 || state.vuPair === 3;
+    if (ts - state.meterLastAnim < meterFrameInterval(txMeters)) return;
     state.meterLastAnim = ts;
     const target = state.meterTargetFrac;
     if (!Array.isArray(target)) {
@@ -10707,8 +10717,9 @@
       const t = target[i];
       let c = smooth[i];
       if (!Number.isFinite(c)) c = t;
-      // Attaque rapide, retombée douce : comportement d'un S-mètre analogique.
-      const k = t > c ? 0.55 : 0.16;
+      // Les mètres TX suivent les impulsions de modulation avec une
+      // inertie très réduite ; le S-mètre de réception garde son amortissement.
+      const k = meterBallisticCoefficient(t, c, txMeters && i < 2);
       c += (t - c) * k;
       if (Math.abs(t - c) < 0.0005) c = t;
       else moving = true;
