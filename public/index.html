@@ -1724,19 +1724,7 @@
           <input id="radeMessage" type="text" maxlength="200">
           <button class="cw-mini rade-clear" id="radeMessageClear" type="button" title="Effacer le message FreeDV">CLEAR</button>
         </div>
-        <div class="rade-spectra" aria-label="Spectres FreeDV RADEv1 : waterfall, spectre et microphone">
-          <section class="rade-spectrum" data-rade-spectrum="waterfall"
-                   title="Waterfall de la bande reçue (audio SSB démodulé, 0–4 kHz) : historique temps-fréquence du signal RADE.">
-            <header class="rade-spectrum-head">
-              <span>WATERFALL · RX</span>
-              <b id="radeWaterfallLevel">—</b>
-            </header>
-            <canvas id="radeWaterfall" aria-label="Waterfall de la bande reçue, 0 à 4 kHz"></canvas>
-            <footer class="rade-spectrum-foot">
-              <span id="radeWaterfallVerdict" class="rade-spec-pill idle">RX INACTIF</span>
-              <span id="radeWaterfallDetail">0–4 kHz · historique</span>
-            </footer>
-          </section>
+        <div class="rade-spectra" aria-label="Spectres FreeDV RADE : bande reçue et microphone">
           <section class="rade-spectrum" data-rade-spectrum="rx"
                    title="Spectre instantané de la bande reçue (audio SSB démodulé, 0–4 kHz). RADE V1 : 30 porteuses de 750 à 2200 Hz, SNR minimal -3 dB (AWGN), offset ±50 Hz.">
             <header class="rade-spectrum-head">

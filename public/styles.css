@@ -3852,20 +3852,18 @@ body.cw-open { overflow: hidden; }
 .rade-message-row .rade-clear:hover { color:#ffe0a3; border-color:#8a6a2a; background:#1a1206; }
 
 
-/* Deux spectromètres dans l'espace libre de la fenêtre RADEv1 : micro (TX)
-   et bande reçue (RX). Hauteur souple : ils prennent la place restante entre
-   les actions et le message. */
+/* Deux spectromètres dans l'espace libre de la fenêtre RADE : micro (TX)
+   et bande reçue (RX). Sans waterfall, ils remontent en tête du bloc et
+   occupent toute la hauteur disponible. */
 .rade-spectra {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: 80px minmax(78px, .85fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 6px;
   flex: 1 1 0;
   min-height: 157px;
   margin-top: 2px;
 }
-.rade-spectrum[data-rade-spectrum="waterfall"] { grid-column: 1 / -1; height: 80px; }
-.rade-spectrum[data-rade-spectrum="waterfall"] canvas { min-height: 0; }
 .rade-spectrum {
   display: flex;
   flex-direction: column;
@@ -3929,10 +3927,9 @@ body.cw-open { overflow: hidden; }
 .rade-spec-pill.bad { color: #ff6a5b; border-color: rgba(255, 106, 91, .45); background: rgba(255, 90, 78, .08); }
 .rade-spec-pill.idle { color: #63808a; }
 
-@media (max-width: 520px) { .rade-spectra { grid-template-columns: 1fr; grid-template-rows: auto; } .rade-spectrum[data-rade-spectrum="waterfall"] { grid-column: auto; } }
+@media (max-width: 520px) { .rade-spectra { grid-template-columns: 1fr; grid-template-rows: auto; } }
 @media (max-height: 700px) {
-  .rade-spectra { min-height: 130px; grid-template-rows: 60px minmax(66px, .8fr); }
-  .rade-spectrum[data-rade-spectrum="waterfall"] { height: 60px; }
+  .rade-spectra { min-height: 130px; grid-template-rows: minmax(0, 1fr); }
   .rade-spectrum canvas { min-height: 42px; }
 }
 

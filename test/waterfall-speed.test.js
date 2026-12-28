@@ -50,17 +50,13 @@ test('Le réglage waterfall est borné à 1–8 et vaut 6 par défaut', () => {
   assert.match(app, /const WATERFALL_SCROLL_DEFAULT = 6;/);
 });
 
-test('Le waterfall principal et RADE utilisent le réglage 1–8', () => {
+test('Le waterfall principal utilise le réglage 1–8', () => {
   const main = app.slice(app.indexOf('function pushWaterfall'), app.indexOf('function drawScope'));
   assert.match(main, /const step = Math\.min\(h, waterfallScrollRows\(S\)\);/);
   assert.match(main, /sc\.wfCtx\.drawImage\(wf, 0, 0, wf\.width, h - step, 0, step, wf\.width, h - step\);/);
   assert.match(main, /for \(let y = 0; y < step; y\+\+\) sc\.wfCtx\.putImageData\(makeRow\(1\.2\), 0, y\);/);
   assert.doesNotMatch(main, /h - 1, 0, 1, wf\.width, h - 1/);
-  const rade = app.slice(app.indexOf('function drawRadeWaterfallFrame'), app.indexOf('function drawRadeMicEnvelope'));
-  assert.match(rade, /const scrollRows = Math\.min\(tap\.wfH, waterfallScrollRows\(\)\);/);
-  assert.match(rade, /tap\.wfCtx\.drawImage\(tap\.wf, 0, 0, tap\.wfW, tap\.wfH - scrollRows, 0, scrollRows, tap\.wfW, tap\.wfH - scrollRows\);/);
-  assert.match(rade, /for \(let y = 0; y < scrollRows; y\+\+\) tap\.wfCtx\.putImageData\(row, 0, y\);/);
-  assert.doesNotMatch(rade, /tap\.wfH - 1, 0, 1/);
+  assert.doesNotMatch(app, /function drawRadeWaterfallFrame/);
 });
 
 test('Le menu SCOPE expose les huit vitesses avec 6 sélectionné', () => {

@@ -51,9 +51,7 @@ test('RADE : axes de fréquence et de niveau lisibles', () => {
   assert.match(rade, /g\.strokeText\(label/);
   assert.match(rade, /#ffb03a/);
   assert.ok(rade.lastIndexOf('drawRadeAxes();') > rade.indexOf('g.shadowBlur = 0;'), 'axes après la trace');
-  const waterfall = source('drawRadeWaterfallFrame');
-  assert.match(waterfall, /strokeText\(label/);
-  assert.match(waterfall, /#ffb03a/);
+  assert.ok(!/drawRadeWaterfallFrame/.test(app), 'le waterfall RADE doit avoir disparu');
 });
 
 test('hauteurs des spectres numériques suffisantes pour les graduations', () => {

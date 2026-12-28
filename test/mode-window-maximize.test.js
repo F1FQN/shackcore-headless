@@ -89,12 +89,13 @@ test('RÉGLAGES : gap sous le titre et fader microphone USB', () => {
 });
 
 
-test('RADE : WATERFALL réduit d’un tiers, PTT retiré et placeholder effacé', () => {
+test('RADE : spectres RX et micro remontés sans waterfall, PTT retiré', () => {
   assert.ok(!/id="radePtt"/.test(html));
   assert.ok(!/Message affiché sur FreeDV Reporter/.test(html));
-  assert.match(css, /\.rade-spectra \{\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  grid-template-rows: 80px minmax\(78px, \.85fr\);/);
-  assert.match(css, /\.rade-spectrum\[data-rade-spectrum="waterfall"\] \{ grid-column: 1 \/ -1; height: 80px; \}/);
-  assert.match(css, /\.rade-spectrum\[data-rade-spectrum="waterfall"\] canvas \{ min-height: 0; \}/);
+  assert.ok(!/id="radeWaterfall"/.test(html));
+  assert.ok(!/data-rade-spectrum="waterfall"/.test(html));
+  assert.ok(!/data-rade-spectrum="waterfall"/.test(css));
+  assert.match(css, /\.rade-spectra \{\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  grid-template-rows: minmax\(0, 1fr\);/);
   // Cinq boutons restants, chacun extensible pour occuper la ligne.
   assert.match(css, /\.rade-actions \.btn \{ flex: 1 1 0;/);
 });

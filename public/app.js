@@ -2913,7 +2913,7 @@
     if (sp) sp.lastDraw = 0;
   }
 
-  function makeRadeSpectrumTap(source, ctx, fftSize, options = {}) {
+  function makeRadeSpectrumTap(source, ctx, fftSize) {
     const analyser = ctx.createAnalyser();
     analyser.fftSize = fftSize;
     analyser.smoothingTimeConstant = 0;
@@ -2926,18 +2926,6 @@
       source, ctx, analyser, sink, fftSize,
       data: new Float32Array(fftSize), avg: null, peak: null,
     };
-    if (options.waterfall) {
-      tap.wfW = 256;
-      tap.wfH = 128;
-      tap.wf = document.createElement('canvas');
-      tap.wf.width = tap.wfW;
-      tap.wf.height = tap.wfH;
-      tap.wfCtx = tap.wf.getContext('2d');
-      tap.wfCtx.fillStyle = '#000';
-      tap.wfCtx.fillRect(0, 0, tap.wfW, tap.wfH);
-      tap.wfRow = tap.wfCtx.createImageData(tap.wfW, 1);
-      tap.wfHasData = false;
-    }
     return tap;
   }
 
@@ -2949,7 +2937,7 @@
     if (sp.rx && (!rx.active || sp.rx.ctx !== rx.ctx)) { destroyRadeSpectrumTap(sp.rx); sp.rx = null; }
     if (sp.mic && (!tx.active || sp.mic.ctx !== tx.ctx)) { destroyRadeSpectrumTap(sp.mic); sp.mic = null; }
     if (!sp.rx && rx.active && rx.ctx && rx.inputGainNode) {
-      sp.rx = makeRadeSpectrumTap(rx.inputGainNode, rx.ctx, RADE_SPECTRUM_LAYOUT.rx.fftSize, { waterfall: true });
+      sp.rx = makeRadeSpectrumTap(rx.inputGainNode, rx.ctx, RADE_SPECTRUM_LAYOUT.rx.fftSize);
     }
     if (!sp.mic && tx.active && tx.ctx && tx.inputGainNode) {
       sp.mic = makeRadeSpectrumTap(tx.inputGainNode, tx.ctx, RADE_SPECTRUM_LAYOUT.mic.fftSize);
@@ -3187,84 +3175,6 @@
     return clamp((Number(t) - WATERFALL_BLACK_LEVEL) / (WATERFALL_WHITE_LEVEL - WATERFALL_BLACK_LEVEL), 0, 1);
   }
 
-  function radeWaterfallColor(db) {
-    const floorDb = RADE_SPECTRUM_LAYOUT.rx.rxFloorDb;
-    const t = clamp((db - floorDb) / (0 - floorDb), 0, 1);
-    return waterfallColorAt(waterfallContrast(t));
-  }
-
-  function drawRadeWaterfallFrame(tap, spec, cfg) {
-    const canvas = document.getElementById('radeWaterfall');
-    if (!canvas) return;
-    const W = canvas.clientWidth;
-    const H = canvas.clientHeight;
-    if (!W || !H) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const pw = Math.max(1, Math.round(W * dpr));
-    const ph = Math.max(1, Math.round(H * dpr));
-    if (canvas.width !== pw || canvas.height !== ph) {
-      canvas.width = pw;
-      canvas.height = ph;
-    }
-    const g = canvas.getContext('2d');
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, W, H);
-
-    const desktopLabels = document.body.classList.contains('desktop-shell');
-    const axisH = desktopLabels ? 17 : 16;
-    const plotH = Math.max(20, H - axisH);
-    if (!tap || !spec || !tap.wf) {
-      drawRadeSpectrumPlaceholder(g, W, H, 'WATERFALL RX INACTIF', 'ACTIVEZ RADE POUR OUVRIR LA VOIE RX');
-      return;
-    }
-
-    const maxBin = Math.min(spec.half - 1, Math.floor(cfg.maxHz / spec.binHz));
-    const scrollRows = Math.min(tap.wfH, waterfallScrollRows());
-    if (!tap.wfHasData) {
-      tap.wfCtx.fillStyle = '#000';
-      tap.wfCtx.fillRect(0, 0, tap.wfW, tap.wfH);
-    } else {
-      // Nouvelles lignes en haut, historique vers le bas. Le pas est commun
-      // au waterfall principal pour une vitesse de descente homogène.
-      tap.wfCtx.drawImage(tap.wf, 0, 0, tap.wfW, tap.wfH - scrollRows, 0, scrollRows, tap.wfW, tap.wfH - scrollRows);
-    }
-    const row = tap.wfRow;
-    const data = row.data;
-    for (let x = 0; x < tap.wfW; x++) {
-      const k = Math.max(1, Math.min(maxBin, Math.round((x / Math.max(1, tap.wfW - 1)) * maxBin)));
-      const [r, gg, b] = radeWaterfallColor(spec.db[k]);
-      const o = x * 4;
-      data[o] = r; data[o + 1] = gg; data[o + 2] = b; data[o + 3] = 255;
-    }
-    for (let y = 0; y < scrollRows; y++) tap.wfCtx.putImageData(row, 0, y);
-    tap.wfHasData = true;
-
-    g.imageSmoothingEnabled = false;
-    g.drawImage(tap.wf, 0, 0, W, plotH);
-
-    // Repères de fréquence, même style que les spectres.
-    const freqSize = desktopLabels ? 11 : 10;
-    g.font = `600 ${freqSize}px "DejaVu Sans Mono", monospace`;
-    g.textAlign = 'center';
-    g.textBaseline = 'bottom';
-    for (let hz = 0; hz <= cfg.maxHz; hz += 1000) {
-      const x = clamp((hz / cfg.maxHz) * W, 0, W);
-      g.strokeStyle = 'rgba(255,176,58,.18)';
-      g.beginPath(); g.moveTo(Math.round(x) + .5, 0); g.lineTo(Math.round(x) + .5, plotH); g.stroke();
-      const label = hz === 0 ? '0' : (hz / 1000) + 'k';
-      const lx = clamp(x, 4, W - 4);
-      g.strokeStyle = 'rgba(2,7,10,.88)';
-      g.fillStyle = '#ffb03a';
-      g.lineWidth = 2.5;
-      g.strokeText(label, lx, H - 1);
-      g.fillText(label, lx, H - 1);
-    }
-    g.strokeStyle = 'rgba(180,230,240,.22)';
-    g.strokeRect(.5, .5, W - 1, plotH - 1);
-  }
-
   function drawRadeMicEnvelope(tap) {
     const canvas = document.getElementById('radeMicSpectrum');
     if (!canvas) return null;
@@ -3385,11 +3295,7 @@
 
     // Voie reçue (RX).
     const rxSpec = drawRadeSpectrumFrame('rx', sp.rx);
-    drawRadeWaterfallFrame(sp.rx, rxSpec, RADE_SPECTRUM_LAYOUT.rx);
     if (rxSpec) {
-      setRadePill('radeWaterfallVerdict', { level: state.rade.enabled ? 'ok' : 'idle', label: state.rade.enabled ? 'LIVE' : 'RX INACTIF' });
-      setRadePanelText('radeWaterfallLevel', 'LIVE');
-      setRadePanelText('radeWaterfallDetail', '0–4 kHz · historique');
       const bandSnr = RS.estimateBandSnr(rxSpec, sp.rx.ctx.sampleRate);
       const sync = !!state.rade.sync;
       const verdict = RS.classifyRx({
@@ -3415,8 +3321,6 @@
       setRadePill('radeRxSpecVerdict', { level: 'idle', label: 'AUDIO RX INACTIF' });
       setRadePanelText('radeRxSpecLevel', '—');
       setRadePanelText('radeRxSpecDetail', `0–4 kHz · ${state.rade.version === 'v2' ? 'RADE V2 1062–1875' : 'RADE 750–2200'}`);
-      setRadePill('radeWaterfallVerdict', { level: 'idle', label: 'RX INACTIF' });
-      setRadePanelText('radeWaterfallLevel', '—');
     }
   }
 
@@ -4401,8 +4305,7 @@
     if (overlay) overlay.hidden = false;
     embedModeOverlay(overlay);
     state.rade.spectra.lastDraw = 0;
-    // Affiche immédiatement les trois panneaux, avant même le premier audio.
-    drawRadeWaterfallFrame(null, null, RADE_SPECTRUM_LAYOUT.rx);
+    // Affiche immédiatement les panneaux RX et micro, avant même le premier audio.
     drawRadeMicEnvelope(null);
     updateRadeMeta(S);
     refreshAudioTap();

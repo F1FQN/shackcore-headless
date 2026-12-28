@@ -46,10 +46,9 @@ test('La palette waterfall est un arc-en-ciel contrasté', () => {
   assert.ok(has(([, r, g, b]) => r > 220 && g > 50 && g < 110 && b < 80), 'rouge adouci');
 });
 
-test('La palette classique, les spectres secondaires et RADE partagent les mêmes arrêts', () => {
+test('La palette classique et les spectres secondaires partagent les mêmes arrêts', () => {
   assert.match(app, /function waterfallColorAt\(t, stops = WATERFALL_COLOR_STOPS\)/);
   assert.match(app, /const \[rr, gg, bb\] = waterfallColorAt\(t\);/);
-  assert.match(app, /function radeWaterfallColor\([\s\S]*?return waterfallColorAt\(waterfallContrast\(t\)\);/);
   assert.match(app, /function waterfallContrast\(t\)/);
   assert.match(app, /t = waterfallContrast\(t\);/);
   assert.doesNotMatch(app, /RADE_WF_STOPS/);

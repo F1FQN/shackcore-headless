@@ -27,7 +27,6 @@ test('RADE : fenêtre, bouton de mode et intégration audio déclarés', () => {
   assert.match(html, /id="radeMonitor"/);
   assert.match(html, /id="radeCustomFreq"/);
   assert.match(html, /id="radeMessage"/);
-  assert.match(html, /id="radeWaterfall"/);
   assert.match(html, /id="radeHelp"/);
   assert.match(html, /id="radeHelpOverlay"/);
   assert.equal((html.match(/data-mode-help=/g) || []).length, 5);
@@ -41,7 +40,8 @@ test('RADE : fenêtre, bouton de mode et intégration audio déclarés', () => {
   assert.ok(!/id="radeStop"/.test(html), 'le bouton STOP RADE doit avoir disparu');
   assert.ok(html.indexOf('id="radeEnable"') < html.indexOf('id="radeCq"') && html.indexOf('id="radeCq"') < html.indexOf('id="radeRxOnly"'), 'ordre des boutons RADE');
   assert.match(html, /FROM MIC/);
-  assert.match(html, /WATERFALL/);
+  assert.ok(!/id="radeWaterfall"/.test(html));
+  assert.ok(!/data-rade-spectrum="waterfall"/.test(html));
   assert.match(html, /id="radeMessageClear"/);
   assert.ok(!/class="rade-gains"/.test(html), 'les gains RADE dupliqués doivent avoir disparu');
   assert.ok(!/id="radeMic"/.test(html), 'le potentiomètre GAIN MIC RADE doit avoir disparu');
