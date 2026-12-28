@@ -264,6 +264,7 @@
   const CW_DEFAULT_FILTER = 1;   // filtre le plus large du poste : meilleur décodage CW
   const RTTY_DEFAULT_FILTER = 1; // 500 Hz : adapté au shift AFSK de 170 Hz
   const RTTY_FILTER_WIDTHS = [500, 250, 50];
+  const SSTV_DEFAULT_FILTER = 1; // 2400 Hz : meilleur compromis pour le SSTV
   const SSTV_MAX_TX_SEC = 330; // modes PD longs + marge de sécurité
 
   const TUNE_STEPS = [10, 100, 1000, 5000, 9000, 10000, 12500, 25000];
@@ -455,7 +456,7 @@
     },
     sstv: {
       open: false, decoder: null, band: null, mode: 'M1', modeId: 3, modes: [], wasmReady: false, useWasm: false, returnCtx: null,
-      sideband: 'USB', filter: 1, switchingUntil: 0, sourceImage: null, rxImage: null,
+      sideband: 'USB', filter: SSTV_DEFAULT_FILTER, switchingUntil: 0, sourceImage: null, rxImage: null,
       rx: { chunks: [], length: 0, sampleRate: 48000, lastSignalAt: 0, started: false, timer: null, decoding: false },
       tx: { active: false, ctx: null, source: null, sink: null, mediaDest: null, timer: null },
       autoSave: false, autoSaveDir: '', autoSaveBusy: false, autoSaveSaved: 0, lastSavedSeq: 0, slantPx: 0, rxOriginal: null, cwId: true,
@@ -772,7 +773,7 @@
     state.sstv.band = band;
     state.sstv.sideband = sstvSidebandForFreq(freq);
     state.sstv.switchingUntil = Date.now() + 2500;
-    state.sstv.filter = 1;
+    state.sstv.filter = SSTV_DEFAULT_FILTER;
     const overlay = $('#sstvOverlay');
     if (!overlay) return;
     overlay.hidden = false;
@@ -796,7 +797,7 @@
     if (state.sstv.autoSave) void syncSstvAutoSaveServer(true);
     await cmd('setMode', { value: modeForAudioData('SSTV', state.sstv.sideband) }, { silent: true });
     await cmd('setFreq', { value: freq, autoSideband: false }, { silent: true });
-    await cmd('setFilter', { value: 1 }, { silent: true });
+    await cmd('setFilter', { value: SSTV_DEFAULT_FILTER }, { silent: true });
     await applyModeProfile('SSTV');
     updateSstvMeta();
     toast(`SSTV ${modeForAudioData('SSTV', state.sstv.sideband)} — ${fmtMhz(freq)} MHz`, 'info', 2600);
@@ -843,6 +844,14 @@
       state.sstv.sideband = sideMode;
       const side = $('#sstvSideband'); if (side) side.value = sideMode;
     }
+    // Une restauration asynchrone du mode précédent (RTTY 500 Hz, etc.) peut
+    // réécrire le filtre après l'ouverture. SSTV doit rester sur FIL1 par défaut,
+    // ou sur le filtre explicitement choisi par l'opérateur.
+    const wantedFilter = clamp(Math.trunc(Number(state.sstv.filter)) || SSTV_DEFAULT_FILTER, 1, 3);
+    if (Number(S.radio.filter) !== wantedFilter && Date.now() >= (state.sstv.filterRequestedUntil || 0)) {
+      state.sstv.filterRequestedUntil = Date.now() + 1200;
+      cmd('setFilter', { value: wantedFilter }, { silent: true });
+    }
     updateSstvMeta(S);
     updateSstvTxUi();
   }
@@ -857,7 +866,7 @@
       : state.audio.active ? 'AUDIO RX ACTIF' : 'AUDIO RX INACTIF');
     setText('sstvSidebandState', state.sstv.sideband);
     setText('sstvTxState', state.sstv.tx.active ? 'ÉMISSION' : 'PRÊT');
-    $$('#sstvFilter button').forEach((b) => b.classList.toggle('active', Number(b.dataset.sstvFilter) === S.radio.filter));
+    $$('#sstvFilter button').forEach((b) => b.classList.toggle('active', Number(b.dataset.sstvFilter) === (state.sstv.filter || SSTV_DEFAULT_FILTER)));
   }
 
   async function applySstvBand(bandName) {
@@ -871,7 +880,7 @@
     const sideEl = $('#sstvSideband'); if (sideEl) sideEl.value = side;
     await cmd('setMode', { value: modeForAudioData('SSTV', side) }, { silent: true });
     await cmd('setFreq', { value: hz, autoSideband: false }, { silent: true });
-    await cmd('setFilter', { value: state.sstv.filter || 1 }, { silent: true });
+    await cmd('setFilter', { value: state.sstv.filter || SSTV_DEFAULT_FILTER }, { silent: true });
     updateSstvMeta();
   }
 
@@ -882,13 +891,13 @@
     const side = $('#sstvSideband'); if (side) side.value = sb;
     (async () => {
       await cmd('setMode', { value: modeForAudioData('SSTV', sb) }, { silent: true });
-      await cmd('setFilter', { value: state.sstv.filter || 1 }, { silent: true });
+      await cmd('setFilter', { value: state.sstv.filter || SSTV_DEFAULT_FILTER }, { silent: true });
     })();
     updateSstvMeta();
   }
 
   async function setSstvFilter(value) {
-    const n = clamp(Math.trunc(Number(value)) || 1, 1, 3);
+    const n = clamp(Math.trunc(Number(value)) || SSTV_DEFAULT_FILTER, 1, 3);
     state.sstv.filter = n;
     await cmd('setFilter', { value: n }, { silent: true });
     updateSstvMeta();
