@@ -10290,6 +10290,16 @@
     cmd('setScope', { span: next });
   }
 
+  function nearestScopeSpan(value) {
+    const span = Number(value) || 50000;
+    return SCOPE_SPANS.reduce((best, candidate) => Math.abs(candidate - span) < Math.abs(best - span) ? candidate : best, SCOPE_SPANS[0]);
+  }
+
+  function scopePinchSpan(startSpan, scale) {
+    const ratio = Math.max(0.05, Number(scale) || 1);
+    return nearestScopeSpan((Number(startSpan) || 50000) / ratio);
+  }
+
   function toggleHold() {
     const S = state.snapshot;
     if (!S) return;
@@ -11104,14 +11114,53 @@
       // Glissement horizontal au doigt sur le waterfall : le pas de réglage
       // suit le tuneStep courant, comme la molette sur ordinateur.
       let scopeTouch = null;
+      let scopePinch = null;
       const touchStep = 16;
+      const scopePinchEnabled = () => window.matchMedia?.('(orientation: portrait), (max-aspect-ratio: 1/1)')?.matches === true;
+      const pinchDistance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      // Le changement de span est envoyé au poste quand le palier change, avec
+      // un léger anti-rebond pour ne pas saturer la liaison CI-V.
+      const sendScopePinch = (span, force = false) => {
+        if (!scopePinch) return;
+        scopePinch.target = span;
+        if (span === scopePinch.lastSent) return;
+        const now = performance.now();
+        if (!force && now - scopePinch.lastSentAt < 90) return;
+        scopePinch.lastSent = span;
+        scopePinch.lastSentAt = now;
+        scopeSpanPending = span;
+        scopeSpanPendingAt = Date.now();
+        const text = fmtSpan(span);
+        setText('scopeSpan', text);
+        setText('spanValue', text);
+        cmd('setScope', { span });
+      };
       zone.addEventListener('touchstart', (e) => {
-        if (e.touches.length !== 1) { scopeTouch = null; return; }
+        if (e.touches.length === 2 && scopePinchEnabled()) {
+          const [a, b] = e.touches;
+          const span = Number(state.snapshot?.scope?.span) || 50000;
+          scopePinch = {
+            startDistance: Math.max(20, pinchDistance(a, b)),
+            startSpan: span, target: span, lastSent: span, lastSentAt: 0,
+          };
+          scopeTouch = null;
+          state.scopeTouchMoved = true;
+          return;
+        }
+        if (e.touches.length !== 1) { scopeTouch = null; scopePinch = null; return; }
+        scopePinch = null;
         const t = e.touches[0];
         state.scopeTouchMoved = false;
         scopeTouch = { startX: t.clientX, startY: t.clientY, lastX: t.clientX, acc: 0, moved: false };
       }, { passive: true });
       zone.addEventListener('touchmove', (e) => {
+        if (scopePinch) {
+          if (e.touches.length !== 2) return;
+          e.preventDefault();
+          const [a, b] = e.touches;
+          sendScopePinch(scopePinchSpan(scopePinch.startSpan, pinchDistance(a, b) / scopePinch.startDistance));
+          return;
+        }
         if (!scopeTouch || e.touches.length !== 1) return;
         const t = e.touches[0];
         // Un geste franchement vertical appartient au réglage de fréquence,
@@ -11132,11 +11181,18 @@
           state.scopeTouchMoved = true;
         }
       }, { passive: false });
-      zone.addEventListener('touchend', () => {
+      zone.addEventListener('touchend', (e) => {
+        if (scopePinch) {
+          if (e.touches.length < 2) {
+            sendScopePinch(scopePinch.target, true);
+            scopePinch = null;
+          }
+          state.scopeTouchMoved = true;
+        }
         if (scopeTouch?.moved) state.scopeTouchMoved = true;
-        scopeTouch = null;
+        if (e.touches.length === 0) scopeTouch = null;
       }, { passive: true });
-      zone.addEventListener('touchcancel', () => { scopeTouch = null; }, { passive: true });
+      zone.addEventListener('touchcancel', () => { scopeTouch = null; scopePinch = null; }, { passive: true });
       // Glissement à la souris, bouton gauche maintenu : même geste que le
       // doigt, avec un pas de 10 kHz. Le clic simple reste un réglage direct.
       let mouseDrag = null;
@@ -11613,8 +11669,11 @@
   }
 
   function renderScopeHud(S) {
-    if (scopeSpanPending !== null && Number(S.scope.span) === scopeSpanPending) scopeSpanPending = null;
-    const spanText = fmtSpan(S.scope.span);
+    if (scopeSpanPending !== null
+      && (Number(S.scope.span) === scopeSpanPending || Date.now() - scopeSpanPendingAt >= 1500)) {
+      scopeSpanPending = null;
+    }
+    const spanText = fmtSpan(scopeSpanPending ?? S.scope.span);
     setText('scopeSpan', spanText);
     setText('spanValue', spanText);
     const spanBtn = $('#spanBtn');
