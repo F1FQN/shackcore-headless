@@ -2991,11 +2991,13 @@
     g.fillStyle = '#02070a';
     g.fillRect(0, 0, W, H);
 
-    const axisH = 11;
+    const desktopLabels = document.body.classList.contains('desktop-shell');
+    const axisH = desktopLabels ? 17 : 16;
     const plotH = Math.max(18, H - axisH);
     const floorDb = RS.SPEC.spectrumFloorDb;
     const yFor = (db) => plotH - clamp((db - floorDb) / (0 - floorDb), 0, 1) * plotH;
     const xFor = (hz) => clamp((hz / cfg.maxHz) * W, 0, W);
+    const freqStep = kind === 'mic' ? 2000 : 1000;
 
     // Bande utile (voix pour le micro, OFDM RADE V1 pour la réception).
     const bx0 = xFor(cfg.bandLow);
@@ -3011,37 +3013,55 @@
     g.stroke();
     g.setLineDash([]);
     g.fillStyle = `rgba(${cfg.rgb},.62)`;
-    g.font = '5.5px "DejaVu Sans Mono", monospace';
+    g.font = `${desktopLabels ? 9 : 8}px "DejaVu Sans Mono", monospace`;
     g.textAlign = 'center';
     g.textBaseline = 'top';
     g.fillText(cfg.bandLabel, (bx0 + bx1) / 2, 2);
 
-    // Grille horizontale en dBFS.
-    g.font = '6px "DejaVu Sans Mono", monospace';
-    g.textAlign = 'left';
-    g.textBaseline = 'middle';
+    // Grilles orange comme le spectre principal ; les libellés sont tracés
+    // après la trace pour rester lisibles.
     for (let db = -20; db >= floorDb + 1; db -= 20) {
       const y = yFor(db);
-      g.strokeStyle = 'rgba(45,130,145,.14)';
+      g.strokeStyle = 'rgba(255,176,58,.12)';
       g.beginPath(); g.moveTo(0, Math.round(y) + .5); g.lineTo(W, Math.round(y) + .5); g.stroke();
-      g.fillStyle = 'rgba(80,150,160,.5)';
-      g.fillText(String(db), 2, y);
     }
-    g.fillStyle = 'rgba(80,150,160,.5)';
-    g.textBaseline = 'top';
-    g.fillText('0', 2, 1);
-
-    // Grille verticale en kHz.
-    const step = kind === 'mic' ? 2000 : 1000;
-    g.textAlign = 'center';
-    g.textBaseline = 'bottom';
-    for (let hz = 0; hz <= cfg.maxHz; hz += step) {
+    for (let hz = 0; hz <= cfg.maxHz; hz += freqStep) {
       const x = xFor(hz);
-      g.strokeStyle = 'rgba(45,130,145,.14)';
+      g.strokeStyle = 'rgba(255,176,58,.12)';
       g.beginPath(); g.moveTo(Math.round(x) + .5, 0); g.lineTo(Math.round(x) + .5, plotH); g.stroke();
-      g.fillStyle = 'rgba(63,119,131,.9)';
-      g.fillText(hz === 0 ? '0' : (hz / 1000) + 'k', clamp(x, 4, W - 4), H - 1);
     }
+
+    const drawRadeAxes = () => {
+      const freqSize = desktopLabels ? 11 : 10;
+      const dbValues = [];
+      for (let db = 0; db > floorDb; db -= 20) dbValues.push(db);
+      const dbSize = Math.min(desktopLabels ? 9 : 8, Math.max(7, Math.floor((plotH - 4) / Math.max(1, dbValues.length))));
+      g.strokeStyle = 'rgba(2,7,10,.88)';
+      g.fillStyle = '#ffb03a';
+      g.lineWidth = 2.5;
+      g.font = `600 ${dbSize}px "DejaVu Sans Mono", monospace`;
+      g.textAlign = 'left';
+      g.textBaseline = 'middle';
+      const dbTop = dbSize / 2 + 2;
+      const dbBottom = Math.max(dbTop, plotH - dbSize / 2 - 2);
+      dbValues.forEach((db) => {
+        const ly = clamp(yFor(db), dbTop, dbBottom);
+        const label = db + ' dB';
+        g.strokeText(label, 2, ly);
+        g.fillText(label, 2, ly);
+      });
+      g.font = `600 ${freqSize}px "DejaVu Sans Mono", monospace`;
+      g.textAlign = 'center';
+      g.textBaseline = 'bottom';
+      for (let hz = 0; hz <= cfg.maxHz; hz += freqStep) {
+        const x = xFor(hz);
+        const label = hz === 0 ? '0' : (hz / 1000) + 'k';
+        const lx = clamp(x, 4, W - 4);
+        g.strokeText(label, lx, H - 1);
+        g.fillText(label, lx, H - 1);
+      }
+      g.lineWidth = 1;
+    };
 
     if (!tap) {
       drawRadeSpectrumPlaceholder(
@@ -3049,6 +3069,7 @@
         kind === 'mic' ? 'MICRO INACTIF' : 'AUDIO RX INACTIF',
         kind === 'mic' ? 'ACTIVEZ RADE POUR OUVRIR LA VOIE TX' : 'ACTIVEZ RADE POUR OUVRIR LA VOIE RX'
       );
+      drawRadeAxes();
       return null;
     }
 
@@ -3105,6 +3126,7 @@
     g.shadowBlur = 5;
     g.stroke();
     g.shadowBlur = 0;
+    drawRadeAxes();
 
     return spec;
   }
@@ -3148,7 +3170,8 @@
     g.fillStyle = '#000';
     g.fillRect(0, 0, W, H);
 
-    const axisH = 11;
+    const desktopLabels = document.body.classList.contains('desktop-shell');
+    const axisH = desktopLabels ? 17 : 16;
     const plotH = Math.max(20, H - axisH);
     if (!tap || !spec || !tap.wf) {
       drawRadeSpectrumPlaceholder(g, W, H, 'WATERFALL RX INACTIF', 'ACTIVEZ RADE POUR OUVRIR LA VOIE RX');
@@ -3177,16 +3200,22 @@
     g.imageSmoothingEnabled = false;
     g.drawImage(tap.wf, 0, 0, W, plotH);
 
-    // Repères de fréquence.
-    g.font = '6px "DejaVu Sans Mono", monospace';
+    // Repères de fréquence, même style que les spectres.
+    const freqSize = desktopLabels ? 11 : 10;
+    g.font = `600 ${freqSize}px "DejaVu Sans Mono", monospace`;
     g.textAlign = 'center';
     g.textBaseline = 'bottom';
     for (let hz = 0; hz <= cfg.maxHz; hz += 1000) {
       const x = clamp((hz / cfg.maxHz) * W, 0, W);
-      g.strokeStyle = 'rgba(180,230,240,.16)';
+      g.strokeStyle = 'rgba(255,176,58,.18)';
       g.beginPath(); g.moveTo(Math.round(x) + .5, 0); g.lineTo(Math.round(x) + .5, plotH); g.stroke();
-      g.fillStyle = 'rgba(130,190,200,.8)';
-      g.fillText(hz === 0 ? '0' : (hz / 1000) + 'k', clamp(x, 4, W - 4), H - 1);
+      const label = hz === 0 ? '0' : (hz / 1000) + 'k';
+      const lx = clamp(x, 4, W - 4);
+      g.strokeStyle = 'rgba(2,7,10,.88)';
+      g.fillStyle = '#ffb03a';
+      g.lineWidth = 2.5;
+      g.strokeText(label, lx, H - 1);
+      g.fillText(label, lx, H - 1);
     }
     g.strokeStyle = 'rgba(180,230,240,.22)';
     g.strokeRect(.5, .5, W - 1, plotH - 1);
@@ -7539,26 +7568,18 @@
     ctx.fillStyle = '#02070a';
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = 'rgba(45, 130, 145, .18)';
+    // Même grille orange que le spectre principal. Les libellés sont
+    // dessinés après la trace et le waterfall par drawSpectrumRail().
     ctx.lineWidth = 1;
-    ctx.font = '7px "DejaVu Sans Mono", monospace';
-    ctx.textBaseline = 'bottom';
     for (let i = 0; i <= 6; i++) {
       const x = (i / 6) * W;
+      ctx.strokeStyle = 'rgba(255, 176, 58, .28)';
       ctx.beginPath(); ctx.moveTo(Math.round(x) + .5, 0); ctx.lineTo(Math.round(x) + .5, specH); ctx.stroke();
-      const hz = center - span / 2 + (span * i) / 6;
-      ctx.fillStyle = '#3f7783';
-      ctx.textAlign = i === 0 ? 'left' : i === 6 ? 'right' : 'center';
-      ctx.fillText(fmtHz(Math.round(hz / 1000) * 1000), clamp(x, 3, W - 3), specH - 2);
     }
     for (let i = 0; i <= 4; i++) {
-      const dbm = topDbm - (i / 4) * (topDbm - bottomDbm);
       const y = (i / 4) * specH;
-      ctx.strokeStyle = 'rgba(45, 130, 145, .12)';
+      ctx.strokeStyle = 'rgba(255, 176, 58, .12)';
       ctx.beginPath(); ctx.moveTo(0, Math.round(y) + .5); ctx.lineTo(W, Math.round(y) + .5); ctx.stroke();
-      ctx.fillStyle = 'rgba(80, 150, 160, .5)';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(dbm + ' dB', 3, Math.min(specH - 6, y + 6));
     }
 
     if (!bins || !bins.length) {
@@ -7615,6 +7636,7 @@
       ctx.fillStyle = 'rgba(70, 220, 255, .16)';
       ctx.fillRect(0, waterTop, W, 1);
     }
+    drawSpectrumRail(ctx, W, specH, center, span, topDbm, bottomDbm, { fit: true });
     if (S.radio.ptt) {
       ctx.strokeStyle = 'rgba(255, 75, 62, .8)'; ctx.lineWidth = 1;
       ctx.strokeRect(.5, .5, W - 1, H - 1);
@@ -7623,6 +7645,65 @@
       ctx.textAlign = 'right'; ctx.textBaseline = 'top';
       ctx.fillText('TX', W - 7, 6);
     }
+  }
+
+  // Graduations du spectre principal, réutilisées par les modes secondaires.
+  // Un mode secondaire peut réduire la taille à la hauteur disponible, mais
+  // conserve la palette, le contour sombre et la disposition du principal.
+  function drawSpectrumRail(ctx, W, specH, center, span, topDbm, bottomDbm, options = {}) {
+    const desktopLabels = options.desktopLabels ?? document.body.classList.contains('desktop-shell');
+    const fit = options.fit === true;
+    const compactLabels = options.compactLabels ?? W < (fit
+      ? (desktopLabels ? 660 : 560)
+      : (desktopLabels ? 900 : 660));
+    let gradSize = desktopLabels ? 16 : 11;
+    let dbSize = desktopLabels ? 16 : 10;
+    if (fit) {
+      const cap = Math.max(7, Math.floor((specH - 18) / 6));
+      gradSize = Math.min(gradSize, cap);
+      dbSize = Math.min(dbSize, cap);
+    }
+    ctx.textBaseline = 'bottom';
+    ctx.font = `600 ${gradSize}px "DejaVu Sans Mono", monospace`;
+    ctx.fillStyle = '#ffb03a';
+    ctx.strokeStyle = 'rgba(2, 7, 10, .88)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i <= 6; i++) {
+      if (compactLabels && i % 2 === 1) continue;
+      const x = (i / 6) * W;
+      const hz = center - span / 2 + (span * i) / 6;
+      const label = fmtHz(Math.round(hz / 1000) * 1000);
+      if (i === 0) ctx.textAlign = 'left';
+      else if (i === 6) ctx.textAlign = 'right';
+      else ctx.textAlign = 'center';
+      const lx = clamp(x, 3, W - 3);
+      const ly = specH - (desktopLabels ? 12 : 9);
+      ctx.strokeText(label, lx, ly);
+      ctx.fillText(label, lx, ly);
+      ctx.beginPath();
+      ctx.strokeStyle = 'rgba(255, 176, 58, .72)';
+      ctx.lineWidth = 1.2;
+      ctx.moveTo(Math.round(x) + .5, specH - 6);
+      ctx.lineTo(Math.round(x) + .5, specH);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(2, 7, 10, .88)';
+      ctx.lineWidth = 3;
+    }
+    ctx.font = `600 ${dbSize}px "DejaVu Sans Mono", monospace`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i <= 4; i++) {
+      const dbm = topDbm - (i / 4) * (topDbm - bottomDbm);
+      const dbTop = dbSize / 2 + 3;
+      const dbBottom = Math.max(dbTop, specH - (desktopLabels ? 12 : 9) - gradSize - dbSize / 2 - 2);
+      const ly = fit
+        ? dbTop + (i / 4) * (dbBottom - dbTop)
+        : Math.min(specH - (desktopLabels ? 42 : 32), (i / 4) * specH + 6);
+      const label = dbm + ' dB';
+      ctx.strokeText(label, 3, ly);
+      ctx.fillText(label, 3, ly);
+    }
+    ctx.lineWidth = 1;
   }
 
   function drawCwSpectrum(ts) {
@@ -11304,48 +11385,7 @@
       ctx.fillRect(0, waterTop, W, 1);
     }
 
-    // Graduations de fréquence et de niveau, tracées au-dessus du spectre et
-    // du waterfall pour rester lisibles.
-    const gradSize = desktopLabels ? 16 : 11;
-    const compactLabels = W < (desktopLabels ? 900 : 660);
-    ctx.textBaseline = 'bottom';
-    ctx.font = `600 ${gradSize}px "DejaVu Sans Mono", monospace`;
-    ctx.fillStyle = '#ffb03a';
-    ctx.strokeStyle = 'rgba(2, 7, 10, .88)';
-    ctx.lineWidth = 3;
-    for (let i = 0; i <= 6; i++) {
-      if (compactLabels && i % 2 === 1) continue;
-      const x = (i / 6) * W;
-      const hz = center - span / 2 + span * i / 6;
-      const label = fmtHz(Math.round(hz / 1000) * 1000);
-      if (i === 0) ctx.textAlign = 'left';
-      else if (i === 6) ctx.textAlign = 'right';
-      else ctx.textAlign = 'center';
-      const lx = clamp(x, 3, W - 3);
-      const ly = specH - (desktopLabels ? 12 : 9);
-      ctx.strokeText(label, lx, ly);
-      ctx.fillText(label, lx, ly);
-      ctx.beginPath();
-      ctx.strokeStyle = 'rgba(255, 176, 58, .72)';
-      ctx.lineWidth = 1.2;
-      ctx.moveTo(Math.round(x) + .5, specH - 6);
-      ctx.lineTo(Math.round(x) + .5, specH);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(2, 7, 10, .88)';
-      ctx.lineWidth = 3;
-    }
-    const dbSize = desktopLabels ? 16 : 10;
-    ctx.font = `600 ${dbSize}px "DejaVu Sans Mono", monospace`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    for (let i = 0; i <= 4; i++) {
-      const dbm = topDbm - (i / 4) * (topDbm - bottomDbm);
-      const y = (i / 4) * specH;
-      const ly = Math.min(specH - (desktopLabels ? 42 : 32), y + 6);
-      const label = dbm + ' dB';
-      ctx.strokeText(label, 3, ly);
-      ctx.fillText(label, 3, ly);
-    }
+    drawSpectrumRail(ctx, W, specH, center, span, topDbm, bottomDbm, { desktopLabels });
     ctx.lineWidth = 1;
 
     // Curseur.

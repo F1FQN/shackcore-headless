@@ -12,7 +12,7 @@ test('JS8 : la réception occupe la hauteur disponible en paysage', () => {
   assert.match(html, /<section class="js8-log-card">/);
   assert.match(css, /@media \(orientation: landscape\) and \(min-aspect-ratio: 1\/1\)/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \{ overflow-y: hidden; \}/);
-  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \.cw-spectrum-card \{ flex-basis: 90px; \}/);
+  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \.cw-spectrum-card \{ flex-basis: 220px; \}/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \.js8-log-card \{ flex: 1; min-height: 0; overflow: hidden; \}/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \.js8-side \{ overflow-y: auto; \}/);
 });
