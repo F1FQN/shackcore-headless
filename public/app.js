@@ -46,6 +46,7 @@
   }
 
   const SCOPE_SPANS = [5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000];
+  const WATERFALL_SCROLL_ROWS = 2;
   let scopeSpanPending = null;
   let scopeSpanPendingAt = 0;
 
@@ -3217,8 +3218,10 @@
       tap.wfCtx.fillStyle = '#000';
       tap.wfCtx.fillRect(0, 0, tap.wfW, tap.wfH);
     } else {
-      // Nouvelle ligne en haut, historique vers le bas.
-      tap.wfCtx.drawImage(tap.wf, 0, 0, tap.wfW, tap.wfH - 1, 0, 1, tap.wfW, tap.wfH - 1);
+      // Nouvelles lignes en haut, historique vers le bas. Le pas est commun
+      // au waterfall principal pour une vitesse de descente homogène.
+      const step = Math.min(tap.wfH, WATERFALL_SCROLL_ROWS);
+      tap.wfCtx.drawImage(tap.wf, 0, 0, tap.wfW, tap.wfH - step, 0, step, tap.wfW, tap.wfH - step);
     }
     const row = tap.wfRow;
     const data = row.data;
@@ -3228,7 +3231,7 @@
       const o = x * 4;
       data[o] = r; data[o + 1] = gg; data[o + 2] = b; data[o + 3] = 255;
     }
-    tap.wfCtx.putImageData(row, 0, 0);
+    for (let y = 0; y < Math.min(tap.wfH, WATERFALL_SCROLL_ROWS); y++) tap.wfCtx.putImageData(row, 0, y);
     tap.wfHasData = true;
 
     g.imageSmoothingEnabled = false;
@@ -11411,8 +11414,9 @@
       sc.wfSeeded = true;
       for (let y = 0; y < h; y++) sc.wfCtx.putImageData(makeRow(7), 0, y);
     } else {
-      sc.wfCtx.drawImage(wf, 0, 0, wf.width, h - 1, 0, 1, wf.width, h - 1);
-      sc.wfCtx.putImageData(makeRow(1.2), 0, 0);
+      const step = Math.min(h, WATERFALL_SCROLL_ROWS);
+      sc.wfCtx.drawImage(wf, 0, 0, wf.width, h - step, 0, step, wf.width, h - step);
+      for (let y = 0; y < step; y++) sc.wfCtx.putImageData(makeRow(1.2), 0, y);
     }
   }
 
