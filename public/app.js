@@ -2775,7 +2775,7 @@
     try { rx.inputAnalyser.disconnect(rx.outputGainNode); rade.rawRxConnected = false; } catch (_) {}
     rade.rxGain = rx.ctx.createGain();
     rade.monitor = false;
-    rade.rxGain.gain.value = state.audio.volume;
+    rade.rxGain.gain.value = pcOutputGain();
     // Passer par l'analyseur de sortie permet au bargraphe RADE (et au
     // bargraphe PC de l'écran principal) de suivre la voix synthétisée.
     rade.rxGain.connect(rx.outputAnalyser);
@@ -2841,14 +2841,14 @@
         try { rx.inputAnalyser.connect(rx.outputGainNode); rade.rawRxConnected = true; } catch (_) {}
       }
       if (rx.outputGainNode && rx.ctx) {
-        rx.outputGainNode.gain.setTargetAtTime(state.audio.volume, rx.ctx.currentTime, 0.02);
+        rx.outputGainNode.gain.setTargetAtTime(pcOutputGain(), rx.ctx.currentTime, 0.02);
       }
       if (rade.rxGain) rade.rxGain.gain.setTargetAtTime(0, rx.ctx?.currentTime || 0, 0.02);
     } else {
       if (rade.rawRxConnected && rx.inputAnalyser && rx.outputGainNode) {
         try { rx.inputAnalyser.disconnect(rx.outputGainNode); rade.rawRxConnected = false; } catch (_) {}
       }
-      if (rade.rxGain) rade.rxGain.gain.setTargetAtTime(state.audio.volume, rx.ctx?.currentTime || 0, 0.02);
+      if (rade.rxGain) rade.rxGain.gain.setTargetAtTime(pcOutputGain(), rx.ctx?.currentTime || 0, 0.02);
     }
     updateRadeTxUi();
   }
@@ -11640,6 +11640,11 @@
 
   // ------------------------------------------------------------- audio USB
   const AUDIO_PREFS_KEY = 'shackcore.audio.v2';
+  // Le volume PC est un gain logiciel : +6 dB par rapport à l'ancien réglage.
+  const PC_OUTPUT_GAIN = 2;
+  function pcOutputGain() {
+    return clamp(Number(state.audio.volume) || 0, 0, 1) * PC_OUTPUT_GAIN;
+  }
   let audioTestToken = 0;
   let audioRefreshSeq = 0;
   let audioRefreshTimer = null;
@@ -12490,7 +12495,7 @@
     inputAnalyser.fftSize = 2048;
     inputAnalyser.smoothingTimeConstant = 0.72;
     const outputGainNode = ctx.createGain();
-    outputGainNode.gain.value = state.audio.monitor ? state.audio.volume : 0;
+    outputGainNode.gain.value = state.audio.monitor ? pcOutputGain() : 0;
     const outputAnalyser = ctx.createAnalyser();
     outputAnalyser.fftSize = 512;
     const mediaDest = ctx.createMediaStreamDestination();
@@ -12683,7 +12688,7 @@
       inputAnalyser.fftSize = 2048;
       inputAnalyser.smoothingTimeConstant = 0.72;
       const outputGainNode = ctx.createGain();
-      outputGainNode.gain.value = state.audio.monitor ? state.audio.volume : 0;
+      outputGainNode.gain.value = state.audio.monitor ? pcOutputGain() : 0;
       const outputAnalyser = ctx.createAnalyser();
       outputAnalyser.fftSize = 512;
       const mediaDest = ctx.createMediaStreamDestination();
@@ -12741,13 +12746,13 @@
     }
     const radeMonitor = !!(state.rade.enabled && state.rade.monitor);
     if (a.outputGainNode && a.ctx) {
-      const target = (a.monitor || radeMonitor) ? a.volume : 0;
+      const target = (a.monitor || radeMonitor) ? pcOutputGain() : 0;
       a.outputGainNode.gain.setTargetAtTime(target, a.ctx.currentTime, 0.02);
     }
     // En RADE, la voix synthétisée passe par rxGain : le potentiomètre de
     // sortie doit agir dessus aussi, y compris pendant la réception.
     if (state.rade.rxGain && a.ctx) {
-      const target = radeMonitor ? 0 : a.volume;
+      const target = radeMonitor ? 0 : pcOutputGain();
       state.rade.rxGain.gain.setTargetAtTime(target, a.ctx.currentTime, 0.02);
     }
     const inGain = $('#audioInputGain');
