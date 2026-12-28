@@ -3169,7 +3169,7 @@
   // Étalement de contraste commun : le plancher de bruit reste bleu profond et
   // les signaux utiles montent plus vite vers le vert, le jaune et le rouge.
   const WATERFALL_BLACK_LEVEL = 0.0;
-  const WATERFALL_WHITE_LEVEL = 0.25;
+  const WATERFALL_WHITE_LEVEL = 0.32;
 
   function waterfallContrast(t) {
     return clamp((Number(t) - WATERFALL_BLACK_LEVEL) / (WATERFALL_WHITE_LEVEL - WATERFALL_BLACK_LEVEL), 0, 1);

@@ -74,5 +74,5 @@ test('L’étalement de contraste sépare bruit, signaux moyens et forts', () =>
   const white = Number(app.match(/const WATERFALL_WHITE_LEVEL = ([0-9.]+);/)[1]);
   assert.ok(black >= 0 && white > black && white < 1);
   assert.equal(black, 0);
-  assert.ok(white <= 0.25);
+  assert.ok(white >= 0.25 && white <= 0.40);
 });
