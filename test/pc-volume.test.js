@@ -31,23 +31,23 @@ function functionSource(name) {
   throw new Error(`${name} incomplet`);
 }
 
-test('Le volume PC applique un gain de 2× (+6 dB)', () => {
-  assert.match(app, /const PC_OUTPUT_GAIN = 2;/);
+test('Le volume PC applique un gain de 3× (environ +9,5 dB)', () => {
+  assert.match(app, /const PC_OUTPUT_GAIN = 3;/);
   const fn = new Function('clamp', 'PC_OUTPUT_GAIN', 'state', `${functionSource('pcOutputGain')}; return pcOutputGain();`)(
-    (v, lo, hi) => Math.min(hi, Math.max(lo, v)), 2, { audio: { volume: 0.7 } }
+    (v, lo, hi) => Math.min(hi, Math.max(lo, v)), 3, { audio: { volume: 0.7 } }
   );
-  assert.equal(fn, 1.4);
+  assert.ok(Math.abs(fn - 2.1) < 1e-9);
   const max = new Function('clamp', 'PC_OUTPUT_GAIN', 'state', `${functionSource('pcOutputGain')}; return pcOutputGain();`)(
-    (v, lo, hi) => Math.min(hi, Math.max(lo, v)), 2, { audio: { volume: 1 } }
+    (v, lo, hi) => Math.min(hi, Math.max(lo, v)), 3, { audio: { volume: 1 } }
   );
-  assert.equal(max, 2);
+  assert.equal(max, 3);
   const silent = new Function('clamp', 'PC_OUTPUT_GAIN', 'state', `${functionSource('pcOutputGain')}; return pcOutputGain();`)(
-    (v, lo, hi) => Math.min(hi, Math.max(lo, v)), 2, { audio: { volume: 0 } }
+    (v, lo, hi) => Math.min(hi, Math.max(lo, v)), 3, { audio: { volume: 0 } }
   );
   assert.equal(silent, 0);
 });
 
-test('Le gain doublé est utilisé sur tous les chemins de réception PC', () => {
+test('Le gain triplé est utilisé sur tous les chemins de réception PC', () => {
   assert.match(app, /outputGainNode\.gain\.value = state\.audio\.monitor \? pcOutputGain\(\) : 0;/g);
   assert.match(app, /if \(a\.outputGainNode && a\.ctx\) \{\s*\n\s*const target = \(a\.monitor \|\| radeMonitor\) \? pcOutputGain\(\) : 0;/);
   assert.match(app, /if \(state\.rade\.rxGain && a\.ctx\) \{\s*\n\s*const target = radeMonitor \? 0 : pcOutputGain\(\);/);

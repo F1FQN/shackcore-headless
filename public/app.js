@@ -11640,8 +11640,8 @@
 
   // ------------------------------------------------------------- audio USB
   const AUDIO_PREFS_KEY = 'shackcore.audio.v2';
-  // Le volume PC est un gain logiciel : +6 dB par rapport à l'ancien réglage.
-  const PC_OUTPUT_GAIN = 2;
+  // Le volume PC est un gain logiciel ×3 par rapport à l'ancien réglage.
+  const PC_OUTPUT_GAIN = 3;
   function pcOutputGain() {
     return clamp(Number(state.audio.volume) || 0, 0, 1) * PC_OUTPUT_GAIN;
   }
