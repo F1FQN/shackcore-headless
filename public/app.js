@@ -5072,6 +5072,14 @@
     return best;
   }
 
+  function amateurBandForFrequency(hz) {
+    const f = Number(hz) || 0;
+    for (const [name, [lo, hi]] of Object.entries(BAND_LIMITS)) {
+      if (f >= lo && f <= hi) return name;
+    }
+    return '';
+  }
+
   function currentBandName(S = state.snapshot) {
     if (S?.radio?.band) return S.radio.band;
     return bandForFrequency(Number(S?.radio?.freq) || 0);
@@ -5302,10 +5310,14 @@
     state.rtty.returnCtx = captureVoiceContext(S);
     state.rtty.open = true;
     state.rtty.error = '';
-    state.rtty.band = currentBandName(S);
+    const freqNow = Number(S.radio.freq) || 0;
+    const amateurBand = amateurBandForFrequency(freqNow);
+    const inBand = !!amateurBand;
+    const call = inBand ? rttyCallingForBand(amateurBand) : 0;
+    const targetFreq = inBand ? call : freqNow;
+    state.rtty.band = amateurBand || 'GEN';
     state.rtty.openedAt = Date.now();
-    const call = rttyCallingForBand(state.rtty.band);
-    state.rtty.sideband = rttySidebandForFreq(call);
+    state.rtty.sideband = rttySidebandForFreq(targetFreq);
     state.rtty.reverse = state.rtty.sideband === 'LSB';
     state.rtty.switchingUntil = Date.now() + 2500;
     const overlay = $('#rttyOverlay');
@@ -5336,12 +5348,15 @@
     updateRttyTxUi();
     resizeRttySpectrum();
     await cmd('setMode', { value: modeForAudioData('RTTY', state.rtty.sideband) }, { silent: true });
-    await cmd('setFreq', { value: call, autoSideband: false }, { silent: true });
+    if (inBand) await cmd('setFreq', { value: call, autoSideband: false }, { silent: true });
     await applyRttyFilterWidth(RTTY_DEFAULT_FILTER);
     await applyModeProfile('RTTY');
-    armModeOpenAlign('RTTY');
+    if (inBand) armModeOpenAlign('RTTY');
     updateRttyMeta();
-    toast(`RTTY ${modeForAudioData('RTTY', state.rtty.sideband)} — ${fmtMhz(call)} MHz`, 'info', 2600);
+    toast(inBand
+      ? `RTTY ${modeForAudioData('RTTY', state.rtty.sideband)} — ${fmtMhz(call)} MHz`
+      : `RTTY ${modeForAudioData('RTTY', state.rtty.sideband)} — ${fmtMhz(targetFreq)} MHz · fréquence conservée`,
+    'info', 2600);
   }
 
   function closeRttyWindow(options = {}) {
@@ -5385,7 +5400,7 @@
       state.rtty.altDecoder?.setReverse(state.rtty.reverse);
       if (state.rtty.serverRx) api('/api/rtty/rx/reverse', { reverse: state.rtty.reverse }).catch(() => {});
     }
-    const band = currentBandName(S);
+    const band = amateurBandForFrequency(Number(S.radio.freq) || 0) || 'GEN';
     if (band !== state.rtty.band) state.rtty.band = band;
     if (S.radio.ptt && state.rtty.auto.active) stopRttyAuto('Pause pendant l’émission');
     updateRttyMeta(S);
@@ -5401,7 +5416,8 @@
       ? 'AUDIO RTTY INDISPONIBLE'
       : state.audio.active ? 'AUDIO RX ACTIF' : 'AUDIO RX INACTIF');
     setText('rttySidebandState', state.rtty.sideband);
-    setText('rttyCalling', `APPEL ${fmtHz(rttyCallingForBand(currentBandName(S)))}`);
+    const band = amateurBandForFrequency(Number(S.radio.freq) || 0);
+    setText('rttyCalling', band ? `APPEL ${fmtHz(rttyCallingForBand(band))}` : 'HORS BANDE');
     setText('rttyTxState', state.rtty.tx.active ? 'ÉMISSION' : 'PRÊT');
     $$('#rttyFilter button').forEach((b) => b.classList.toggle('active', Number(b.dataset.rttyFilter) === (state.rtty.filter || RTTY_DEFAULT_FILTER)));
   }

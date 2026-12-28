@@ -99,8 +99,8 @@ test('Les ouvertures RTTY, SSTV et JS8 utilisent les tables d’appel', () => {
   const rtty = functionSource('openRttyWindow');
   const sstv = functionSource('openSstvWindow');
   const js8 = functionSource('openJs8Window');
-  assert.match(rtty, /const call = rttyCallingForBand\(state\.rtty\.band\)/);
-  assert.match(rtty, /cmd\('setFreq', \{ value: call, autoSideband: false \}/);
+  assert.match(rtty, /const call = inBand \? rttyCallingForBand\(amateurBand\) : 0;/);
+  assert.match(rtty, /if \(inBand\) await cmd\('setFreq', \{ value: call, autoSideband: false \}/);
   assert.match(sstv, /const freq = \(stationCallingRegion\(\) === 'US' \? SSTV_CALLING_US : SSTV_CALLING_EU\)\[band\]/);
   assert.match(sstv, /cmd\('setFreq', \{ value: freq, autoSideband: false \}/);
   assert.match(js8, /const freq = js8CallingForBand\(band\)/);
