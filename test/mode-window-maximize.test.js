@@ -8,13 +8,13 @@ const html = fs.readFileSync('public/index.html', 'utf8');
 const app = fs.readFileSync('public/app.js', 'utf8');
 const css = fs.readFileSync('public/styles.css', 'utf8');
 
-test('JS8 : la réception occupe la hauteur disponible en paysage', () => {
+test('JS8 : fenêtre plein écran et défilement unique', () => {
   assert.match(html, /<section class="js8-log-card">/);
-  assert.match(css, /@media \(orientation: landscape\) and \(min-aspect-ratio: 1\/1\)/);
-  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \{ overflow-y: hidden; \}/);
-  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \.cw-spectrum-card \{ flex-basis: 220px; \}/);
-  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \.js8-log-card \{ flex: 1; min-height: 0; overflow: hidden; \}/);
-  assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.js8-window \.js8-side \{ overflow-y: auto; \}/);
+  assert.match(css, /#js8Overlay\.js8-fullscreen:not\(\[hidden\]\) \{[\s\S]*?position: fixed;/);
+  assert.match(css, /#js8Overlay\.js8-fullscreen \.js8-window \{[\s\S]*?overflow-y: auto;/);
+  assert.match(css, /#js8Overlay\.js8-fullscreen \.js8-window \.js8-side,[\s\S]*?overflow: visible;/);
+  assert.match(css, /#js8Overlay\.js8-fullscreen \.js8-window \.js8-log,[\s\S]*?overflow: visible;/);
+  assert.match(css, /#js8Overlay\.js8-fullscreen \.js8-window \.js8-log-card,[\s\S]*?overflow: visible;/);
 });
 
 test('RADE : bloc QSY agrandi, gains dupliqués retirés et titre V1/V2', () => {

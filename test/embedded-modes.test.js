@@ -16,7 +16,7 @@ function block(source, startMarker) {
   return source.slice(start, source.indexOf('\n  function ', start + startMarker.length));
 }
 
-test('Tous les modes de décodage utilisent le défilement intégré à l’écran', () => {
+test('Les modes utilisent le défilement intégré ; JS8 passe en plein écran', () => {
   for (const marker of [
     'function openRttyWindow()',
     'function closeRttyWindow(',
@@ -33,7 +33,7 @@ test('Tous les modes de décodage utilisent le défilement intégré à l’écr
   ]) {
     assert.ok(app.includes(marker), marker);
   }
-  assert.equal((app.match(/^    embedModeOverlay\(overlay\);/gm) || []).length, 6);
+  assert.equal((app.match(/^    embedModeOverlay\(overlay\);/gm) || []).length, 5);
   assert.equal((app.match(/^    releaseModeOverlay\(overlay\);/gm) || []).length, 6);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay:not\(\[hidden\]\)/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.cw-window \{[\s\S]*?overflow-y: auto;/);
@@ -43,7 +43,6 @@ test('Tous les modes de décodage utilisent le défilement intégré à l’écr
   for (const marker of [
     'async function openRttyWindow()',
     'async function openSstvWindow()',
-    'async function openJs8Window()',
     'async function openMercuryWindow()',
     'async function openRadeWindow(',
   ]) {
@@ -51,6 +50,13 @@ test('Tous les modes de décodage utilisent le défilement intégré à l’écr
     assert.doesNotMatch(fn, /classList\.add\('cw-open'\)/, marker);
     assert.match(fn, /embedModeOverlay\(overlay\)/, marker);
   }
+  const js8Close = block(app, 'function closeJs8Window(');
+  assert.match(js8Close, /overlay\.classList\.remove\('js8-fullscreen'\)/);
+  assert.match(js8Close, /document\.body\.classList\.remove\('js8-fullscreen-open'\)/);
+  const js8Open = block(app, 'async function openJs8Window()');
+  assert.match(js8Open, /overlay\.classList\.add\('js8-fullscreen'\)/);
+  assert.match(js8Open, /document\.body\.appendChild\(overlay\)/);
+  assert.doesNotMatch(js8Open, /embedModeOverlay\(overlay\)/);
 });
 
 test('Chaque mode expose LOG, les macros disponibles et l’AIDE', () => {
