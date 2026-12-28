@@ -12948,7 +12948,7 @@
   // ------------------------------------------------------- traitement de la voix
   const VOICE_PROFILE_STORAGE = 'shackcore.voiceProfile';
   const VOICE_PROFILE_ORDER = ['standard', 'locale', 'dx'];
-  const VOICE_PROFILE_LABELS = { standard: 'STANDARD', locale: 'LOCALE', dx: 'DX' };
+  const VOICE_PROFILE_LABELS = { standard: 'NORMAL', locale: 'STUDIO', dx: 'DX' };
 
   function normalizeVoiceProfile(value) {
     const v = String(value || '').toLowerCase();

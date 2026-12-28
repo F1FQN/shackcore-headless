@@ -17,7 +17,7 @@ test('Le bouton Voix est placé à gauche de l’enregistreur', () => {
   const recPos = html.indexOf('id="recorderBtn"');
   assert.ok(voicePos > 0);
   assert.ok(recPos > voicePos);
-  assert.match(html, /class="key voice-key" id="voiceProfileBtn"[\s\S]*?<span class="voice-label">VOIX<\/span><span class="voice-profile" id="voiceProfileLabel"[\s\S]*?STANDARD/);
+  assert.match(html, /class="key voice-key" id="voiceProfileBtn"[\s\S]*?<span class="voice-label">VOIX<\/span><span class="voice-profile" id="voiceProfileLabel"[\s\S]*?NORMAL/);
   assert.match(html, /<script src="voice-processor\.js"><\/script>/);
 });
 
@@ -33,6 +33,7 @@ test('Les trois profils tournent dans l’ordre Standard → Locale → DX', () 
   assert.ok(voice.PROFILES.locale);
   assert.ok(voice.PROFILES.dx);
   assert.match(app, /const VOICE_PROFILE_ORDER = \['standard', 'locale', 'dx'\];/);
+  assert.match(app, /const VOICE_PROFILE_LABELS = \{ standard: 'NORMAL', locale: 'STUDIO', dx: 'DX' \};/);
   assert.match(app, /function cycleVoiceProfile\(\)/);
   assert.match(app, /% VOICE_PROFILE_ORDER\.length/);
   assert.match(app, /localStorage\.getItem\(VOICE_PROFILE_STORAGE\)/);
@@ -85,8 +86,8 @@ test('La traduction du bouton et des profils existe dans les cinq langues', () =
     assert.ok(key, locale);
     const map = sandbox.window[key].map;
     assert.ok(map.VOIX, `${locale}: VOIX`);
-    assert.ok(map.STANDARD, `${locale}: STANDARD`);
-    assert.ok(map.LOCALE, `${locale}: LOCALE`);
+    assert.ok(map.NORMAL, `${locale}: NORMAL`);
+    assert.ok(map.STUDIO, `${locale}: STUDIO`);
     assert.equal(map.DX, 'DX');
   }
 });
