@@ -46,7 +46,14 @@
   }
 
   const SCOPE_SPANS = [5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000];
-  const WATERFALL_SCROLL_ROWS = 2;
+  const WATERFALL_SCROLL_MIN = 1;
+  const WATERFALL_SCROLL_MAX = 8;
+  const WATERFALL_SCROLL_DEFAULT = 6;
+
+  function waterfallScrollRows(S = state.snapshot) {
+    const value = Number(S?.scope?.waterfallSpeed);
+    return clamp(Number.isFinite(value) ? Math.round(value) : WATERFALL_SCROLL_DEFAULT, WATERFALL_SCROLL_MIN, WATERFALL_SCROLL_MAX);
+  }
   let scopeSpanPending = null;
   let scopeSpanPendingAt = 0;
 
@@ -3214,14 +3221,14 @@
     }
 
     const maxBin = Math.min(spec.half - 1, Math.floor(cfg.maxHz / spec.binHz));
+    const scrollRows = Math.min(tap.wfH, waterfallScrollRows());
     if (!tap.wfHasData) {
       tap.wfCtx.fillStyle = '#000';
       tap.wfCtx.fillRect(0, 0, tap.wfW, tap.wfH);
     } else {
       // Nouvelles lignes en haut, historique vers le bas. Le pas est commun
       // au waterfall principal pour une vitesse de descente homogène.
-      const step = Math.min(tap.wfH, WATERFALL_SCROLL_ROWS);
-      tap.wfCtx.drawImage(tap.wf, 0, 0, tap.wfW, tap.wfH - step, 0, step, tap.wfW, tap.wfH - step);
+      tap.wfCtx.drawImage(tap.wf, 0, 0, tap.wfW, tap.wfH - scrollRows, 0, scrollRows, tap.wfW, tap.wfH - scrollRows);
     }
     const row = tap.wfRow;
     const data = row.data;
@@ -3231,7 +3238,7 @@
       const o = x * 4;
       data[o] = r; data[o + 1] = gg; data[o + 2] = b; data[o + 3] = 255;
     }
-    for (let y = 0; y < Math.min(tap.wfH, WATERFALL_SCROLL_ROWS); y++) tap.wfCtx.putImageData(row, 0, y);
+    for (let y = 0; y < scrollRows; y++) tap.wfCtx.putImageData(row, 0, y);
     tap.wfHasData = true;
 
     g.imageSmoothingEnabled = false;
@@ -11414,7 +11421,7 @@
       sc.wfSeeded = true;
       for (let y = 0; y < h; y++) sc.wfCtx.putImageData(makeRow(7), 0, y);
     } else {
-      const step = Math.min(h, WATERFALL_SCROLL_ROWS);
+      const step = Math.min(h, waterfallScrollRows(S));
       sc.wfCtx.drawImage(wf, 0, 0, wf.width, h - step, 0, step, wf.width, h - step);
       for (let y = 0; y < step; y++) sc.wfCtx.putImageData(makeRow(1.2), 0, y);
     }
@@ -13447,6 +13454,7 @@
     bindSelect('scSpan', (v) => cmd('setScope', { span: Number(v) }));
     bindSelect('scSpeed', (v) => cmd('setScope', { speed: v }));
     bindSelect('scAvg', (v) => cmd('setScope', { avg: Number(v) }));
+    bindSelect('scWaterfall', (v) => cmd('setScope', { waterfallSpeed: Number(v) }));
     bindSelect('scPalette', (v) => { cmd('setScope', { palette: v }); state.scope.lastPalette = ''; buildColorMap(); });
 
     $('#rxWidth')?.addEventListener('input', (e) => {
@@ -14043,6 +14051,7 @@
         span: Number($('#scSpan')?.value || 50000),
         speed: $('#scSpeed')?.value || 'fast',
         avg: Number($('#scAvg')?.value || 0),
+        waterfallSpeed: Number($('#scWaterfall')?.value || 6),
         ref: Number($('#scRef')?.value || -10),
         palette: $('#scPalette')?.value || 'classic',
         peak: !!$('#scPeak')?.checked,
@@ -14122,6 +14131,7 @@
       setVal('scSpan', String(S.scope.span));
       setVal('scSpeed', S.scope.speed);
       setVal('scAvg', String(S.scope.avg));
+      setVal('scWaterfall', String(S.scope.waterfallSpeed ?? 6));
       setVal('scPalette', S.scope.palette);
       const ref = $('#scRef');
       if (ref && document.activeElement !== ref) { ref.value = S.scope.ref ?? -10; updateRangeFill(ref); }

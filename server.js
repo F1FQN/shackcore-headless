@@ -901,6 +901,7 @@ function sanitizeConfig(raw = {}) {
       palette: ['classic', 'neon', 'mono'].includes(s.palette) ? s.palette : 'classic',
       hold: Boolean(s.hold),
       peak: Boolean(s.peak),
+      waterfallSpeed: clamp(Math.trunc(Number(s.waterfallSpeed) || 6), 1, 8),
     };
   }
   if (raw.filters && typeof raw.filters === 'object') {
