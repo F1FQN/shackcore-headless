@@ -116,5 +116,5 @@ test('Les touches de bande en RADE/JS8 reprennent la fréquence d’appel par d�
 });
 
 test('Le changement de bande JS8 conserve la largeur JS8', () => {
-  assert.match(app, /if \(state\.js8\.open\)[\s\S]{0,160}const width = Number\(state\.snapshot\?\.radio\?\.width\) \|\| 3000;[\s\S]{0,120}setMode', \{ value: 'PKTUSB', width \}/);
+  assert.match(app, /if \(state\.js8\.open\)[\s\S]{0,160}const width = Number\(state\.snapshot\?\.radio\?\.width\) \|\| 3000;[\s\S]{0,120}setMode', \{ value: modeForAudioData\('JS8', 'USB'\), width \}/);
 });

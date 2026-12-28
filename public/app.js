@@ -794,12 +794,12 @@
     resizeSstvSpectrum();
     void startSstvServerRx();
     if (state.sstv.autoSave) void syncSstvAutoSaveServer(true);
-    await cmd('setMode', { value: dataModeForSideband(state.sstv.sideband) }, { silent: true });
+    await cmd('setMode', { value: modeForAudioData('SSTV', state.sstv.sideband) }, { silent: true });
     await cmd('setFreq', { value: freq, autoSideband: false }, { silent: true });
     await cmd('setFilter', { value: 1 }, { silent: true });
     await applyModeProfile('SSTV');
     updateSstvMeta();
-    toast(`SSTV ${dataModeForSideband(state.sstv.sideband)} — ${fmtMhz(freq)} MHz`, 'info', 2600);
+    toast(`SSTV ${modeForAudioData('SSTV', state.sstv.sideband)} — ${fmtMhz(freq)} MHz`, 'info', 2600);
   }
 
   function closeSstvWindow(options = {}) {
@@ -869,7 +869,7 @@
     state.sstv.sideband = side;
     state.sstv.switchingUntil = Date.now() + 2500;
     const sideEl = $('#sstvSideband'); if (sideEl) sideEl.value = side;
-    await cmd('setMode', { value: dataModeForSideband(side) }, { silent: true });
+    await cmd('setMode', { value: modeForAudioData('SSTV', side) }, { silent: true });
     await cmd('setFreq', { value: hz, autoSideband: false }, { silent: true });
     await cmd('setFilter', { value: state.sstv.filter || 1 }, { silent: true });
     updateSstvMeta();
@@ -881,7 +881,7 @@
     state.sstv.switchingUntil = Date.now() + 1500;
     const side = $('#sstvSideband'); if (side) side.value = sb;
     (async () => {
-      await cmd('setMode', { value: dataModeForSideband(sb) }, { silent: true });
+      await cmd('setMode', { value: modeForAudioData('SSTV', sb) }, { silent: true });
       await cmd('setFilter', { value: state.sstv.filter || 1 }, { silent: true });
     })();
     updateSstvMeta();
@@ -2009,12 +2009,12 @@
     void refreshJs8Inbox();
     if (state.js8.inboxTimer) clearInterval(state.js8.inboxTimer);
     state.js8.inboxTimer = setInterval(refreshJs8Inbox, 5000);
-    await cmd('setMode', { value: 'PKTUSB' }, { silent: true });
+    await cmd('setMode', { value: modeForAudioData('JS8', 'USB') }, { silent: true });
     await cmd('setFreq', { value: freq, autoSideband: false }, { silent: true });
     await cmd('setFilter', { value: 1 }, { silent: true });
     await applyModeProfile('JS8');
     updateJs8Meta();
-    toast(`JS8 USB-D — ${fmtMhz(freq)} MHz`, 'info', 2600);
+    toast(`JS8 ${modeForAudioData('JS8', 'USB')} — ${fmtMhz(freq)} MHz`, 'info', 2600);
   }
 
   function renderJs8Inbox() {
@@ -2110,10 +2110,10 @@
   function syncJs8Window(S) {
     if (!state.js8.open || !S) return;
     const mode = String(S.radio.mode || '').toUpperCase();
-    if (mode !== 'PKTUSB') {
+    if (mode !== 'PKTUSB' && mode !== 'USB') {
       if (Date.now() >= (state.js8.switchingUntil || 0)) {
         state.js8.switchingUntil = Date.now() + 3000;
-        cmd('setMode', { value: 'PKTUSB' }, { silent: true });
+        cmd('setMode', { value: modeForAudioData('JS8', 'USB') }, { silent: true });
       }
       return;
     }
@@ -3879,7 +3879,7 @@
     embedModeOverlay(overlay);
     renderMercuryStatus();
     startMercuryPolling();
-    await cmd('setMode', { value: 'PKTUSB' }, { silent: true }).catch(() => {});
+    await cmd('setMode', { value: modeForAudioData('MERCURY', 'USB') }, { silent: true }).catch(() => {});
     await applyModeProfile('MERCURY');
     if (state.snapshot) renderModeButtons(state.snapshot);
   }
@@ -3909,7 +3909,7 @@
       if (data?.mercury) state.mercury.status = data.mercury;
       state.mercury.started = !!data?.mercury?.running;
       if (action === 'start') {
-        await cmd('setMode', { value: 'PKTUSB' }, { silent: true }).catch(() => {});
+        await cmd('setMode', { value: modeForAudioData('MERCURY', 'USB') }, { silent: true }).catch(() => {});
         await applyModeProfile('MERCURY');
       } else if (action === 'stop') {
         void restoreModeProfile().then(() => applyDefaultProfile());
@@ -5106,7 +5106,7 @@
     }
     if (state.js8.open) {
       const width = Number(state.snapshot?.radio?.width) || 3000;
-      void cmd('setMode', { value: 'PKTUSB', width }, { silent: true });
+      void cmd('setMode', { value: modeForAudioData('JS8', 'USB'), width }, { silent: true });
       void cmd('setFreq', { value: js8CallingForBand(bandName), autoSideband: false }, { silent: true });
       return true;
     }
@@ -5351,13 +5351,13 @@
     updateRttyComposer();
     updateRttyTxUi();
     resizeRttySpectrum();
-    await cmd('setMode', { value: dataModeForSideband(state.rtty.sideband) }, { silent: true });
+    await cmd('setMode', { value: modeForAudioData('RTTY', state.rtty.sideband) }, { silent: true });
     await cmd('setFreq', { value: call, autoSideband: false }, { silent: true });
     await applyRttyFilterWidth(RTTY_DEFAULT_FILTER);
     await applyModeProfile('RTTY');
     armModeOpenAlign('RTTY');
     updateRttyMeta();
-    toast(`RTTY ${dataModeForSideband(state.rtty.sideband)} — ${fmtMhz(call)} MHz`, 'info', 2600);
+    toast(`RTTY ${modeForAudioData('RTTY', state.rtty.sideband)} — ${fmtMhz(call)} MHz`, 'info', 2600);
   }
 
   function closeRttyWindow(options = {}) {
@@ -5459,7 +5459,7 @@
     if (state.rtty.serverRx) api('/api/rtty/rx/reverse', { reverse: state.rtty.reverse }).catch(() => {});
     configureDeepRtty();
     (async () => {
-      await cmd('setMode', { value: dataModeForSideband(sb) }, { silent: true });
+      await cmd('setMode', { value: modeForAudioData('RTTY', sb) }, { silent: true });
       await applyRttyFilterWidth(state.rtty.filter || RTTY_DEFAULT_FILTER);
     })();
     updateRttyMeta();
@@ -5699,7 +5699,7 @@
     state.rtty.decoder?.setReverse(state.rtty.reverse);
       state.rtty.altDecoder?.setReverse(state.rtty.reverse);
     updateRttyMeta();
-    await cmd('setMode', { value: dataModeForSideband(side) }, { silent: true });
+    await cmd('setMode', { value: modeForAudioData('RTTY', side) }, { silent: true });
     await cmd('setFreq', { value: hz, autoSideband: false }, { silent: true });
     await applyRttyFilterWidth(state.rtty.filter || RTTY_DEFAULT_FILTER);
     updateRttyMeta();
@@ -9811,6 +9811,40 @@
     return value === 'LSB' ? 'PKTLSB' : 'PKTUSB';
   }
 
+  const MODE_DATA_PREFIX = 'shackcore.modeData.';
+  function modeUsesData(name) {
+    try {
+      const v = localStorage.getItem(MODE_DATA_PREFIX + name);
+      return v === null ? true : v !== '0';
+    } catch (_) { return true; }
+  }
+
+  function setModeUsesData(name, value) {
+    try { localStorage.setItem(MODE_DATA_PREFIX + name, value ? '1' : '0'); } catch (_) {}
+  }
+
+  function modeForAudioData(name, side = 'USB') {
+    return modeUsesData(name) ? dataModeForSideband(side) : side;
+  }
+
+  function toggleModeData() {
+    const name = state.rtty.open ? 'RTTY'
+      : state.sstv.open ? 'SSTV'
+      : state.js8.open ? 'JS8'
+      : state.mercury.open ? 'MERCURY' : '';
+    const S = state.snapshot;
+    if (!name || !S) return;
+    const nextData = !dataModeOf(String(S.radio.mode || '').toUpperCase());
+    setModeUsesData(name, nextData);
+    let side = 'USB';
+    if (name === 'RTTY') side = state.rtty.sideband;
+    else if (name === 'SSTV') side = state.sstv.sideband;
+    const target = modeForAudioData(name, side);
+    const width = Number(S.radio.width) || undefined;
+    cmd('setMode', { value: target, width }, { silent: true });
+    toast(`${name} : DATA ${nextData ? 'activé' : 'désactivé'} (${MODE_LABEL[target] || target})`, 'info', 2200);
+  }
+
   function sidebandOfMode(mode) {
     const m = String(mode || '').toUpperCase();
     if (m === 'LSB' || m === 'PKTLSB') return 'LSB';
@@ -9832,6 +9866,18 @@
   }
 
   function handleModeButton(value) {
+    // Le bouton DATA bascule le mode DATA de la fenêtre ouverte sans la fermer.
+    // RADE V1/V2 exige impérativement le mode DATA.
+    if (value === 'DATA') {
+      if (state.rade.open) {
+        toast('RADEv1/RADEv2 exige le mode DATA : désactivation impossible.', 'warn', 3200);
+        return;
+      }
+      if (state.rtty.open || state.sstv.open || state.js8.open || state.mercury.open) {
+        toggleModeData();
+        return;
+      }
+    }
     // L'ouverture d'une page de mode reste possible même si le CAT est
     // momentanément hors ligne : les commandes d'émission restent, elles,
     // protégées par ensurePower().
@@ -9874,10 +9920,6 @@
       if (state.sstv.open) closeSstvWindow({ restore: false });
       if (state.rade.open) closeRadeWindow({ restore: false });
       openJs8Window();
-      return;
-    }
-    if (value === 'DATA' && (state.js8.open || state.rade.open)) {
-      toast('Le mode DATA est géré automatiquement par JS8/RADEv1/RADEv2.', 'info', 2600);
       return;
     }
     if (state.rtty.open) closeRttyWindow({ restore: false });
