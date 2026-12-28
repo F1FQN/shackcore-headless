@@ -199,6 +199,7 @@ function loadOpenAlign() {
     extractFunction('isCwMode'),
     extractFunction('armModeOpenAlign'),
     extractFunction('modeOpenAlignActive'),
+    extractFunction('sidebandOfMode'),
     extractFunction('maybeModeOpenAlign'),
   ].join('\n');
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));

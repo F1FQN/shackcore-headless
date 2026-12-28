@@ -5842,7 +5842,7 @@
     const a = state.rtty.auto;
     if (!a.active || a.busy) return;
     const S = state.snapshot;
-    if (!S || !state.rtty.open || !['USB', 'LSB'].includes(String(S.radio.mode).toUpperCase())
+    if (!S || !state.rtty.open || !sidebandOfMode(S.radio.mode)
         || S.radio.ptt || state.rtty.tx.active) {
       stopRttyAuto('Auto-centrage RTTY interrompu');
       return;
@@ -6128,7 +6128,7 @@
   function modeOpenAlignActive(mode, S) {
     const m = String(S?.radio?.mode || '').toUpperCase();
     if (mode === 'CW') return !!state.cw.open && isCwMode(m);
-    if (mode === 'RTTY') return !!state.rtty.open && (m === 'USB' || m === 'LSB');
+    if (mode === 'RTTY') return !!state.rtty.open && !!sidebandOfMode(m);
     return false;
   }
 
@@ -6991,7 +6991,7 @@
           feedDeepCw(data);
         }
         if (state.rtty.open && !state.rtty.serverRx && state.rtty.decoder
-            && (S.radio.mode === 'USB' || S.radio.mode === 'LSB')
+            && !!sidebandOfMode(S.radio.mode)
             && !S.radio.ptt && !state.rtty.tx.active) {
           state.rtty.decoder.pushSamples(data);
           state.rtty.altDecoder?.pushSamples(data);
