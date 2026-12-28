@@ -813,7 +813,6 @@
     if (overlay) overlay.hidden = true;
     releaseModeOverlay(overlay);
     refreshAudioTap();
-    if (restore) void restoreModeProfile().then(() => applyDefaultProfile());
     state.sstv.decoder?.reset();
     if (state.sstv.rx.watch) { clearInterval(state.sstv.rx.watch); state.sstv.rx.watch = null; }
     if (state.sstv.autoSave) {
@@ -826,7 +825,7 @@
     stopSstvAudioFallback();
     resetSstvRxBuffer();
     state.sstv.returnCtx = null;
-    if (restore) restoreVoiceContext(ctx).catch(() => {});
+    restoreModeAfterVoice(restore, ctx);
   }
 
   function syncSstvWindow(S) {
@@ -2113,7 +2112,7 @@
     refreshAudioTap();
     state.js8.returnCtx = null;
     forgetDigitalReturnContext();
-    if (restore) { void restoreModeProfile().then(() => applyDefaultProfile()); restoreVoiceContext(ctx).catch(() => {}); }
+    restoreModeAfterVoice(restore, ctx);
   }
 
   function syncJs8Window(S) {
@@ -4371,7 +4370,7 @@
     refreshAudioTap();
     state.rade.returnCtx = null;
     forgetDigitalReturnContext();
-    if (restore) { void restoreModeProfile().then(() => applyDefaultProfile()); restoreVoiceContext(ctx).catch(() => {}); }
+    restoreModeAfterVoice(restore, ctx);
   }
 
   function syncRadeWindow(S) {
@@ -5389,7 +5388,7 @@
     updateRttyAltDisplay('');
     stopDeepRtty();
     state.rtty.returnCtx = null;
-    if (restore) { void restoreModeProfile().then(() => applyDefaultProfile()); restoreVoiceContext(ctx).catch(() => {}); }
+    restoreModeAfterVoice(restore, ctx);
   }
 
   function syncRttyWindow(S) {
@@ -6052,6 +6051,16 @@
     };
   }
 
+  function decoderWindowOpen() {
+    return !!(state.cw.open || state.rtty.open || state.sstv.open || state.js8.open || state.rade.open || state.mercury.open);
+  }
+
+  async function setCompressorForVoiceMode(mode) {
+    const m = String(mode || '').toUpperCase();
+    const compOn = (m === 'LSB' || m === 'USB') && !decoderWindowOpen();
+    await cmd('setFunc', { name: 'COMP', value: compOn ? 1 : 0 }, { silent: true });
+  }
+
   async function restoreVoiceContext(ctx, options = {}) {
     if (!ctx) return;
     state.restorePending = true;
@@ -6059,11 +6068,19 @@
       await cmd('setMode', { value: ctx.mode, width: ctx.width }, { silent: true });
       await cmd('setFreq', { value: ctx.freq, autoSideband: false }, { silent: true });
       await cmd('setFilter', { value: ctx.filter }, { silent: true });
+      await setCompressorForVoiceMode(ctx.mode);
       state.lastVoice = { ...ctx };
       if (!options.silent) toast(`Retour ${ctx.mode} · FIL${ctx.filter}`, 'info', 1600);
     } finally {
       state.restorePending = false;
     }
+  }
+
+  function restoreModeAfterVoice(restore, ctx) {
+    if (!restore) return;
+    restoreVoiceContext(ctx).catch(() => {}).finally(() => {
+      void restoreModeProfile().then(() => applyDefaultProfile());
+    });
   }
 
   function isCwMode(mode) {
@@ -7148,7 +7165,7 @@
     void stopCwServerRx();
     stopDeepCw();
     state.cw.returnCtx = null;
-    if (restore) { void restoreModeProfile().then(() => applyDefaultProfile()); restoreVoiceContext(ctx).catch(() => {}); }
+    restoreModeAfterVoice(restore, ctx);
   }
 
   function syncCwWindow(S) {
@@ -9939,7 +9956,10 @@
       const S = state.snapshot;
       if (!S) return;
       const next = nextDataMode(S.radio.mode);
-      cmd('setMode', { value: next });
+      void (async () => {
+        await cmd('setMode', { value: next });
+        await setCompressorForVoiceMode(next);
+      })();
       toast('Mode DATA → ' + (MODE_LABEL[next] || next), 'info', 1800);
       return;
     }
@@ -9954,8 +9974,11 @@
       cmd('setMode', { value });
       return;
     }
-    void applyDefaultProfile();
-    cmd('setMode', { value });
+    void (async () => {
+      await applyDefaultProfile();
+      await cmd('setMode', { value });
+      await setCompressorForVoiceMode(value);
+    })();
   }
 
   function renderModeButtons(S) {
