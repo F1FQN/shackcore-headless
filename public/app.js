@@ -11561,7 +11561,7 @@
     const map = sc.colorMap;
     // Une bande du bas est réservée aux fréquences : le relief s'arrête
     // juste au-dessus, et les libellés sont collés à la limite du waterfall.
-    const labelBand = 12;
+    const labelBand = 10;
     const plotH = Math.max(20, H - labelBand);
     const frontY = plotH * 0.99;
     const backY = plotH * 0.42;
@@ -11586,14 +11586,6 @@
       ctx.beginPath();
       ctx.moveTo(baseX(xn, 0), baseY(0));
       ctx.lineTo(baseX(xn, 1), baseY(1));
-      ctx.stroke();
-    }
-    for (let i = 0; i <= 5; i++) {
-      const z = i / 5;
-      ctx.strokeStyle = 'rgba(255, 188, 80, .26)';
-      ctx.beginPath();
-      ctx.moveTo(baseX(-1, z), baseY(z));
-      ctx.lineTo(baseX(1, z), baseY(z));
       ctx.stroke();
     }
 
@@ -11667,14 +11659,6 @@
       ctx.lineTo(baseX(xn, 1), baseY(1));
       ctx.stroke();
     }
-    for (let i = 0; i <= 5; i++) {
-      const z = i / 5;
-      ctx.strokeStyle = 'rgba(255, 205, 115, .13)';
-      ctx.beginPath();
-      ctx.moveTo(baseX(-1, z), baseY(z));
-      ctx.lineTo(baseX(1, z), baseY(z));
-      ctx.stroke();
-    }
 
     // Graduations de fréquence orange, posées sous la base du relief.
     ctx.font = 'bold 9px "DejaVu Sans Mono", monospace';
@@ -11688,8 +11672,8 @@
       const x = baseX(xn, 0);
       const hz = center + (xn * span) / 2;
       const text = (hz / 1_000_000).toFixed(3);
-      ctx.strokeText(text, x, H - 3);
-      ctx.fillText(text, x, H - 3);
+      ctx.strokeText(text, x, H - 1);
+      ctx.fillText(text, x, H - 1);
       ctx.strokeStyle = 'rgba(255, 205, 115, .85)';
       ctx.lineWidth = 1;
       ctx.beginPath();
