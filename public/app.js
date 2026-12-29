@@ -349,6 +349,7 @@
       guestExpiresAt: 0,
     },
     settingsOpen: false,
+    settingsEmbedded: false,
     settingsMenuOpen: false,
     scopeTouchMoved: false,
     settingsTab: 'conn',
@@ -745,6 +746,7 @@
   // mode-embedded porte le modèle commun à tous les modes.
   function embedModeOverlay(overlay) {
     if (!overlay) return;
+    if (state.settingsOpen && state.settingsEmbedded) closeSettings();
     const screen = $('#screen');
     if (!screen) return;
     if (overlay.parentElement !== screen) screen.appendChild(overlay);
@@ -9847,7 +9849,9 @@
       }
       const settingsBtn = e.target.closest('[data-open-settings]');
       if (settingsBtn) {
-        openSettings(settingsBtn.dataset.openSettings);
+        openSettings(settingsBtn.dataset.openSettings, {
+          embedded: settingsBtn.dataset.settingsEmbedded === '1',
+        });
         return;
       }
       const screenAction = e.target.closest('[data-screen-action]');
@@ -13966,8 +13970,28 @@
     }
   }
 
-  function openSettings(tab = 'conn') {
+  function embedSettingsModal() {
+    const modal = $('#settingsModal');
+    const screen = $('#screen');
+    if (!modal || !screen) return;
+    if (modal.parentElement !== screen) screen.appendChild(modal);
+    screen.classList.add('settings-embedded');
+    document.body.classList.remove('cw-open');
+  }
+
+  function releaseSettingsModal() {
+    const modal = $('#settingsModal');
+    const screen = $('#screen');
+    if (modal && modal.parentElement !== document.body) document.body.appendChild(modal);
+    if (screen) screen.classList.remove('settings-embedded');
+  }
+
+  function openSettings(tab = 'conn', options = {}) {
     if (state.catOpen) closeCatConsole();
+    const embedded = options.embedded === true;
+    if (embedded) embedSettingsModal();
+    else if (state.settingsEmbedded) releaseSettingsModal();
+    state.settingsEmbedded = embedded;
     state.settingsOpen = true;
     state.settingsMenuOpen = settingsPortrait() && tab === 'conn';
     $('#settingsModal').hidden = false;
@@ -13983,6 +14007,10 @@
     state.settingsMenuOpen = false;
     closeTzLists();
     $('#settingsModal').hidden = true;
+    if (state.settingsEmbedded) {
+      state.settingsEmbedded = false;
+      releaseSettingsModal();
+    }
   }
 
   function toggleFullscreen() {

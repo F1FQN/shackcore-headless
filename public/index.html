@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>CAT Control Desk · Hamlib</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b0f'/%3E%3Cpath d='M7 22V10h4l5 7v-7h4v12h-4l-5-7v7z' fill='%2357e6ff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=1.0.42-ui">
 </head>
 <body>
 <div class="auth-gate" id="authGate" hidden>
@@ -104,8 +104,8 @@
           </span>
           </div>
           <button class="top-button" data-open-console title="Console CAT">CAT</button>
-          <button class="top-button" data-open-settings="audio" title="Gestion audio">AUDIO</button>
-          <button class="top-button primary" data-open-settings="conn" title="Réglages et connexion">MENU</button>
+          <button class="top-button" data-open-settings="audio" data-settings-embedded="1" title="Gestion audio">AUDIO</button>
+          <button class="top-button primary" data-open-settings="conn" data-settings-embedded="1" title="Réglages et connexion">MENU</button>
           <button class="top-button icon" id="fullscreenBtn" title="Plein écran" aria-label="Plein écran">
           <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </button>
@@ -351,7 +351,6 @@
                   <span class="softkey-span-main">SCOPE</span>
                   <span class="softkey-span-value" id="scopeViewValue">2D</span>
                 </button>
-                <button data-open-settings="audio">AUDIO</button>
                 <button class="softkey-span softkey-spectrum" id="spectrumModeBtn" type="button" data-screen-action="spectrumMode" title="SPECTRUM : FIX · cliquer pour changer FIX / CENTER / HOLD" aria-label="SPECTRUM, mode FIX">
                   <span class="softkey-span-main">SPECTRUM</span>
                   <span class="softkey-span-value" id="spectrumModeValue">FIX</span>
@@ -2158,6 +2157,6 @@
 <script src="i18n.it.js"></script>
 <script src="i18n.pt.js"></script>
 <script src="auth-i18n.js"></script>
-<script src="app.js?v=1.0.42-3d-lines2"></script>
+<script src="app.js?v=1.0.42-ui-embed"></script>
 </body>
 </html>
