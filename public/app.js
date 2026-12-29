@@ -11625,6 +11625,47 @@
     }
   }
 
+  function drawScopeWaterfall(ctx, sc, W, waterTop, waterH) {
+    if (!sc.wf) return;
+    drawWaterfallBitmap(ctx, sc, W, waterTop, waterH);
+    ctx.fillStyle = 'rgba(70, 220, 255, .16)';
+    ctx.fillRect(0, waterTop, W, 1);
+  }
+
+  function drawScopeCursor3D(ctx, S, W, H, waterTop, center, span) {
+    const vfoHz = scopeMarkerFrequency(S, center);
+    const vfoX = ((vfoHz - center) / span + 0.5) * W;
+    const inView = vfoHz >= center - span / 2 && vfoHz <= center + span / 2;
+    if (!inView) {
+      ctx.fillStyle = 'rgba(255, 176, 58, .9)';
+      ctx.font = 'bold 9px "DejaVu Sans Mono", monospace';
+      ctx.textAlign = vfoX < 0 ? 'left' : 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText(vfoX < 0 ? '<<' : '>>', vfoX < 0 ? 6 : W - 6, waterTop + 8);
+      return;
+    }
+    const bwPx = Math.max(2, ((Number(S.radio.width) || 2400) / span) * W);
+    // Bande passante du filtre sur le waterfall 2D.
+    ctx.fillStyle = 'rgba(70, 220, 255, .06)';
+    ctx.fillRect(vfoX - bwPx / 2, waterTop, bwPx, H - waterTop);
+    ctx.strokeStyle = 'rgba(70, 220, 255, .35)';
+    ctx.lineWidth = .8;
+    ctx.beginPath();
+    ctx.moveTo(vfoX - bwPx / 2 + .5, waterTop);
+    ctx.lineTo(vfoX - bwPx / 2 + .5, H);
+    ctx.moveTo(vfoX + bwPx / 2 + .5, waterTop);
+    ctx.lineTo(vfoX + bwPx / 2 + .5, H);
+    ctx.stroke();
+    // Curseur de fréquence sur les deux zones.
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(255, 176, 58, .68)';
+    ctx.beginPath();
+    ctx.moveTo(Math.round(vfoX) + .5, 0);
+    ctx.lineTo(Math.round(vfoX) + .5, H);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
   function drawScope() {
     const sc = state.scope;
     const S = state.snapshot;
@@ -11648,7 +11689,9 @@
     ctx.fillRect(0, 0, W, H);
 
     if (S.scope.spectrum3d) {
-      drawSpectrum3D(ctx, sc, S, W, H, center, span, topDbm, bottomDbm);
+      drawSpectrum3D(ctx, sc, S, W, specH, center, span, topDbm, bottomDbm);
+      drawScopeWaterfall(ctx, sc, W, waterTop, waterH);
+      drawScopeCursor3D(ctx, S, W, H, waterTop, center, span);
       return;
     }
 
@@ -11763,12 +11806,7 @@
     }
 
     // Waterfall.
-    if (sc.wf) {
-      drawWaterfallBitmap(ctx, sc, W, waterTop, waterH);
-      // Liseré de séparation.
-      ctx.fillStyle = 'rgba(70, 220, 255, .16)';
-      ctx.fillRect(0, waterTop, W, 1);
-    }
+    drawScopeWaterfall(ctx, sc, W, waterTop, waterH);
 
     drawSpectrumRail(ctx, W, specH, center, span, topDbm, bottomDbm, { desktopLabels });
     ctx.lineWidth = 1;

@@ -66,7 +66,7 @@ test('L’historique 3D conserve les dernières trames du waterfall', () => {
 });
 
 test('Le rendu 3D utilise la palette active et l’historique du waterfall', () => {
-  assert.match(app, /if \(S\.scope\.spectrum3d\) \{\s*\n\s*drawSpectrum3D\(ctx, sc, S, W, H, center, span, topDbm, bottomDbm\);/);
+  assert.match(app, /if \(S\.scope\.spectrum3d\) \{\s*\n\s*drawSpectrum3D\(ctx, sc, S, W, specH, center, span, topDbm, bottomDbm\);\s*\n\s*drawScopeWaterfall\(ctx, sc, W, waterTop, waterH\);\s*\n\s*drawScopeCursor3D\(ctx, S, W, H, waterTop, center, span\);/);
   assert.match(app, /const rows = Array\.isArray\(sc\.wfHistory\) \? sc\.wfHistory : \[\];/);
   assert.match(app, /const map = sc\.colorMap;/);
   assert.match(app, /waterfallContrast\(clamp\(\(max - bottomDbm\) \/ range, 0, 1\)\)/);

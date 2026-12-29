@@ -60,7 +60,8 @@ test('Le waterfall est lissé par bilinéaire, mais pas la trace', () => {
   assert.equal(fn(ctx, sc, 900, 200, 120), true);
   assert.equal(enabledAtDraw, true);
   assert.equal(ctx.imageSmoothingEnabled, false);
-  assert.equal((app.match(/\n      drawWaterfallBitmap\(ctx, sc, W, waterTop, waterH\);/g) || []).length, 2);
+  assert.equal((app.match(/\n      drawWaterfallBitmap\(ctx, sc, W, waterTop, waterH\);/g) || []).length, 1);
+  assert.match(app, /function drawScopeWaterfall\(ctx, sc, W, waterTop, waterH\)/);
   assert.match(app, /ctx\.imageSmoothingEnabled = true;/);
 });
 
