@@ -11559,9 +11559,12 @@
   function drawSpectrum3D(ctx, sc, S, W, H, center, span, topDbm, bottomDbm) {
     buildColorMap();
     const map = sc.colorMap;
-    // Base du relief volontairement proche du waterfall 2D.
-    const frontY = H * 0.97;
-    const backY = H * 0.42;
+    // Une bande du bas est réservée aux fréquences : le relief s'arrête
+    // juste au-dessus, et les libellés sont collés à la limite du waterfall.
+    const labelBand = 12;
+    const plotH = Math.max(20, H - labelBand);
+    const frontY = plotH * 0.99;
+    const backY = plotH * 0.42;
     const halfW = W * 0.46;
     const zScale = (z) => 1 / (1 + z * 0.8);
     const baseY = (z) => frontY - (frontY - backY) * z;
@@ -11623,7 +11626,7 @@
       const z = 1 - (r / (n - 1));
       const s = zScale(z);
       const y0 = baseY(z);
-      const hs = H * 0.46 * s;
+      const hs = plotH * 0.46 * s;
       const out = new Array(cols);
       for (let c = 0; c < cols; c++) {
         const xn = cols > 1 ? (c / (cols - 1)) * 2 - 1 : 0;
@@ -11673,9 +11676,9 @@
       ctx.stroke();
     }
 
-    // Graduations de fréquence plus lisibles, avec contour sombre.
+    // Graduations de fréquence orange, posées sous la base du relief.
     ctx.font = 'bold 9px "DejaVu Sans Mono", monospace';
-    ctx.fillStyle = '#c9f1fa';
+    ctx.fillStyle = '#ffb03a';
     ctx.strokeStyle = 'rgba(0, 0, 0, .72)';
     ctx.lineWidth = 2.5;
     ctx.textAlign = 'center';
@@ -11685,13 +11688,13 @@
       const x = baseX(xn, 0);
       const hz = center + (xn * span) / 2;
       const text = (hz / 1_000_000).toFixed(3);
-      ctx.strokeText(text, x, frontY - 10);
-      ctx.fillText(text, x, frontY - 10);
+      ctx.strokeText(text, x, H - 3);
+      ctx.fillText(text, x, H - 3);
       ctx.strokeStyle = 'rgba(255, 205, 115, .85)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(x, frontY - 2);
-      ctx.lineTo(x, frontY + 4);
+      ctx.moveTo(x, frontY - 4);
+      ctx.lineTo(x, frontY);
       ctx.stroke();
       ctx.strokeStyle = 'rgba(0, 0, 0, .72)';
       ctx.lineWidth = 2.5;
