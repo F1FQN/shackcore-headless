@@ -95,8 +95,10 @@ test('Le mode scope par défaut est FIX et est envoyé à Hamlib', async () => {
 
 test('Le mode scope est normalisé et le choix FIX/CENTER est sauvegardé', () => {
   assert.match(server, /mode: String\(s\.mode \|\| 'FIX'\)\.toUpperCase\(\) === 'CENTER' \? 'CENTER' : 'FIX'/);
-  assert.match(server, /if \(action === 'setScope' && result\?\.ok !== false && payload\.mode !== undefined\)/);
-  assert.match(server, /config\.scope\.mode = mode;\s*\n\s*saveConfig\(config\);/);
+  assert.match(server, /if \(action === 'setScope' && result\?\.ok !== false\)/);
+  assert.match(server, /if \(payload\.mode !== undefined\)/);
+  assert.match(server, /config\.scope\.mode = mode; changed = true;/);
+  assert.match(server, /if \(changed\) \{\s*\n\s*saveConfig\(config\);/);
   const configText = fs.readFileSync(path.join(root, 'lib/config.js'), 'utf8');
   assert.match(configText, /config\.scope\.mode = String\(config\.scope\.mode \|\| 'FIX'\)\.toUpperCase\(\) === 'CENTER' \? 'CENTER' : 'FIX';/);
 });
@@ -112,7 +114,7 @@ test('Le marqueur est centré en CENTER et suit le VFO en FIX', () => {
   assert.match(app, /ctx\.fillRect\(vfoX - bwPx \/ 2, 0, bwPx, specH\);/);
   assert.match(app, /ctx\.moveTo\(Math\.round\(vfoX\) \+ \.5, 0\);/);
   assert.match(app, /ctx\.fillText\(vfoX < 0 \? '<<' : '>>'/);
-  assert.match(app, /S\.scope\?\.mode \|\| '', S\.scope\?\.modeSetting \|\| '',\s*\n\s*Number\(S\.radio\?\.freq\) \|\| 0,/);
+  assert.match(app, /S\.scope\?\.mode \|\| '', S\.scope\?\.modeSetting \|\| '',\s*\n\s*S\.scope\?\.displayMode \|\| '',\s*\n\s*Number\(S\.radio\?\.freq\) \|\| 0,/);
 });
 
 test('Le changement de mode vide l’historique du waterfall et le rendu est relancé', () => {

@@ -394,6 +394,8 @@
       wf: null, wfCtx: null, wfW: 512,
       avgBins: null, peakBins: null, holdBins: null,
       lastPacketAt: 0, lastHudSig: '', lastCenter: 0, lastSpan: 0, lastPalette: '', lastMode: '',
+      interpFrom: null, interpTo: null, interpStart: 0, interpDuration: 0, interpActive: false, interpBins: null,
+      lastPacketTimestamp: 0,
       estimate: { ts: 0, bins: null },
       colorMap: null, dirty: true,
     },
@@ -11275,8 +11277,15 @@
     sc.avgBins = null;
     sc.peakBins = null;
     sc.holdBins = null;
+    sc.interpFrom = null;
+    sc.interpTo = null;
+    sc.interpStart = 0;
+    sc.interpDuration = 0;
+    sc.interpActive = false;
+    sc.interpBins = null;
     sc.wfSeeded = false;
     sc.lastPacketAt = 0;
+    sc.lastPacketTimestamp = 0;
     sc.lastHudSig = '';
     if (sc.wfCtx) {
       sc.wfCtx.fillStyle = '#03080b';
@@ -11345,6 +11354,26 @@
     return sc.holdBins;
   }
 
+  function scopeDisplayMode(S = state.snapshot) {
+    return String(S?.scope?.displayMode || 'FLUID').toUpperCase() === 'BRUT' ? 'BRUT' : 'FLUID';
+  }
+
+  // Rendu de la trace : en mode Fluide on interpole entre la trame précédente
+  // et la nouvelle à chaque image (30 i/s), sans ajouter de moyenne temporelle.
+  function scopeDrawBins(sc = state.scope, S = state.snapshot) {
+    if (scopeDisplayMode(S) !== 'FLUID' || !sc.interpTo || !sc.interpActive) return sc.avgBins;
+    if (!sc.interpFrom || sc.interpFrom.length !== sc.interpTo.length) return sc.interpTo;
+    const t = sc.interpDuration > 0
+      ? clamp((performance.now() - sc.interpStart) / sc.interpDuration, 0, 1)
+      : 1;
+    if (t >= 1) return sc.interpTo;
+    if (!sc.interpBins || sc.interpBins.length !== sc.interpTo.length) sc.interpBins = new Array(sc.interpTo.length);
+    for (let i = 0; i < sc.interpTo.length; i++) {
+      sc.interpBins[i] = sc.interpFrom[i] + (sc.interpTo[i] - sc.interpFrom[i]) * t;
+    }
+    return sc.interpBins;
+  }
+
   function processBins(S) {
     const sc = state.scope;
     if (!S.scope || !state.scope.w) return false;
@@ -11354,7 +11383,15 @@
     if (!bins) return false;
     if (S.scope.stale) return false;
     buildColorMap();
-    const avg = Number(S.scope.avg) || 0;
+    const fluid = scopeDisplayMode(S) === 'FLUID';
+    const scopeMode = String(S.scope.mode || S.scope.modeSetting || '');
+    const axisChanged = Math.abs((S.scope.center || 0) - (sc.lastCenter || 0)) > 0.5
+      || sc.lastSpan !== S.scope.span || scopeMode !== sc.lastMode;
+    const previousDraw = fluid && sc.avgBins && !S.scope.hold && !axisChanged
+      ? scopeDrawBins(sc, S).slice() : null;
+    const packetDelta = sc.lastPacketTimestamp ? packetAt - sc.lastPacketTimestamp : 0;
+    sc.lastPacketTimestamp = packetAt;
+    const avg = fluid ? 0 : Number(S.scope.avg) || 0;
     if (!sc.avgBins || sc.avgBins.length !== bins.length) {
       sc.avgBins = bins.slice();
     } else if (avg > 0) {
@@ -11365,8 +11402,22 @@
     }
     if (!sc.peakBins || sc.peakBins.length !== bins.length) sc.peakBins = bins.slice();
     else for (let i = 0; i < bins.length; i++) sc.peakBins[i] = Math.max(sc.peakBins[i] - 0.35, bins[i]);
+    if (fluid && previousDraw) {
+      sc.interpFrom = previousDraw;
+      sc.interpTo = sc.avgBins.slice();
+      sc.interpStart = performance.now();
+      // Interpolation plus courte que l'intervalle des trames pour ne pas
+      // ajouter toute une période de retard, tout en gardant ~5 images.
+      sc.interpDuration = clamp(Math.round((packetDelta > 0 ? packetDelta : 240) * 0.65), 90, 240);
+      sc.interpActive = true;
+    } else {
+      sc.interpFrom = null;
+      sc.interpTo = null;
+      sc.interpStart = 0;
+      sc.interpDuration = 0;
+      sc.interpActive = false;
+    }
     const centerChanged = Math.abs((S.scope.center || 0) - (sc.lastCenter || 0)) > (S.scope.span || 50000) * 0.25;
-    const scopeMode = String(S.scope.mode || S.scope.modeSetting || '');
     if (centerChanged || sc.lastSpan !== S.scope.span || scopeMode !== sc.lastMode) {
       sc.wfCtx.fillStyle = '#03080b';
       sc.wfCtx.fillRect(0, 0, sc.wf.width, sc.wf.height);
@@ -11457,7 +11508,7 @@
       ctx.stroke();
     }
 
-    const bins = sc.avgBins;
+    const bins = scopeDrawBins(sc);
     if (!bins || !bins.length) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -11724,6 +11775,7 @@
       S.scope?.hold ? 1 : 0, S.scope?.peak ? 1 : 0,
       S.scope?.stale ? 1 : 0, S.scope?.trueData ? 1 : 0,
       S.scope?.mode || '', S.scope?.modeSetting || '',
+      S.scope?.displayMode || '',
       Number(S.radio?.freq) || 0,
     ].join('|');
     if (updated || hudSig !== state.scope.lastHudSig) {
@@ -13522,6 +13574,7 @@
     bindSelect('scSpan', (v) => cmd('setScope', { span: Number(v) }));
     bindSelect('scSpeed', (v) => cmd('setScope', { speed: v }));
     bindSelect('scAvg', (v) => cmd('setScope', { avg: Number(v) }));
+    bindSelect('scDisplay', (v) => { state.scope.interpActive = false; cmd('setScope', { displayMode: v }); });
     bindSelect('scWaterfall', (v) => cmd('setScope', { waterfallSpeed: Number(v) }));
     bindSelect('scPalette', (v) => { cmd('setScope', { palette: v }); state.scope.lastPalette = ''; buildColorMap(); });
 
@@ -14199,12 +14252,15 @@
       setVal('scSpan', String(S.scope.span));
       setVal('scSpeed', S.scope.speed);
       setVal('scAvg', String(S.scope.avg));
+      setVal('scDisplay', S.scope.displayMode || 'FLUID');
       setVal('scWaterfall', String(S.scope.waterfallSpeed ?? 6));
       setVal('scPalette', S.scope.palette);
       const ref = $('#scRef');
       if (ref && document.activeElement !== ref) { ref.value = S.scope.ref ?? -10; updateRangeFill(ref); }
       setText('scRefVal', S.scope.ref ?? -10);
       const peak = $('#scPeak'); if (peak) peak.checked = !!S.scope.peak;
+      const avgSel = $('#scAvg');
+      if (avgSel) avgSel.disabled = (S.scope.displayMode || 'FLUID') === 'FLUID';
       if (state.scope.avgBins && S.scope.hold) {
         $('#scHold')?.classList.add('on');
       } else {
@@ -14725,11 +14781,19 @@
   function loop(ts) {
     if (document.hidden) { requestAnimationFrame(loop); return; }
     animateMeter(ts);
-    // Scope et waterfall à 10 images/s : compromis retenu entre fluidité,
-    // charge canvas et trafic CI-V.
-    if (state.scope.dirty && ts - (state.scope.lastDrawAt || 0) >= 90) {
-      state.scope.dirty = false;
-      state.scope.lastDrawAt = ts;
+    // En mode Fluide, le canvas est redessiné à 30 images/s pendant
+    // l'interpolation entre deux trames CI-V. En Brut on garde 10 images/s.
+    const sc = state.scope;
+    const fluid = scopeDisplayMode(state.snapshot) === 'FLUID';
+    if (!fluid) sc.interpActive = false;
+    if (sc.interpActive && ts >= sc.interpStart + sc.interpDuration) {
+      sc.interpActive = false;
+      sc.dirty = true;
+    }
+    const minDrawMs = fluid ? 30 : 90;
+    if ((sc.dirty || (fluid && sc.interpActive)) && ts - (sc.lastDrawAt || 0) >= minDrawMs) {
+      sc.dirty = false;
+      sc.lastDrawAt = ts;
       drawScope();
     }
     if (state.audio.active) {

@@ -900,6 +900,7 @@ function sanitizeConfig(raw = {}) {
       ref: clamp(Math.trunc(Number(s.ref) || -10), -30, 20),
       palette: ['classic', 'neon', 'mono'].includes(s.palette) ? s.palette : 'classic',
       mode: String(s.mode || 'FIX').toUpperCase() === 'CENTER' ? 'CENTER' : 'FIX',
+      displayMode: String(s.displayMode || 'FLUID').toUpperCase() === 'BRUT' ? 'BRUT' : 'FLUID',
       hold: Boolean(s.hold),
       peak: Boolean(s.peak),
       waterfallSpeed: clamp(Math.trunc(Number(s.waterfallSpeed) || 6), 1, 8),
@@ -1514,10 +1515,17 @@ async function handleApi(req, res, url) {
       return json(res, result.ok ? 200 : 500, result);
     }
     const result = await manager.command(action, payload);
-    if (action === 'setScope' && result?.ok !== false && payload.mode !== undefined) {
-      const mode = String(payload.mode).toUpperCase() === 'CENTER' ? 'CENTER' : 'FIX';
-      if (config.scope.mode !== mode) {
-        config.scope.mode = mode;
+    if (action === 'setScope' && result?.ok !== false) {
+      let changed = false;
+      if (payload.mode !== undefined) {
+        const mode = String(payload.mode).toUpperCase() === 'CENTER' ? 'CENTER' : 'FIX';
+        if (config.scope.mode !== mode) { config.scope.mode = mode; changed = true; }
+      }
+      if (payload.displayMode !== undefined) {
+        const displayMode = String(payload.displayMode).toUpperCase() === 'BRUT' ? 'BRUT' : 'FLUID';
+        if (config.scope.displayMode !== displayMode) { config.scope.displayMode = displayMode; changed = true; }
+      }
+      if (changed) {
         saveConfig(config);
         envCache = null;
       }

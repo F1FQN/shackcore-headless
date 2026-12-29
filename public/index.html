@@ -763,8 +763,14 @@
                 <option value="7">7×</option><option value="8">8×</option>
               </select>
             </label>
-            <label class="field">Moyenne
+            <label class="field" title="Moyenne temporelle des trames — active uniquement en mode Brut">Moyenne (Brut)
               <select id="scAvg"><option value="0">OFF</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select>
+            </label>
+            <label class="field" title="Fluide : interpolation temporelle à 30 i/s sans moyenne · Brut : trames CI-V brutes">Affichage
+              <select id="scDisplay">
+                <option value="FLUID">Fluide</option>
+                <option value="BRUT">Brut</option>
+              </select>
             </label>
             <label class="field">Palette
               <select id="scPalette"><option value="classic">Classique</option><option value="neon">Néon</option><option value="mono">Monochrome</option></select>

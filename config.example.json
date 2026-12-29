@@ -28,12 +28,13 @@
   "scope": {
     "span": 50000,
     "speed": "fast",
-    "avg": 2,
+    "avg": 0,
     "ref": -10,
     "palette": "icom",
     "hold": false,
     "peak": true,
-    "mode": "FIX"
+    "mode": "FIX",
+    "displayMode": "FLUID"
   },
   "filters": {
     "USB": [
