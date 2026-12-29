@@ -69,7 +69,10 @@ test('Le rendu 3D utilise la palette active et l’historique du waterfall', () 
   assert.match(app, /if \(S\.scope\.spectrum3d\) \{\s*\n\s*drawSpectrum3D\(ctx, sc, S, W, specH, center, span, topDbm, bottomDbm\);\s*\n\s*drawScopeWaterfall\(ctx, sc, W, waterTop, waterH\);\s*\n\s*drawScopeCursor3D\(ctx, S, W, H, waterTop, center, span\);/);
   assert.match(app, /const rows = Array\.isArray\(sc\.wfHistory\) \? sc\.wfHistory : \[\];/);
   assert.match(app, /const map = sc\.colorMap;/);
-  assert.match(app, /waterfallContrast\(clamp\(\(max - bottomDbm\) \/ range, 0, 1\)\)/);
+  assert.match(app, /const raw = clamp\(\(max - bottomDbm\) \/ range, 0, 1\);/);
+  assert.match(app, /heights\[c\] = waterfallContrast\(raw\);/);
+  assert.match(app, /tones\[c\] = clamp\(raw \* 1\.75, 0, 1\);/);
+  assert.match(app, /const t = Math\.max\(colorLevels\[r\]\[c\]/);
   const loop = app.slice(app.indexOf('function loop('), app.indexOf('// Scope et waterfall'));
   assert.match(app, /const threeD = state\.snapshot\?\.scope\?\.spectrum3d === true;/);
   assert.match(app, /const fluid = !threeD && scopeDisplayMode\(state\.snapshot\) === 'FLUID';/);
@@ -120,7 +123,9 @@ test('Les graduations, la grille fuyante et le curseur 3D sont renforcés', () =
   assert.match(app, /const labelBand = 10;/);
   assert.match(app, /const plotH = Math\.max\(20, H - labelBand\);/);
   assert.match(app, /const frontY = plotH \* 0\.99;/);
-  assert.match(app, /ctx\.lineWidth = 4;\s*\n\s*ctx\.strokeStyle = 'rgba\(0, 0, 0, \.55\)';/);
-  assert.match(app, /ctx\.strokeStyle = 'rgba\(255, 195, 85, \.96\)';/);
+  assert.match(app, /rgba\(70, 220, 255, \.055\)/);
+  assert.match(app, /ctx\.setLineDash\(\[4, 3\]\);/);
+  assert.match(app, /ctx\.strokeStyle = 'rgba\(255, 195, 85, \.82\)';/);
+  assert.match(app, /ctx\.lineWidth = 1\.2;/);
   assert.match(app, /function drawScopeCursor3D/);
 });

@@ -11602,17 +11602,25 @@
 
     const cols = SCOPE_3D_COLS;
     const range = Math.max(1, topDbm - bottomDbm);
-    const levels = rows.map((row) => {
-      const out = new Array(cols);
+    const levels = new Array(n);
+    const colorLevels = new Array(n);
+    rows.forEach((row, r) => {
+      const heights = new Array(cols);
+      const tones = new Array(cols);
       for (let c = 0; c < cols; c++) {
         const start = Math.floor(c * row.length / cols);
         const end = Math.max(start + 1, Math.floor((c + 1) * row.length / cols));
         let max = -Infinity;
         for (let k = start; k < end && k < row.length; k++) if (row[k] > max) max = row[k];
         if (!Number.isFinite(max)) max = bottomDbm;
-        out[c] = waterfallContrast(clamp((max - bottomDbm) / range, 0, 1));
+        const raw = clamp((max - bottomDbm) / range, 0, 1);
+        heights[c] = waterfallContrast(raw);
+        // Couleur 3D moins contrastée que le waterfall : le rouge reste
+        // réservé aux signaux forts au lieu de dominer la surface.
+        tones[c] = clamp(raw * 1.75, 0, 1);
       }
-      return out;
+      levels[r] = heights;
+      colorLevels[r] = tones;
     });
     const points = levels.map((row, r) => {
       const z = 1 - (r / (n - 1));
@@ -11635,7 +11643,7 @@
       const a = points[r];
       const b = points[r + 1];
       for (let c = 0; c < cols - 1; c++) {
-        const t = Math.max(levels[r][c], levels[r][c + 1], levels[r + 1][c], levels[r + 1][c + 1]);
+        const t = Math.max(colorLevels[r][c], colorLevels[r][c + 1], colorLevels[r + 1][c], colorLevels[r + 1][c + 1]);
         const [cr, cg, cb] = rgb(t);
         ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
         ctx.beginPath();
@@ -11705,53 +11713,31 @@
       ctx.fillStyle = 'rgba(255, 176, 58, .9)';
       ctx.font = 'bold 9px "DejaVu Sans Mono", monospace';
       ctx.textAlign = vfoX < 0 ? 'left' : 'right';
-      ctx.textBaseline = 'top';
-      ctx.fillText(vfoX < 0 ? '<<' : '>>', vfoX < 0 ? 6 : W - 6, waterTop + 8);
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(vfoX < 0 ? '<<' : '>>', vfoX < 0 ? 4 : W - 4, waterTop - 3);
       return;
     }
     const bwPx = Math.max(2, ((Number(S.radio.width) || 2400) / span) * W);
-    // Bande passante du filtre sur le waterfall 2D.
-    ctx.fillStyle = 'rgba(70, 220, 255, .09)';
-    ctx.fillRect(vfoX - bwPx / 2, waterTop, bwPx, H - waterTop);
-    ctx.strokeStyle = 'rgba(100, 235, 255, .62)';
-    ctx.lineWidth = 1;
+    // Bande passante du filtre dans la zone 3D, comme en 2D.
+    ctx.fillStyle = 'rgba(70, 220, 255, .055)';
+    ctx.fillRect(vfoX - bwPx / 2, 0, bwPx, waterTop);
+    ctx.strokeStyle = 'rgba(70, 220, 255, .42)';
+    ctx.lineWidth = .8;
     ctx.beginPath();
-    ctx.moveTo(vfoX - bwPx / 2 + .5, waterTop);
-    ctx.lineTo(vfoX - bwPx / 2 + .5, H);
-    ctx.moveTo(vfoX + bwPx / 2 + .5, waterTop);
-    ctx.lineTo(vfoX + bwPx / 2 + .5, H);
+    ctx.moveTo(vfoX - bwPx / 2 + .5, 0);
+    ctx.lineTo(vfoX - bwPx / 2 + .5, waterTop);
+    ctx.moveTo(vfoX + bwPx / 2 + .5, 0);
+    ctx.lineTo(vfoX + bwPx / 2 + .5, waterTop);
     ctx.stroke();
-    // Curseur de fréquence sur les deux zones : halo sombre puis trait
-    // orange vif, avec repères en triangle.
-    const x = Math.round(vfoX) + .5;
-    ctx.setLineDash([]);
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(0, 0, 0, .55)';
+    // Curseur VFO identique au 2D.
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = 'rgba(255, 195, 85, .82)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
-    ctx.stroke();
-    ctx.setLineDash([5, 4]);
-    ctx.lineWidth = 1.6;
-    ctx.strokeStyle = 'rgba(255, 195, 85, .96)';
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
+    ctx.moveTo(Math.round(vfoX) + .5, 0);
+    ctx.lineTo(Math.round(vfoX) + .5, waterTop);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(255, 195, 85, .96)';
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x - 4, 8);
-    ctx.lineTo(x + 4, 8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(x, waterTop);
-    ctx.lineTo(x - 4, waterTop - 8);
-    ctx.lineTo(x + 4, waterTop - 8);
-    ctx.closePath();
-    ctx.fill();
   }
 
   function drawScope() {
