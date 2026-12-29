@@ -11588,6 +11588,16 @@
       ctx.lineTo(baseX(xn, 1), baseY(1));
       ctx.stroke();
     }
+    // Grille horizontale de la base, derrière le relief : les deux lignes
+    // visibles réapparaissent sans déplacer ni recolorer la surface 3D.
+    for (let i = 0; i <= 5; i++) {
+      const z = i / 5;
+      ctx.strokeStyle = 'rgba(255, 188, 80, .26)';
+      ctx.beginPath();
+      ctx.moveTo(baseX(-1, z), baseY(z));
+      ctx.lineTo(baseX(1, z), baseY(z));
+      ctx.stroke();
+    }
 
     const rows = Array.isArray(sc.wfHistory) ? sc.wfHistory : [];
     const n = rows.length;
