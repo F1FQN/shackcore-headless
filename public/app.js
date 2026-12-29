@@ -56,6 +56,8 @@
   }
   let scopeSpanPending = null;
   let scopeSpanPendingAt = 0;
+  let scopeModePending = null;
+  let scopeModePendingAt = 0;
 
   function fmtSpan(span) {
     const s = Number(span) || 0;
@@ -391,7 +393,7 @@
       canvas: null, ctx: null, w: 0, h: 0, dpr: 1, specH: 0, waterH: 0,
       wf: null, wfCtx: null, wfW: 512,
       avgBins: null, peakBins: null, holdBins: null,
-      lastPacketAt: 0, lastHudSig: '', lastCenter: 0, lastSpan: 0, lastPalette: '',
+      lastPacketAt: 0, lastHudSig: '', lastCenter: 0, lastSpan: 0, lastPalette: '', lastMode: '',
       estimate: { ts: 0, bins: null },
       colorMap: null, dirty: true,
     },
@@ -9845,6 +9847,7 @@
       if (screenAction) {
         const a = screenAction.dataset.screenAction;
         if (a === 'hold') toggleHold();
+        if (a === 'spectrumMode') cycleScopeMode();
         if (a === 'meter') cycleMeter();
         return;
       }
@@ -10226,6 +10229,57 @@
     cmd('setScope', { span: next });
   }
 
+  function scopeModeFromSnapshot(S = state.snapshot) {
+    if (S?.scope?.hold) return 'HOLD';
+    const actual = String(S?.scope?.mode || '').toUpperCase();
+    if (actual.startsWith('FIXED')) return 'FIX';
+    if (actual.startsWith('CENTER')) return 'CENTER';
+    const configured = String(S?.scope?.modeSetting || state.config?.scope?.mode || 'FIX').toUpperCase();
+    return configured === 'CENTER' ? 'CENTER' : 'FIX';
+  }
+
+  function updateScopeModeUi(S = state.snapshot) {
+    const now = Date.now();
+    const actual = scopeModeFromSnapshot(S);
+    if (scopeModePending && (actual === scopeModePending || now - scopeModePendingAt > 2500)) {
+      scopeModePending = null;
+    }
+    const label = scopeModePending || actual;
+    setText('spectrumModeValue', label);
+    const btn = $('#spectrumModeBtn');
+    if (btn) btn.title = `SPECTRUM : ${label} · cliquer pour changer FIX / CENTER / HOLD`;
+  }
+
+  function nextScopeMode(current) {
+    if (current === 'HOLD') return { label: 'FIX', payload: { mode: 'FIX', hold: false } };
+    if (current === 'CENTER') return { label: 'HOLD', payload: { hold: true } };
+    return { label: 'CENTER', payload: { mode: 'CENTER', hold: false } };
+  }
+
+  function cycleScopeMode() {
+    const S = state.snapshot;
+    if (!S) return;
+    const current = scopeModePending || scopeModeFromSnapshot(S);
+    const { label, payload } = nextScopeMode(current);
+    scopeModePending = label;
+    scopeModePendingAt = Date.now();
+    updateScopeModeUi(S);
+    void cmd('setScope', payload, { silent: true }).then((res) => {
+      if (res?.ok === false) {
+        scopeModePending = null;
+        if (state.snapshot) updateScopeModeUi(state.snapshot);
+        toast('SPECTRUM : ' + (res?.error || 'commande refusée'), 'warn', 2400);
+        return;
+      }
+      toast(label === 'HOLD' ? 'SPECTRUM : HOLD (spectre figé)'
+        : label === 'CENTER' ? 'SPECTRUM : CENTER (VFO au centre)'
+          : 'SPECTRUM : FIX (plage fixe, marqueur VFO)', 'info', 1800);
+    }).catch(() => {
+      scopeModePending = null;
+      if (state.snapshot) updateScopeModeUi(state.snapshot);
+    });
+  }
+
   function nearestScopeSpan(value) {
     const span = Number(value) || 50000;
     return SCOPE_SPANS.reduce((best, candidate) => Math.abs(candidate - span) < Math.abs(best - span) ? candidate : best, SCOPE_SPANS[0]);
@@ -10240,8 +10294,8 @@
     const S = state.snapshot;
     if (!S) return;
     cmd('setScope', { hold: !S.scope.hold });
-    if (S.scope.hold) toast('Waterfall libéré', 'info', 1200);
-    else toast('Waterfall figé (HOLD)', 'info', 1200);
+    if (S.scope.hold) toast('Spectre libéré', 'info', 1200);
+    else toast('Spectre figé (HOLD)', 'info', 1200);
   }
 
   // ------------------------------------------------------------- S-mètre
@@ -11306,13 +11360,15 @@
     if (!sc.peakBins || sc.peakBins.length !== bins.length) sc.peakBins = bins.slice();
     else for (let i = 0; i < bins.length; i++) sc.peakBins[i] = Math.max(sc.peakBins[i] - 0.35, bins[i]);
     const centerChanged = Math.abs((S.scope.center || 0) - (sc.lastCenter || 0)) > (S.scope.span || 50000) * 0.25;
-    if (centerChanged || sc.lastSpan !== S.scope.span) {
+    const scopeMode = String(S.scope.mode || S.scope.modeSetting || '');
+    if (centerChanged || sc.lastSpan !== S.scope.span || scopeMode !== sc.lastMode) {
       sc.wfCtx.fillStyle = '#03080b';
       sc.wfCtx.fillRect(0, 0, sc.wf.width, sc.wf.height);
       sc.peakBins = bins.slice();
     }
     sc.lastCenter = S.scope.center;
     sc.lastSpan = S.scope.span;
+    sc.lastMode = scopeMode;
     sc.lastPacketAt = packetAt;
     if (!S.scope.hold) pushWaterfall(sc.avgBins, S);
     return true;
@@ -11449,28 +11505,41 @@
       }
     }
 
-    // Bande passante du filtre.
+    // Bande passante du filtre et marqueur VFO, centrés sur la fréquence
+    // d'exploitation. En Center, le VFO est au centre du cadre ; en Fixed,
+    // la plage reste fixe et le marqueur se déplace.
+    const vfoHz = Number(S.radio.freq) || center;
+    const vfoX = xFor(vfoHz);
+    const vfoInView = vfoHz >= center - span / 2 && vfoHz <= center + span / 2;
     const bwPx = Math.max(2, (S.radio.width / span) * W);
-    const centerX = xFor(center);
-    ctx.fillStyle = 'rgba(70, 220, 255, .055)';
-    ctx.fillRect(centerX - bwPx / 2, 0, bwPx, specH);
-    ctx.strokeStyle = 'rgba(70, 220, 255, .42)';
-    ctx.lineWidth = .8;
-    ctx.beginPath();
-    ctx.moveTo(centerX - bwPx / 2 + .5, 0);
-    ctx.lineTo(centerX - bwPx / 2 + .5, specH);
-    ctx.moveTo(centerX + bwPx / 2 + .5, 0);
-    ctx.lineTo(centerX + bwPx / 2 + .5, specH);
-    ctx.stroke();
+    if (vfoInView) {
+      ctx.fillStyle = 'rgba(70, 220, 255, .055)';
+      ctx.fillRect(vfoX - bwPx / 2, 0, bwPx, specH);
+      ctx.strokeStyle = 'rgba(70, 220, 255, .42)';
+      ctx.lineWidth = .8;
+      ctx.beginPath();
+      ctx.moveTo(vfoX - bwPx / 2 + .5, 0);
+      ctx.lineTo(vfoX - bwPx / 2 + .5, specH);
+      ctx.moveTo(vfoX + bwPx / 2 + .5, 0);
+      ctx.lineTo(vfoX + bwPx / 2 + .5, specH);
+      ctx.stroke();
 
-    // Ligne centrale.
-    ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = 'rgba(255, 176, 58, .55)';
-    ctx.beginPath();
-    ctx.moveTo(Math.round(centerX) + .5, 0);
-    ctx.lineTo(Math.round(centerX) + .5, specH);
-    ctx.stroke();
-    ctx.setLineDash([]);
+      // Curseur VFO.
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(255, 176, 58, .55)';
+      ctx.beginPath();
+      ctx.moveTo(Math.round(vfoX) + .5, 0);
+      ctx.lineTo(Math.round(vfoX) + .5, specH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      // VFO hors de la plage fixe : repères << / >> comme sur l'IC-7300.
+      ctx.fillStyle = 'rgba(255, 176, 58, .9)';
+      ctx.font = 'bold 9px "DejaVu Sans Mono", monospace';
+      ctx.textAlign = vfoX < 0 ? 'left' : 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(vfoX < 0 ? '<<' : '>>', vfoX < 0 ? 4 : W - 4, specH - 3);
+    }
 
     // Waterfall.
     if (sc.wf) {
@@ -11640,6 +11709,7 @@
     $('#scopeSource')?.classList.toggle('dim', !S.scope?.trueData || !!S.scope.stale);
     setText('scopeModeLabel', !S.scope?.trueData ? 'AUCUNE DONNÉE DE SCOPE — VÉRIFIEZ LE MENU SCOPE DU POSTE'
       : S.scope.stale ? 'DERNIÈRE TRAME CI-V 27 00 — EN ATTENTE' : 'SPECTRE RF RÉEL · CI-V 27 00');
+    updateScopeModeUi(S);
     const updated = state.scope.canvas ? processBins(S) : false;
     // Un nouvel état SSE n'implique pas une nouvelle trame de scope. On ne
     // redessine que sur nouvelle trame ou lorsque la présentation change.
@@ -11647,6 +11717,8 @@
       S.scope?.span, S.scope?.avg, S.scope?.ref, S.scope?.palette,
       S.scope?.hold ? 1 : 0, S.scope?.peak ? 1 : 0,
       S.scope?.stale ? 1 : 0, S.scope?.trueData ? 1 : 0,
+      S.scope?.mode || '', S.scope?.modeSetting || '',
+      Number(S.radio?.freq) || 0,
     ].join('|');
     if (updated || hudSig !== state.scope.lastHudSig) {
       state.scope.lastHudSig = hudSig;

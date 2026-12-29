@@ -899,6 +899,7 @@ function sanitizeConfig(raw = {}) {
       avg: clamp(Math.trunc(Number(s.avg) || 0), 0, 8),
       ref: clamp(Math.trunc(Number(s.ref) || -10), -30, 20),
       palette: ['classic', 'neon', 'mono'].includes(s.palette) ? s.palette : 'classic',
+      mode: String(s.mode || 'FIX').toUpperCase() === 'CENTER' ? 'CENTER' : 'FIX',
       hold: Boolean(s.hold),
       peak: Boolean(s.peak),
       waterfallSpeed: clamp(Math.trunc(Number(s.waterfallSpeed) || 6), 1, 8),
@@ -1513,6 +1514,14 @@ async function handleApi(req, res, url) {
       return json(res, result.ok ? 200 : 500, result);
     }
     const result = await manager.command(action, payload);
+    if (action === 'setScope' && result?.ok !== false && payload.mode !== undefined) {
+      const mode = String(payload.mode).toUpperCase() === 'CENTER' ? 'CENTER' : 'FIX';
+      if (config.scope.mode !== mode) {
+        config.scope.mode = mode;
+        saveConfig(config);
+        envCache = null;
+      }
+    }
     return json(res, result.ok ? 200 : 400, result);
   }
   if (req.method === 'POST' && p === '/api/ptt') {

@@ -32,7 +32,8 @@
     "ref": -10,
     "palette": "icom",
     "hold": false,
-    "peak": true
+    "peak": true,
+    "mode": "FIX"
   },
   "filters": {
     "USB": [

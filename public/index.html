@@ -349,7 +349,10 @@
               <div class="screen-softkeys">
                 <button data-open-settings="scope">SCOPE</button>
                 <button data-open-settings="audio">AUDIO</button>
-                <button data-open-settings="memo">MÉMOIRES</button>
+                <button class="softkey-span softkey-spectrum" id="spectrumModeBtn" type="button" data-screen-action="spectrumMode" title="SPECTRUM : FIX · cliquer pour changer FIX / CENTER / HOLD" aria-label="SPECTRUM, mode FIX">
+                  <span class="softkey-span-main">SPECTRUM</span>
+                  <span class="softkey-span-value" id="spectrumModeValue">FIX</span>
+                </button>
                 <button class="softkey-auto-tune" data-action="toggleAutoTune" id="softAutoTuneBtn" title="Calage automatique sur la porteuse la plus proche (moins de 10 kHz)">AUTO TUNE</button>
                 <button class="softkey-span" data-action="cycleSpan" id="spanBtn" title="Changer la largeur du spectre">
                   <span class="softkey-span-main">SPAN</span>
@@ -472,7 +475,7 @@
         <div class="bottom-deck">
           <div class="deck-row deck-keys">
             <div class="key-group">
-              <button class="key" data-action="openMemory">MEM</button>
+              <button class="key mem-key" data-action="openMemory">MÉMOIRES</button>
               <button class="key" data-action="scan" id="scanKey"><i class="led"></i>SCAN</button>
               <button class="key" data-action="freqInput">F-INP</button>
               <div class="recorder-trio">
