@@ -7598,8 +7598,7 @@
     }
 
     if (sc.wf) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sc.wf, 0, 0, sc.wf.width, sc.wf.height, 0, waterTop, W, waterH);
+      drawWaterfallBitmap(ctx, sc, W, waterTop, waterH);
       ctx.fillStyle = 'rgba(70, 220, 255, .16)';
       ctx.fillRect(0, waterTop, W, 1);
     }
@@ -11265,9 +11264,11 @@
       ? Math.min(83, Math.max(20, Math.round(rect.height - 57)))
       : Math.round(rect.height * 0.46);
     sc.waterH = Math.max(20, rect.height - sc.specH);
-    sc.wfW = 512;
+    // Le waterfall est rendu à la résolution réelle de l'écran (DPR inclus)
+    // pour éviter un agrandissement « gros pixels ».
+    sc.wfW = Math.max(512, Math.round(sc.w * dpr));
     sc.wf.width = sc.wfW;
-    sc.wf.height = Math.max(20, Math.round(sc.waterH));
+    sc.wf.height = Math.max(20, Math.round(sc.waterH * dpr));
     sc.wfCtx = sc.wf.getContext('2d');
     sc.wfCtx.fillStyle = '#03080b';
     sc.wfCtx.fillRect(0, 0, sc.wf.width, sc.wf.height);
@@ -11443,9 +11444,15 @@
     const bottom = trueScope ? (S.scope.minStrength ?? -80) : top - 100;
     const makeRow = (jitter) => {
       const data = sc.wfCtx.createImageData(wf.width, 1);
+      const last = bins.length - 1;
       for (let x = 0; x < wf.width; x++) {
-        const idx = Math.floor(x / wf.width * bins.length);
-        let dbm = bins[Math.min(bins.length - 1, idx)];
+        // Interpolation linéaire entre deux bins : la largeur de rendu peut
+        // dépasser les 475 points fournis par le scope.
+        const pos = wf.width > 1 ? (x / (wf.width - 1)) * last : 0;
+        const i0 = Math.min(last, Math.floor(pos));
+        const i1 = Math.min(last, i0 + 1);
+        const frac = pos - i0;
+        let dbm = bins[i0] + (bins[i1] - bins[i0]) * frac;
         if (jitter) dbm += (Math.random() - 0.5) * jitter;
         let t = (dbm - bottom) / (top - bottom);
         t = waterfallContrast(t);
@@ -11462,10 +11469,21 @@
       sc.wfSeeded = true;
       for (let y = 0; y < h; y++) sc.wfCtx.putImageData(makeRow(7), 0, y);
     } else {
-      const step = Math.min(h, waterfallScrollRows(S));
+      const step = Math.min(h, Math.max(1, Math.round(waterfallScrollRows(S) * (sc.dpr || 1))));
       sc.wfCtx.drawImage(wf, 0, 0, wf.width, h - step, 0, step, wf.width, h - step);
       for (let y = 0; y < step; y++) sc.wfCtx.putImageData(makeRow(1.2), 0, y);
     }
+  }
+
+  function drawWaterfallBitmap(ctx, sc, W, waterTop, waterH) {
+    if (!sc?.wf) return false;
+    // Lissage bilinéaire uniquement pour l'image du waterfall ; la trace
+    // vectorielle et les graduations ne sont pas concernées.
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sc.wf, 0, 0, sc.wf.width, sc.wf.height, 0, waterTop, W, waterH);
+    ctx.imageSmoothingEnabled = false;
+    return true;
   }
 
   function drawScope() {
@@ -11602,8 +11620,7 @@
 
     // Waterfall.
     if (sc.wf) {
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sc.wf, 0, 0, sc.wf.width, sc.wf.height, 0, waterTop, W, waterH);
+      drawWaterfallBitmap(ctx, sc, W, waterTop, waterH);
       // Liseré de séparation.
       ctx.fillStyle = 'rgba(70, 220, 255, .16)';
       ctx.fillRect(0, waterTop, W, 1);

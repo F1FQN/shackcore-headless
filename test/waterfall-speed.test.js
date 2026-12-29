@@ -52,7 +52,7 @@ test('Le réglage waterfall est borné à 1–8 et vaut 6 par défaut', () => {
 
 test('Le waterfall principal utilise le réglage 1–8', () => {
   const main = app.slice(app.indexOf('function pushWaterfall'), app.indexOf('function drawScope'));
-  assert.match(main, /const step = Math\.min\(h, waterfallScrollRows\(S\)\);/);
+  assert.match(main, /const step = Math\.min\(h, Math\.max\(1, Math\.round\(waterfallScrollRows\(S\) \* \(sc\.dpr \|\| 1\)\)\)\);/);
   assert.match(main, /sc\.wfCtx\.drawImage\(wf, 0, 0, wf\.width, h - step, 0, step, wf\.width, h - step\);/);
   assert.match(main, /for \(let y = 0; y < step; y\+\+\) sc\.wfCtx\.putImageData\(makeRow\(1\.2\), 0, y\);/);
   assert.doesNotMatch(main, /h - 1, 0, 1, wf\.width, h - 1/);
