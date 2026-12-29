@@ -11559,7 +11559,8 @@
   function drawSpectrum3D(ctx, sc, S, W, H, center, span, topDbm, bottomDbm) {
     buildColorMap();
     const map = sc.colorMap;
-    const frontY = H * 0.86;
+    // Base du relief volontairement proche du waterfall 2D.
+    const frontY = H * 0.97;
     const backY = H * 0.42;
     const halfW = W * 0.46;
     const zScale = (z) => 1 / (1 + z * 0.8);
@@ -11678,14 +11679,14 @@
     ctx.strokeStyle = 'rgba(0, 0, 0, .72)';
     ctx.lineWidth = 2.5;
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'top';
+    ctx.textBaseline = 'bottom';
     for (let i = 0; i <= 6; i++) {
       const xn = (i / 6) * 2 - 1;
       const x = baseX(xn, 0);
       const hz = center + (xn * span) / 2;
       const text = (hz / 1_000_000).toFixed(3);
-      ctx.strokeText(text, x, frontY + 8);
-      ctx.fillText(text, x, frontY + 8);
+      ctx.strokeText(text, x, frontY - 10);
+      ctx.fillText(text, x, frontY - 10);
       ctx.strokeStyle = 'rgba(255, 205, 115, .85)';
       ctx.lineWidth = 1;
       ctx.beginPath();

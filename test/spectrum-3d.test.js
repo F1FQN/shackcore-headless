@@ -116,7 +116,8 @@ test('Les graduations, la grille fuyante et le curseur 3D sont renforcés', () =
   assert.match(app, /rgba\(255, 188, 80, \.38\)/);
   assert.match(app, /rgba\(255, 205, 115, \.20\)/);
   assert.match(app, /ctx\.font = 'bold 9px "DejaVu Sans Mono", monospace';/);
-  assert.match(app, /ctx\.strokeText\(text, x, frontY \+ 8\);/);
+  assert.match(app, /ctx\.strokeText\(text, x, frontY - 10\);/);
+  assert.match(app, /const frontY = H \* 0\.97;/);
   assert.match(app, /ctx\.lineWidth = 4;\s*\n\s*ctx\.strokeStyle = 'rgba\(0, 0, 0, \.55\)';/);
   assert.match(app, /ctx\.strokeStyle = 'rgba\(255, 195, 85, \.96\)';/);
   assert.match(app, /function drawScopeCursor3D/);
