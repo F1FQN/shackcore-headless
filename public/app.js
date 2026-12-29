@@ -10268,7 +10268,13 @@
     if (btn) btn.title = `SPECTRUM : ${label} · cliquer pour changer FIX / CENTER / HOLD`;
   }
 
-  function nextScopeMode(current) {
+  function nextScopeMode(current, bandName = '') {
+    // Sur 60 m, le mode FIX ne fournit pas de trames de scope au poste :
+    // on ne propose que CENTER / HOLD pour ne pas refiger l'affichage.
+    if (String(bandName || '').toLowerCase() === '60m') {
+      if (current === 'HOLD') return { label: 'CENTER', payload: { hold: false } };
+      return { label: 'HOLD', payload: { hold: true } };
+    }
     if (current === 'HOLD') return { label: 'FIX', payload: { mode: 'FIX', hold: false } };
     if (current === 'CENTER') return { label: 'HOLD', payload: { hold: true } };
     return { label: 'CENTER', payload: { mode: 'CENTER', hold: false } };
@@ -10278,7 +10284,7 @@
     const S = state.snapshot;
     if (!S) return;
     const current = scopeModePending || scopeModeFromSnapshot(S);
-    const { label, payload } = nextScopeMode(current);
+    const { label, payload } = nextScopeMode(current, currentBandName(S));
     scopeModePending = label;
     scopeModePendingAt = Date.now();
     updateScopeModeUi(S);

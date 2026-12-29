@@ -67,6 +67,10 @@ test('Le cycle SPECTRUM est FIX → CENTER → HOLD → FIX', () => {
   assert.deepEqual(next('FIX'), { label: 'CENTER', payload: { mode: 'CENTER', hold: false } });
   assert.deepEqual(next('CENTER'), { label: 'HOLD', payload: { hold: true } });
   assert.deepEqual(next('HOLD'), { label: 'FIX', payload: { mode: 'FIX', hold: false } });
+  assert.deepEqual(next('CENTER', '60m'), { label: 'HOLD', payload: { hold: true } });
+  assert.deepEqual(next('HOLD', '60m'), { label: 'CENTER', payload: { hold: false } });
+  assert.deepEqual(next('FIX', '60m'), { label: 'HOLD', payload: { hold: true } });
+  assert.match(app, /nextScopeMode\(current, currentBandName\(S\)\)/);
   assert.match(app, /if \(a === 'spectrumMode'\) cycleScopeMode\(\);/);
 });
 
@@ -123,4 +127,32 @@ test('Le changement de mode vide l’historique du waterfall et le rendu est rel
   assert.match(app, /const scopeMode = String\(S\.scope\.mode \|\| S\.scope\.modeSetting \|\| ''\);/);
   assert.match(app, /if \(centerChanged \|\| sc\.lastSpan !== S\.scope\.span \|\| scopeMode !== sc\.lastMode\)/);
   assert.match(app, /updateScopeModeUi\(S\);/);
+});
+
+test('Sur 60 m le scope passe automatiquement en CENTER et le FIX est restauré en sortant', async () => {
+  const rig = new HamlibRig(loadConfig());
+  rig.connected = true;
+  rig.scope.modeSetting = 'FIX';
+  rig.radio.vfo = 'A';
+  rig.radio.freqA = 7_100_000;
+  const cmds = [];
+  rig.setCmd = async (cmd) => { cmds.push(cmd); return { ok: true }; };
+
+  await rig._applyScopeSettings();
+  assert.ok(cmds.includes('L SPECTRUM_MODE 2'), 'hors 60 m, FIX doit être appliqué');
+
+  rig.radio.freqA = 5_354_500;
+  cmds.length = 0;
+  await rig._applyScopeSettings();
+  assert.ok(cmds.includes('L SPECTRUM_MODE 1'), 'sur 60 m, CENTER doit être forcé');
+
+  rig.radio.freqA = 7_100_000;
+  cmds.length = 0;
+  await rig.setFreq(5_354_500, { autoSideband: false });
+  assert.ok(cmds.includes('L SPECTRUM_MODE 1'), 'entrée en 60 m : CENTER');
+
+  cmds.length = 0;
+  await rig.setFreq(7_100_000, { autoSideband: false });
+  assert.ok(cmds.includes('L SPECTRUM_MODE 2'), 'sortie de 60 m : FIX restauré');
+  assert.equal(rig.scope.modeSetting, 'FIX');
 });
