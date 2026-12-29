@@ -10229,6 +10229,12 @@
     cmd('setScope', { span: next });
   }
 
+  function scopeMarkerFrequency(S, center) {
+    const mode = String(S?.scope?.mode || S?.scope?.modeSetting || 'FIX').toUpperCase();
+    if (mode.startsWith('CENTER')) return center;
+    return Number(S?.radio?.freq) || center;
+  }
+
   function scopeModeFromSnapshot(S = state.snapshot) {
     if (S?.scope?.hold) return 'HOLD';
     const actual = String(S?.scope?.mode || '').toUpperCase();
@@ -11508,7 +11514,7 @@
     // Bande passante du filtre et marqueur VFO, centrés sur la fréquence
     // d'exploitation. En Center, le VFO est au centre du cadre ; en Fixed,
     // la plage reste fixe et le marqueur se déplace.
-    const vfoHz = Number(S.radio.freq) || center;
+    const vfoHz = scopeMarkerFrequency(S, center);
     const vfoX = xFor(vfoHz);
     const vfoInView = vfoHz >= center - span / 2 && vfoHz <= center + span / 2;
     const bwPx = Math.max(2, (S.radio.width / span) * W);

@@ -101,8 +101,12 @@ test('Le mode scope est normalisé et le choix FIX/CENTER est sauvegardé', () =
   assert.match(configText, /config\.scope\.mode = String\(config\.scope\.mode \|\| 'FIX'\)\.toUpperCase\(\) === 'CENTER' \? 'CENTER' : 'FIX';/);
 });
 
-test('Le marqueur VFO et la bande passante suivent la fréquence en mode FIX', () => {
-  assert.match(app, /const vfoHz = Number\(S\.radio\.freq\) \|\| center;/);
+test('Le marqueur est centré en CENTER et suit le VFO en FIX', () => {
+  const fn = new Function('state', `${functionSource('scopeMarkerFrequency')}; return scopeMarkerFrequency;`)({});
+  assert.equal(fn({ scope: { mode: 'CENTER' }, radio: { freq: 7_167_100 } }, 7_168_600), 7_168_600);
+  assert.equal(fn({ scope: { mode: 'FIXED' }, radio: { freq: 7_167_100 } }, 7_100_000), 7_167_100);
+  assert.equal(fn({ scope: { mode: 'CENTER', hold: true }, radio: { freq: 7_167_100 } }, 7_168_600), 7_168_600);
+  assert.match(app, /const vfoHz = scopeMarkerFrequency\(S, center\);/);
   assert.match(app, /const vfoX = xFor\(vfoHz\);/);
   assert.match(app, /const vfoInView = vfoHz >= center - span \/ 2 && vfoHz <= center \+ span \/ 2;/);
   assert.match(app, /ctx\.fillRect\(vfoX - bwPx \/ 2, 0, bwPx, specH\);/);
