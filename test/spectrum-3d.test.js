@@ -81,7 +81,7 @@ test('Le rendu 3D s’exécute et trace des polygones colorés', () => {
   const ctx = {
     imageSmoothingEnabled: false,
     fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', textBaseline: '',
-    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fillText() {}, strokeRect() {}, clearRect() {}, fillRect() {},
+    beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, stroke() {}, fillText() {}, strokeText() {}, strokeRect() {}, clearRect() {}, fillRect() {},
     fill() { fills += 1; styles.push(this.fillStyle); },
   };
   const sc = {
@@ -109,4 +109,15 @@ test('Hamlib expose et mémorise l’option spectre 3D', async () => {
   assert.equal(rig.scope.spectrum3d, true);
   await rig.setScope({ spectrum3d: false });
   assert.equal(rig.scope.spectrum3d, false);
+});
+
+
+test('Les graduations, la grille fuyante et le curseur 3D sont renforcés', () => {
+  assert.match(app, /rgba\(255, 188, 80, \.38\)/);
+  assert.match(app, /rgba\(255, 205, 115, \.20\)/);
+  assert.match(app, /ctx\.font = 'bold 9px "DejaVu Sans Mono", monospace';/);
+  assert.match(app, /ctx\.strokeText\(text, x, frontY \+ 8\);/);
+  assert.match(app, /ctx\.lineWidth = 4;\s*\n\s*ctx\.strokeStyle = 'rgba\(0, 0, 0, \.55\)';/);
+  assert.match(app, /ctx\.strokeStyle = 'rgba\(255, 195, 85, \.96\)';/);
+  assert.match(app, /function drawScopeCursor3D/);
 });

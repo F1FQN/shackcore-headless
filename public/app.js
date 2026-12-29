@@ -60,6 +60,8 @@
   let scopeSpanPendingAt = 0;
   let scopeModePending = null;
   let scopeModePendingAt = 0;
+  let scopeViewPending = null;
+  let scopeViewPendingAt = 0;
 
   function fmtSpan(span) {
     const s = Number(span) || 0;
@@ -9853,6 +9855,7 @@
         const a = screenAction.dataset.screenAction;
         if (a === 'hold') toggleHold();
         if (a === 'spectrumMode') cycleScopeMode();
+        if (a === 'scopeView') cycleScopeView();
         if (a === 'meter') cycleMeter();
         return;
       }
@@ -10288,6 +10291,47 @@
     }).catch(() => {
       scopeModePending = null;
       if (state.snapshot) updateScopeModeUi(state.snapshot);
+    });
+  }
+
+  function scopeViewMode(S = state.snapshot) {
+    return S?.scope?.spectrum3d === true ? '3D' : '2D';
+  }
+
+  function updateScopeViewUi(S = state.snapshot) {
+    const now = Date.now();
+    const actual = scopeViewMode(S);
+    if (scopeViewPending && (actual === scopeViewPending || now - scopeViewPendingAt > 2500)) {
+      scopeViewPending = null;
+    }
+    const label = scopeViewPending || actual;
+    setText('scopeViewValue', label);
+    const btn = $('#scopeViewBtn');
+    if (btn) {
+      btn.title = `SCOPE : ${label} · cliquer pour passer en ${label === '2D' ? '3D' : '2D'}`;
+      btn.setAttribute('aria-label', `SCOPE, ${label}, cliquer pour passer en ${label === '2D' ? '3D' : '2D'}`);
+    }
+  }
+
+  function cycleScopeView() {
+    const S = state.snapshot;
+    if (!S) return;
+    const current = scopeViewPending || scopeViewMode(S);
+    const next = current === '3D' ? '2D' : '3D';
+    scopeViewPending = next;
+    scopeViewPendingAt = Date.now();
+    updateScopeViewUi(S);
+    void cmd('setScope', { spectrum3d: next === '3D' }, { silent: true }).then((res) => {
+      if (res?.ok === false) {
+        scopeViewPending = null;
+        if (state.snapshot) updateScopeViewUi(state.snapshot);
+        toast('SCOPE : ' + (res?.error || 'commande refusée'), 'warn', 2400);
+        return;
+      }
+      toast(`SCOPE : ${next}`, 'info', 1600);
+    }).catch(() => {
+      scopeViewPending = null;
+      if (state.snapshot) updateScopeViewUi(state.snapshot);
     });
   }
 
@@ -11534,7 +11578,7 @@
     ctx.lineWidth = 1;
     for (let i = 0; i <= 6; i++) {
       const xn = (i / 6) * 2 - 1;
-      ctx.strokeStyle = 'rgba(255, 176, 58, .14)';
+      ctx.strokeStyle = 'rgba(255, 188, 80, .38)';
       ctx.beginPath();
       ctx.moveTo(baseX(xn, 0), baseY(0));
       ctx.lineTo(baseX(xn, 1), baseY(1));
@@ -11542,7 +11586,7 @@
     }
     for (let i = 0; i <= 5; i++) {
       const z = i / 5;
-      ctx.strokeStyle = 'rgba(255, 176, 58, .10)';
+      ctx.strokeStyle = 'rgba(255, 188, 80, .26)';
       ctx.beginPath();
       ctx.moveTo(baseX(-1, z), baseY(z));
       ctx.lineTo(baseX(1, z), baseY(z));
@@ -11608,15 +11652,48 @@
       }
     }
 
-    // Axe des fréquences au premier plan.
-    ctx.font = '7px "DejaVu Sans Mono", monospace';
-    ctx.fillStyle = '#5e9aa6';
+    // Rappel discret de la grille par-dessus la surface : les lignes
+    // fuyantes restent lisibles même sur les crêtes.
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 6; i++) {
+      const xn = (i / 6) * 2 - 1;
+      ctx.strokeStyle = 'rgba(255, 205, 115, .20)';
+      ctx.beginPath();
+      ctx.moveTo(baseX(xn, 0), baseY(0));
+      ctx.lineTo(baseX(xn, 1), baseY(1));
+      ctx.stroke();
+    }
+    for (let i = 0; i <= 5; i++) {
+      const z = i / 5;
+      ctx.strokeStyle = 'rgba(255, 205, 115, .13)';
+      ctx.beginPath();
+      ctx.moveTo(baseX(-1, z), baseY(z));
+      ctx.lineTo(baseX(1, z), baseY(z));
+      ctx.stroke();
+    }
+
+    // Graduations de fréquence plus lisibles, avec contour sombre.
+    ctx.font = 'bold 9px "DejaVu Sans Mono", monospace';
+    ctx.fillStyle = '#c9f1fa';
+    ctx.strokeStyle = 'rgba(0, 0, 0, .72)';
+    ctx.lineWidth = 2.5;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    for (let i = 0; i <= 4; i++) {
-      const xn = -1 + (i / 4) * 2;
+    for (let i = 0; i <= 6; i++) {
+      const xn = (i / 6) * 2 - 1;
+      const x = baseX(xn, 0);
       const hz = center + (xn * span) / 2;
-      ctx.fillText((hz / 1_000_000).toFixed(3), baseX(xn, 0), frontY + 8);
+      const text = (hz / 1_000_000).toFixed(3);
+      ctx.strokeText(text, x, frontY + 8);
+      ctx.fillText(text, x, frontY + 8);
+      ctx.strokeStyle = 'rgba(255, 205, 115, .85)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, frontY - 2);
+      ctx.lineTo(x, frontY + 4);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(0, 0, 0, .72)';
+      ctx.lineWidth = 2.5;
     }
     if (S.radio.ptt) {
       ctx.strokeStyle = 'rgba(255, 75, 62, .8)';
@@ -11646,24 +11723,47 @@
     }
     const bwPx = Math.max(2, ((Number(S.radio.width) || 2400) / span) * W);
     // Bande passante du filtre sur le waterfall 2D.
-    ctx.fillStyle = 'rgba(70, 220, 255, .06)';
+    ctx.fillStyle = 'rgba(70, 220, 255, .09)';
     ctx.fillRect(vfoX - bwPx / 2, waterTop, bwPx, H - waterTop);
-    ctx.strokeStyle = 'rgba(70, 220, 255, .35)';
-    ctx.lineWidth = .8;
+    ctx.strokeStyle = 'rgba(100, 235, 255, .62)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(vfoX - bwPx / 2 + .5, waterTop);
     ctx.lineTo(vfoX - bwPx / 2 + .5, H);
     ctx.moveTo(vfoX + bwPx / 2 + .5, waterTop);
     ctx.lineTo(vfoX + bwPx / 2 + .5, H);
     ctx.stroke();
-    // Curseur de fréquence sur les deux zones.
-    ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = 'rgba(255, 176, 58, .68)';
+    // Curseur de fréquence sur les deux zones : halo sombre puis trait
+    // orange vif, avec repères en triangle.
+    const x = Math.round(vfoX) + .5;
+    ctx.setLineDash([]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = 'rgba(0, 0, 0, .55)';
     ctx.beginPath();
-    ctx.moveTo(Math.round(vfoX) + .5, 0);
-    ctx.lineTo(Math.round(vfoX) + .5, H);
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(255, 195, 85, .96)';
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
     ctx.stroke();
     ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255, 195, 85, .96)';
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x - 4, 8);
+    ctx.lineTo(x + 4, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x, waterTop);
+    ctx.lineTo(x - 4, waterTop - 8);
+    ctx.lineTo(x + 4, waterTop - 8);
+    ctx.closePath();
+    ctx.fill();
   }
 
   function drawScope() {
@@ -11789,8 +11889,9 @@
       ctx.stroke();
 
       // Curseur VFO.
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = 'rgba(255, 176, 58, .55)';
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = 'rgba(255, 195, 85, .82)';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(Math.round(vfoX) + .5, 0);
       ctx.lineTo(Math.round(vfoX) + .5, specH);
@@ -11972,6 +12073,7 @@
       : (!S.scope?.trueData ? 'AUCUNE DONNÉE DE SCOPE — VÉRIFIEZ LE MENU SCOPE DU POSTE'
         : S.scope.stale ? 'DERNIÈRE TRAME CI-V 27 00 — EN ATTENTE' : 'SPECTRE RF RÉEL · CI-V 27 00'));
     updateScopeModeUi(S);
+    updateScopeViewUi(S);
     const updated = state.scope.canvas ? processBins(S) : false;
     // Un nouvel état SSE n'implique pas une nouvelle trame de scope. On ne
     // redessine que sur nouvelle trame ou lorsque la présentation change.

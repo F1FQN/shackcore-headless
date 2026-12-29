@@ -347,7 +347,10 @@
               </div>
 
               <div class="screen-softkeys">
-                <button data-open-settings="scope">SCOPE</button>
+                <button class="softkey-span" id="scopeViewBtn" type="button" data-screen-action="scopeView" title="SCOPE : 2D · cliquer pour passer en 3D" aria-label="SCOPE, 2D, cliquer pour passer en 3D">
+                  <span class="softkey-span-main">SCOPE</span>
+                  <span class="softkey-span-value" id="scopeViewValue">2D</span>
+                </button>
                 <button data-open-settings="audio">AUDIO</button>
                 <button class="softkey-span softkey-spectrum" id="spectrumModeBtn" type="button" data-screen-action="spectrumMode" title="SPECTRUM : FIX · cliquer pour changer FIX / CENTER / HOLD" aria-label="SPECTRUM, mode FIX">
                   <span class="softkey-span-main">SPECTRUM</span>
