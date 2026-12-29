@@ -1,9 +1,8 @@
 # Veille des sources amont
 
-État au **27 décembre 2026**, après la publication de la version **1.0.41**.
-La version **1.0.41** est publiée (tag `v1.0.41`, branche `main`) sur le site et
-GitHub. La version **1.0.42** est publiée (tag `v1.0.42`, branche `main`) ;
-aucune mise à jour de composant amont n’y est intégrée.
+État au **29 décembre 2026**, après la publication de la version **1.0.43**.
+La version **1.0.43** est publiée (tag `v1.0.43`, branche `main`) sur le site et
+GitHub ; aucune mise à jour de composant amont n’y est intégrée.
 
 ## Procédure
 
@@ -16,7 +15,7 @@ de chaque composant suivi. Aucune mise à jour n’est appliquée automatiquemen
 
 ## État des composants au 26 décembre 2026
 
-| Composant | Intégré | Amont vérifié | Décision pour 1.0.41 |
+| Composant | Intégré | Amont vérifié | Décision pour 1.0.43 |
 |---|---|---|---|
 | Mercury | `v1.9.28`, commit `c336566a` | `v1.9.29` | différé : changements importants du codec LDPC et de l’ARQ, tests croisés nécessaires |
 | JS8Call | `v2.3.1` | `v2.3.1` | inchangé |
@@ -32,7 +31,7 @@ de chaque composant suivi. Aucune mise à jour n’est appliquée automatiquemen
 | NBeeTV | non intégré | `v0.8.3` | hors périmètre, licence des modèles non clarifiée |
 
 **Aucune mise à jour de composant amont n’est intégrée à la version
-1.0.41.** Le lot porte sur AUTO TUNE, le calage CW/RTTY, la compensation
+1.0.43.** Le lot porte sur AUTO TUNE, le calage CW/RTTY, la compensation
 SSB/CW Synchronous Tuning, la cohérence des libellés Mercury et la finition
 des modes RADE V1/V2 (modes DATA, fréquences d’appel, voyants, largeur et
 émission distante).

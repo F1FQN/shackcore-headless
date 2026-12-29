@@ -1,6 +1,42 @@
 # Version de référence
 
-## Version publiée : 1.0.42 — 2026-12-28
+## Version publiée : 1.0.43 — 2026-12-29
+
+La version **1.0.43** est publiée sur le site `shackcore.eu` et sur GitHub
+(release `v1.0.43`).
+
+- branche : `main`
+- tag : `v1.0.43`
+- paquet PC : `dist/ShackCore_Headless_1.0.43.AppImage`
+- paquet complet : `dist/ShackCore_Headless_1.0.43.zip`
+- AppImages Raspberry Pi :
+  - `dist/ShackCore_Headless_1.0.43_arm64.AppImage`
+  - `dist/ShackCore_Headless_1.0.43_arm64-pi5.AppImage`
+- images SD BASE : inchangées pour cette version, base 1.0.36, mises à jour
+  automatiquement vers la version ARM64 publiée au démarrage :
+  - `dist/ShackCore_RPi234_ARMv8_BASE.img.xz`
+  - `dist/ShackCore_RPi5_ARMv8_BASE.img.xz`
+- documentation : cinq manuels PDF (FR, EN, ES, IT, PT) et cinq fiches de
+  fonctionnement en version 1.0.43.
+- archive de sources : `dist/shackcore-1.0.43-source.tar.gz`.
+
+Cette version ajoute notamment :
+
+- le scope **3D** avec waterfall 2D, curseur et bande passante synchronisés,
+  et un bouton **SCOPE** 2D/3D ;
+- un waterfall à la résolution de l’écran, lissé, avec moyenne dédiée et
+  vitesse 1×–8× ;
+- le passage automatique du scope en **CENTER** sur 60 m et le retour au mode
+  mémorisé en quittant la bande ;
+- **AUDIO** et **MENU** intégrés dans l’écran principal ;
+- le traitement de la voix et **BEEP ROGER** à profils ;
+- la fenêtre **RADE** sans waterfall et les fonctions audio persistantes ;
+- les corrections RTTY hors bande, AUTO/AFC en DATA et la typographie de
+  MÉMOIRES.
+
+Validation : **320 tests réussis**.
+
+## Version publiée précédente : 1.0.42 — 2026-12-28
 
 La version **1.0.42** est publiée sur le site `shackcore.eu` et sur GitHub
 (release `v1.0.42`).
