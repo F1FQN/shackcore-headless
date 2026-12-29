@@ -46,6 +46,8 @@
   }
 
   const SCOPE_SPANS = [5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000];
+  const SCOPE_3D_ROWS = 40;
+  const SCOPE_3D_COLS = 96;
   const WATERFALL_SCROLL_MIN = 1;
   const WATERFALL_SCROLL_MAX = 8;
   const WATERFALL_SCROLL_DEFAULT = 6;
@@ -392,7 +394,7 @@
     scope: {
       canvas: null, ctx: null, w: 0, h: 0, dpr: 1, specH: 0, waterH: 0,
       wf: null, wfCtx: null, wfW: 512,
-      avgBins: null, peakBins: null, holdBins: null, wfAvgBins: null,
+      avgBins: null, peakBins: null, holdBins: null, wfAvgBins: null, wfHistory: [],
       lastPacketAt: 0, lastHudSig: '', lastCenter: 0, lastSpan: 0, lastPalette: '', lastMode: '',
       interpFrom: null, interpTo: null, interpStart: 0, interpDuration: 0, interpActive: false, interpBins: null,
       lastPacketTimestamp: 0,
@@ -11438,13 +11440,24 @@
       sc.wfCtx.fillRect(0, 0, sc.wf.width, sc.wf.height);
       sc.peakBins = bins.slice();
       sc.wfAvgBins = bins.slice();
+      sc.wfHistory = [];
     }
     sc.lastCenter = S.scope.center;
     sc.lastSpan = S.scope.span;
     sc.lastMode = scopeMode;
     sc.lastPacketAt = packetAt;
-    if (!S.scope.hold) pushWaterfall(sc.wfAvgBins, S);
+    if (!S.scope.hold) {
+      pushWaterfall(sc.wfAvgBins, S);
+      pushWaterfallHistory(sc.wfAvgBins);
+    }
     return true;
+  }
+
+  function pushWaterfallHistory(bins) {
+    const sc = state.scope;
+    if (!Array.isArray(sc.wfHistory)) sc.wfHistory = [];
+    sc.wfHistory.push(bins.slice());
+    while (sc.wfHistory.length > SCOPE_3D_ROWS) sc.wfHistory.shift();
   }
 
   function pushWaterfall(bins, S) {
@@ -11499,6 +11512,119 @@
     return true;
   }
 
+  function drawSpectrum3D(ctx, sc, S, W, H, center, span, topDbm, bottomDbm) {
+    buildColorMap();
+    const map = sc.colorMap;
+    const frontY = H * 0.86;
+    const backY = H * 0.42;
+    const halfW = W * 0.46;
+    const zScale = (z) => 1 / (1 + z * 0.8);
+    const baseY = (z) => frontY - (frontY - backY) * z;
+    const baseX = (xn, z) => W / 2 + xn * halfW * zScale(z);
+
+    // Plan de base et grille en perspective.
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - halfW, frontY);
+    ctx.lineTo(W / 2 + halfW, frontY);
+    ctx.lineTo(W / 2 + halfW * zScale(1), baseY(1));
+    ctx.lineTo(W / 2 - halfW * zScale(1), baseY(1));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(7, 22, 28, .68)';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 6; i++) {
+      const xn = (i / 6) * 2 - 1;
+      ctx.strokeStyle = 'rgba(255, 176, 58, .14)';
+      ctx.beginPath();
+      ctx.moveTo(baseX(xn, 0), baseY(0));
+      ctx.lineTo(baseX(xn, 1), baseY(1));
+      ctx.stroke();
+    }
+    for (let i = 0; i <= 5; i++) {
+      const z = i / 5;
+      ctx.strokeStyle = 'rgba(255, 176, 58, .10)';
+      ctx.beginPath();
+      ctx.moveTo(baseX(-1, z), baseY(z));
+      ctx.lineTo(baseX(1, z), baseY(z));
+      ctx.stroke();
+    }
+
+    const rows = Array.isArray(sc.wfHistory) ? sc.wfHistory : [];
+    const n = rows.length;
+    if (!S.scope?.trueData || n < 2) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#5e9aa6';
+      ctx.font = 'bold 11px "Barlow Condensed", sans-serif';
+      ctx.fillText(!S.scope?.trueData ? 'SCOPE RF INDISPONIBLE — VUE 3D' : 'SPECTRE 3D — HISTORIQUE EN COURS', W / 2, H * 0.54);
+      return;
+    }
+
+    const cols = SCOPE_3D_COLS;
+    const range = Math.max(1, topDbm - bottomDbm);
+    const levels = rows.map((row) => {
+      const out = new Array(cols);
+      for (let c = 0; c < cols; c++) {
+        const start = Math.floor(c * row.length / cols);
+        const end = Math.max(start + 1, Math.floor((c + 1) * row.length / cols));
+        let max = -Infinity;
+        for (let k = start; k < end && k < row.length; k++) if (row[k] > max) max = row[k];
+        if (!Number.isFinite(max)) max = bottomDbm;
+        out[c] = waterfallContrast(clamp((max - bottomDbm) / range, 0, 1));
+      }
+      return out;
+    });
+    const points = levels.map((row, r) => {
+      const z = 1 - (r / (n - 1));
+      const s = zScale(z);
+      const y0 = baseY(z);
+      const hs = H * 0.46 * s;
+      const out = new Array(cols);
+      for (let c = 0; c < cols; c++) {
+        const xn = cols > 1 ? (c / (cols - 1)) * 2 - 1 : 0;
+        out[c] = [W / 2 + xn * halfW * s, y0 - row[c] * hs];
+      }
+      return out;
+    });
+    const rgb = (t) => {
+      const i = Math.floor(clamp(t, 0, 1) * 255) * 3;
+      return [map[i], map[i + 1], map[i + 2]];
+    };
+    // Surface : lignes anciennes au fond, trame la plus récente devant.
+    for (let r = 0; r < n - 1; r++) {
+      const a = points[r];
+      const b = points[r + 1];
+      for (let c = 0; c < cols - 1; c++) {
+        const t = Math.max(levels[r][c], levels[r][c + 1], levels[r + 1][c], levels[r + 1][c + 1]);
+        const [cr, cg, cb] = rgb(t);
+        ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
+        ctx.beginPath();
+        ctx.moveTo(a[c][0], a[c][1]);
+        ctx.lineTo(a[c + 1][0], a[c + 1][1]);
+        ctx.lineTo(b[c + 1][0], b[c + 1][1]);
+        ctx.lineTo(b[c][0], b[c][1]);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Axe des fréquences au premier plan.
+    ctx.font = '7px "DejaVu Sans Mono", monospace';
+    ctx.fillStyle = '#5e9aa6';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (let i = 0; i <= 4; i++) {
+      const xn = -1 + (i / 4) * 2;
+      const hz = center + (xn * span) / 2;
+      ctx.fillText((hz / 1_000_000).toFixed(3), baseX(xn, 0), frontY + 8);
+    }
+    if (S.radio.ptt) {
+      ctx.strokeStyle = 'rgba(255, 75, 62, .8)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, W - 1, H - 1);
+    }
+  }
+
   function drawScope() {
     const sc = state.scope;
     const S = state.snapshot;
@@ -11520,6 +11646,11 @@
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#02070a';
     ctx.fillRect(0, 0, W, H);
+
+    if (S.scope.spectrum3d) {
+      drawSpectrum3D(ctx, sc, S, W, H, center, span, topDbm, bottomDbm);
+      return;
+    }
 
     // Grille verticale (fréquence) et horizontale (dB), en orange.
     const desktopLabels = document.body.classList.contains('desktop-shell');
@@ -11796,8 +11927,12 @@
       : S.scope.stale ? 'SCOPE RF PÉRIMÉ' : `SCOPE RF ${selectedRigModel().toUpperCase()}`;
     setText('scopeSource', src);
     $('#scopeSource')?.classList.toggle('dim', !S.scope?.trueData || !!S.scope.stale);
-    setText('scopeModeLabel', !S.scope?.trueData ? 'AUCUNE DONNÉE DE SCOPE — VÉRIFIEZ LE MENU SCOPE DU POSTE'
-      : S.scope.stale ? 'DERNIÈRE TRAME CI-V 27 00 — EN ATTENTE' : 'SPECTRE RF RÉEL · CI-V 27 00');
+    const threeD = !!S.scope?.spectrum3d;
+    setText('scopeModeLabel', threeD
+      ? (!S.scope?.trueData ? 'AUCUNE DONNÉE DE SCOPE — VUE 3D'
+        : S.scope.stale ? 'DERNIÈRE TRAME CI-V 27 00 — VUE 3D' : 'SPECTRE 3D · CI-V 27 00')
+      : (!S.scope?.trueData ? 'AUCUNE DONNÉE DE SCOPE — VÉRIFIEZ LE MENU SCOPE DU POSTE'
+        : S.scope.stale ? 'DERNIÈRE TRAME CI-V 27 00 — EN ATTENTE' : 'SPECTRE RF RÉEL · CI-V 27 00'));
     updateScopeModeUi(S);
     const updated = state.scope.canvas ? processBins(S) : false;
     // Un nouvel état SSE n'implique pas une nouvelle trame de scope. On ne
@@ -11808,6 +11943,7 @@
       S.scope?.stale ? 1 : 0, S.scope?.trueData ? 1 : 0,
       S.scope?.mode || '', S.scope?.modeSetting || '',
       S.scope?.displayMode || '',
+      S.scope?.spectrum3d ? 1 : 0,
       Number(S.radio?.freq) || 0,
     ].join('|');
     if (updated || hudSig !== state.scope.lastHudSig) {
@@ -13637,6 +13773,7 @@
     });
     $('#scRef')?.addEventListener('change', (e) => cmd('setScope', { ref: Number(e.target.value) }));
     $('#scPeak')?.addEventListener('change', (e) => cmd('setScope', { peak: e.target.checked }));
+    $('#sc3d')?.addEventListener('change', (e) => cmd('setScope', { spectrum3d: e.target.checked }));
     $('#scHold')?.addEventListener('click', toggleHold);
     $('#scCenter')?.addEventListener('click', () => { if (state.snapshot) setFrequency(state.snapshot.scope.center); });
 
@@ -14293,6 +14430,7 @@
       if (ref && document.activeElement !== ref) { ref.value = S.scope.ref ?? -10; updateRangeFill(ref); }
       setText('scRefVal', S.scope.ref ?? -10);
       const peak = $('#scPeak'); if (peak) peak.checked = !!S.scope.peak;
+      const three = $('#sc3d'); if (three) three.checked = !!S.scope.spectrum3d;
       const avgSel = $('#scAvg');
       if (avgSel) avgSel.disabled = (S.scope.displayMode || 'FLUID') === 'FLUID';
       if (state.scope.avgBins && S.scope.hold) {
@@ -14818,7 +14956,8 @@
     // En mode Fluide, le canvas est redessiné à 30 images/s pendant
     // l'interpolation entre deux trames CI-V. En Brut on garde 10 images/s.
     const sc = state.scope;
-    const fluid = scopeDisplayMode(state.snapshot) === 'FLUID';
+    const threeD = state.snapshot?.scope?.spectrum3d === true;
+    const fluid = !threeD && scopeDisplayMode(state.snapshot) === 'FLUID';
     if (!fluid) sc.interpActive = false;
     if (sc.interpActive && ts >= sc.interpStart + sc.interpDuration) {
       sc.interpActive = false;

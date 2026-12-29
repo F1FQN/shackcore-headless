@@ -94,7 +94,7 @@ test('Le mode Fluide ignore la moyenne temporelle et prépare l’interpolation'
 });
 
 test('Le canvas passe à 30 i/s pendant l’interpolation et garde 10 i/s en Brut', () => {
-  assert.match(app, /const fluid = scopeDisplayMode\(state\.snapshot\) === 'FLUID';/);
+  assert.match(app, /const fluid = !threeD && scopeDisplayMode\(state\.snapshot\) === 'FLUID';/);
   assert.match(app, /if \(!fluid\) sc\.interpActive = false;/);
   assert.match(app, /const minDrawMs = fluid \? 16 : 90;/);
   assert.match(app, /if \(sc\.interpActive && ts >= sc\.interpStart \+ sc\.interpDuration\)/);

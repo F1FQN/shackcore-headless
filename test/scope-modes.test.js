@@ -116,7 +116,7 @@ test('Le marqueur est centré en CENTER et suit le VFO en FIX', () => {
   assert.match(app, /ctx\.fillRect\(vfoX - bwPx \/ 2, 0, bwPx, specH\);/);
   assert.match(app, /ctx\.moveTo\(Math\.round\(vfoX\) \+ \.5, 0\);/);
   assert.match(app, /ctx\.fillText\(vfoX < 0 \? '<<' : '>>'/);
-  assert.match(app, /S\.scope\?\.mode \|\| '', S\.scope\?\.modeSetting \|\| '',\s*\n\s*S\.scope\?\.displayMode \|\| '',\s*\n\s*Number\(S\.radio\?\.freq\) \|\| 0,/);
+  assert.match(app, /S\.scope\?\.mode \|\| '', S\.scope\?\.modeSetting \|\| '',\s*\n\s*S\.scope\?\.displayMode \|\| '',\s*\n\s*S\.scope\?\.spectrum3d \? 1 : 0,\s*\n\s*Number\(S\.radio\?\.freq\) \|\| 0,/);
 });
 
 test('Le changement de mode vide l’historique du waterfall et le rendu est relancé', () => {

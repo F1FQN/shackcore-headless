@@ -901,6 +901,7 @@ function sanitizeConfig(raw = {}) {
       palette: ['classic', 'neon', 'mono'].includes(s.palette) ? s.palette : 'classic',
       mode: String(s.mode || 'FIX').toUpperCase() === 'CENTER' ? 'CENTER' : 'FIX',
       displayMode: String(s.displayMode || 'FLUID').toUpperCase() === 'BRUT' ? 'BRUT' : 'FLUID',
+      spectrum3d: s.spectrum3d === true,
       hold: Boolean(s.hold),
       peak: Boolean(s.peak),
       waterfallSpeed: clamp(Math.trunc(Number(s.waterfallSpeed) || 6), 1, 8),
@@ -1529,6 +1530,10 @@ async function handleApi(req, res, url) {
       if (payload.waterfallAvg !== undefined) {
         const waterfallAvg = [0, 2, 4, 8].includes(Number(payload.waterfallAvg)) ? Number(payload.waterfallAvg) : 4;
         if (config.scope.waterfallAvg !== waterfallAvg) { config.scope.waterfallAvg = waterfallAvg; changed = true; }
+      }
+      if (payload.spectrum3d !== undefined) {
+        const spectrum3d = payload.spectrum3d === true;
+        if (config.scope.spectrum3d !== spectrum3d) { config.scope.spectrum3d = spectrum3d; changed = true; }
       }
       if (changed) {
         saveConfig(config);

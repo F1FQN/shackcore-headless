@@ -35,7 +35,8 @@
     "peak": true,
     "mode": "FIX",
     "displayMode": "FLUID",
-    "waterfallAvg": 4
+    "waterfallAvg": 4,
+    "spectrum3d": false
   },
   "filters": {
     "USB": [
