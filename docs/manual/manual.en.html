@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>ShackCore — User Manual 1.0.42</title>
+<title>ShackCore — User Manual 1.0.43</title>
 <meta name="author" content="F1FQN">
-<meta name="description" content="ShackCore 1.0.42 complete manual">
+<meta name="description" content="ShackCore 1.0.43 complete manual">
 <link rel="stylesheet" href="manual.css">
-<style>@page { @bottom-left { content: "ShackCore 1.0.42 — PC Linux / Raspberry Pi — User Manual"; } }</style>
+<style>@page { @bottom-left { content: "ShackCore 1.0.43 — PC Linux / Raspberry Pi — User Manual"; } }</style>
 </head>
 <body>
 <div class="cover">
@@ -18,11 +18,11 @@
   <h1>Operating the station<br>with ShackCore</h1>
   <p class="lead">Installation, terminal setup, CAT/USB link, HTTPS and secure audio, browser interface, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, calling frequencies and troubleshooting.</p>
   <div class="warning"><b>Real transmission.</b> ShackCore controls a transmitter. Check the antenna, frequency, power and the presence of an operator before transmitting.</div>
-  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Version <b>1.0.42</b></span><span>Edition <b>December 2026</b></span><span><b>F1FQN</b></span></div>
+  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Version <b>1.0.43</b></span><span>Edition <b>December 2026</b></span><span><b>F1FQN</b></span></div>
 </div>
 <main class="manual">
 <h1 id="about-this-manual">About this manual</h1>
-<p>This manual describes <strong>ShackCore 1.0.42</strong>, remote-control software for transceivers compatible with ICOM’s CAT / CI-V protocol. The server runs on Linux (x86_64 PC or Raspberry Pi); Windows and macOS versions are in development. Initial setup is done in the terminal and operation is performed in a browser.</p>
+<p>This manual describes <strong>ShackCore 1.0.43</strong>, remote-control software for transceivers compatible with ICOM’s CAT / CI-V protocol. The server runs on Linux (x86_64 PC or Raspberry Pi); Windows and macOS versions are in development. Initial setup is done in the terminal and operation is performed in a browser.</p>
 <p><strong>Design: Patrick F1FQN</strong><br />
 <strong>AI assistance: DeepSeek Flash</strong><br />
 <strong>Bugs and suggestions: radio.f1fqn@gmail.com</strong><br />
@@ -37,20 +37,20 @@
 <h1 id="table-of-contents">Table of contents</h1>
 <ol>
 <li><a href="#presentation">Presentation</a> <span class="toc-page">4</span></li>
-<li><a href="#installation">Installation</a> <span class="toc-page">6</span></li>
-<li><a href="#configuration-terminal">Configuration in terminal</a> <span class="toc-page">8</span></li>
-<li><a href="#connexion-poste">Connection to station</a> <span class="toc-page">12</span></li>
-<li><a href="#https-reseau-audio">HTTPS, network and audio</a> <span class="toc-page">14</span></li>
-<li><a href="#interface-navigateur">Browser interface</a> <span class="toc-page">17</span></li>
-<li><a href="#modes">Working modes</a> <span class="toc-page">20</span></li>
-<li><a href="#frequences">Call frequencies</a> <span class="toc-page">28</span></li>
-<li><a href="#reglages-aide">Settings, help and shortcuts</a> <span class="toc-page">30</span></li>
-<li><a href="#fichiers-maintenance">Files, shutdown and maintenance</a> <span class="toc-page">31</span></li>
-<li><a href="#depannage">Troubleshooting</a> <span class="toc-page">33</span></li>
-<li><a href="#securite">User profiles: operator and SWL</a> <span class="toc-page">34</span></li>
-<li><a href="#credits">Credits and licenses</a> <span class="toc-page">38</span></li>
-<li><a href="#raspberry-pi">Installing and configuring on Raspberry Pi</a> <span class="toc-page">39</span></li>
-<li><a href="#annexes">Annex — Windows and macOS</a> <span class="toc-page">44</span></li>
+<li><a href="#installation">Installation</a> <span class="toc-page">7</span></li>
+<li><a href="#configuration-terminal">Configuration in terminal</a> <span class="toc-page">9</span></li>
+<li><a href="#connexion-poste">Connection to station</a> <span class="toc-page">13</span></li>
+<li><a href="#https-reseau-audio">HTTPS, network and audio</a> <span class="toc-page">15</span></li>
+<li><a href="#interface-navigateur">Browser interface</a> <span class="toc-page">18</span></li>
+<li><a href="#modes">Working modes</a> <span class="toc-page">22</span></li>
+<li><a href="#frequences">Call frequencies</a> <span class="toc-page">30</span></li>
+<li><a href="#reglages-aide">Settings, help and shortcuts</a> <span class="toc-page">33</span></li>
+<li><a href="#fichiers-maintenance">Files, shutdown and maintenance</a> <span class="toc-page">35</span></li>
+<li><a href="#depannage">Troubleshooting</a> <span class="toc-page">37</span></li>
+<li><a href="#securite">User profiles: operator and SWL</a> <span class="toc-page">38</span></li>
+<li><a href="#credits">Credits and licenses</a> <span class="toc-page">42</span></li>
+<li><a href="#raspberry-pi">Installing and configuring on Raspberry Pi</a> <span class="toc-page">43</span></li>
+<li><a href="#annexes">Annex — Windows and macOS</a> <span class="toc-page">48</span></li>
 </ol>
 <h1 id="presentation">1. Presentation</h1>
 <h2 id="11-shackcore">1.1 ShackCore</h2>
@@ -81,6 +81,9 @@
 <li>FIL1/2/3, PBT, NB, NR, notch, AGC filters (F/M/S LEDs);</li>
 <li>S-meter, power, SWR, ALC, compression;</li>
 <li>real RF scope of the IC-7300, waterfall and auto-calibration;</li>
+<li>3D perspective scope, 2D waterfall, synchronised cursor and passband, colours aligned with the waterfall;</li>
+<li>2D/3D SCOPE button, dedicated waterfall averaging OFF/×2/×4/×8 and 60 m protected from freezing by automatic CENTER mode;</li>
+<li>AUDIO and MENU embedded in the main screen, with voice and BEEP ROGER profiles;</li>
 <li>CW, RTTY, SSTV, JS8 and RADE spectrum graduations aligned with the main scope;</li>
 <li>mode windows embedded in the screen and LOG / MACROS / HELP toolbars;</li>
 <li>floating, non-blocking JS8 Inbox, RADE CQ and FreeDV Reporter subwindows;</li>
@@ -156,7 +159,7 @@
 <h2 id="21-prerequisites">2.1 Prerequisites</h2>
 <ul>
 <li>Linux PC x86_64 or Raspberry Pi (see annex);</li>
-<li>Hamlib 5 with multicast support, included in the 1.0.42 AppImage;</li>
+<li>Hamlib 5 with multicast support, included in the 1.0.43 AppImage;</li>
 <li><code>ffmpeg</code> for MP3 recorder;</li>
 <li>good-quality USB cable, preferably shielded, with clip-on ferrite chokes possible at each end;</li>
 <li>PulseAudio or PipeWire with <code>parec</code> and <code>pacat</code> for the audio bridge;</li>
@@ -175,14 +178,14 @@ ls -l /dev/ttyUSB* /dev/ttyACM* 2&gt;/dev/null
 arecord -l
 </code></pre>
 <h2 id="22-installation">2.2 Installation</h2>
-<pre><code class="language-bash">unzip ShackCore_Headless_1.0.42.zip
-cd ShackCore_Headless_1.0.42
-chmod +x ShackCore_Headless_1.0.42 ShackCore_Headless_1.0.42.AppImage
-./ShackCore_Headless_1.0.42
+<pre><code class="language-bash">unzip ShackCore_Headless_1.0.43.zip
+cd ShackCore_Headless_1.0.43
+chmod +x ShackCore_Headless_1.0.43 ShackCore_Headless_1.0.43.AppImage
+./ShackCore_Headless_1.0.43
 </code></pre>
-<p>The <code>ShackCore_Headless_1.0.42</code> launcher forces operation without FUSE. It boots on all x86_64 Linux distributions, even if <code>libfuse2</code> is not installed. The AppImage remains available for direct launch on FUSE-equipped systems.</p>
+<p>The <code>ShackCore_Headless_1.0.43</code> launcher forces operation without FUSE. It boots on all x86_64 Linux distributions, even if <code>libfuse2</code> is not installed. The AppImage remains available for direct launch on FUSE-equipped systems.</p>
 <p>Direct emergency launch:</p>
-<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.42.AppImage
+<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.43.AppImage
 </code></pre>
 <p>The Node.js runtime is included: Node is not required on the system.</p>
 <p>Double-clicking the AppImage automatically opens a terminal window.
@@ -422,7 +425,7 @@ T 1
 <li>open <code>https://&lt;IP&gt;:7388/</code> on the PC connected to the station;</li>
 <li>click <strong>ACTIVATE AUDIO</strong>;</li>
 <li>allow microphone;</li>
-<li>open <strong>MENU → AUDIO</strong>;</li>
+<li>click <strong>AUDIO</strong> at the top right (or open <strong>MENU → AUDIO</strong>);</li>
 <li>select the USB CODEC <strong>analog</strong> for RX input;</li>
 <li>select the USB CODEC <strong>IEC958</strong> for TX output;</li>
 <li>select the PC headset as listening output;</li>
@@ -446,7 +449,7 @@ digital: <code>output:iec958-stereo+input:analog-stereo</code>.</p>
 <li>center: VFO, frequency, S-meter, scope, waterfall, keys;</li>
 <li>right column: RIT/XIT, steering wheel, modes, bands, TUNE/PTT;</li>
 <li>lower banner: status and shortcuts.</li>
-<li>under the scope: screen softkeys SCOPE, AUDIO, MEMORIES, AUTO TUNE, SPAN, HOLD and METER;</li>
+<li>under the scope: screen softkeys SCOPE, SPECTRUM, AUTO TUNE, SPAN, HOLD and METER;</li>
 </ul>
 <h2 id="62-frequency-and-vfo">6.2 Frequency and VFO</h2>
 <ul>
@@ -487,6 +490,9 @@ MID in the middle, SLOW at the bottom. AGC-O lights none of them.</p>
 <li>the CW, RTTY, SSTV, JS8 and RADE window spectra use the main scope graduations: 7 frequency markers, 5 dB levels and readable labels.</li>
 </ul>
 <p>The SSE stream is sent at 10 Hz, but the actual rate of new frames depends on the CI-V link and the rig. An IC-7300 frame is about 475 bytes: about 4 frames/s corresponds to ~19,200 baud. Check <em>CI-V USB Baud Rate</em> = <code>115200</code> and <em>CI-V USB Port</em> = <code>Unlink from [REMOTE]</code>, then compare SLOW/MID/FAST with the rig display.</p>
+<h3 id="661-3d-scope">6.6.1 3D Scope</h3>
+<p>The <strong>SCOPE</strong> button toggles between 2D and 3D. The 3D view keeps the 2D waterfall, cursor and passband, and uses the same colours as the waterfall. Graduations, the base grid and the perspective lines remain visible. On <strong>60 m</strong>, the scope automatically switches to <strong>CENTER</strong> to receive frames, then restores the memorised mode when leaving the band.</p>
+<p><img alt="3D scope with 2D waterfall" src="img-en/scope3d.png" /></p>
 <h2 id="67-ptt">6.7 PTT</h2>
 <ul>
 <li>hold the PTT button;</li>
@@ -656,7 +662,7 @@ RADE V2 uses <strong>DATA USB-D</strong> on all bands.</p>
 <li><strong>LOG</strong> button to open the QSO log pre-filled.</li>
 </ul>
 <p>When the modem is active, the station registers with:</p>
-<pre><code class="language-text">ShackCore 1.0.42 by &lt;indicatif&gt;
+<pre><code class="language-text">ShackCore 1.0.43 by &lt;indicatif&gt;
 </code></pre>
 <h2 id="78-qso-log-and-macros">7.8 QSO Log and Macros</h2>
 <h3 id="qso-log">QSO Log</h3>
@@ -933,6 +939,7 @@ RADE V2 uses <strong>DATA USB-D</strong> on all bands.</p>
 <li><strong>SECURITY</strong>: remote password and connection log, LAN owner only;</li>
 <li><strong>ABOUT</strong>: version and credits.</li>
 </ul>
+<p>The <strong>AUDIO</strong> and <strong>MENU</strong> buttons in the top bar open their content inside the transceiver screen, without a window.</p>
 <h2 id="92-mode-help">9.2 Mode Help</h2>
 <p>The <strong>HELP</strong> buttons of CW, RTTY, SSTV, JS8, Mercury and RADE open a floating, non-modal, movable guide. The RADE guide is dedicated; the other five share the same panel. The guides are available in five languages and document the settings, operation and buttons of each mode.</p>
 <h2 id="93-shortcuts">9.3 Shortcuts</h2>
@@ -1011,7 +1018,7 @@ RADE V2 uses <strong>DATA USB-D</strong> on all bands.</p>
 </ul>
 <p>No personal files are included in the AppImage.</p>
 <h2 id="103-shutdown">10.3 Shutdown</h2>
-<pre><code class="language-bash">./ShackCore_Headless_1.0.42.AppImage --stop
+<pre><code class="language-bash">./ShackCore_Headless_1.0.43.AppImage --stop
 </code></pre>
 <h2 id="104-update">10.4 Update</h2>
 <p>Replace the AppImage and restart. The launcher:</p>
@@ -1263,12 +1270,12 @@ Bugs and suggestions: <strong>radio.f1fqn@gmail.com</strong></p>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, compatible CM</td>
 <td><code>ShackCore_RPi234_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.42_arm64.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.43_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
 <td><code>ShackCore_RPi5_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.42_arm64-pi5.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.43_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>

@@ -4,7 +4,7 @@
 
 Progettato da **Patrick (F1FQN)** con l’assistenza dell’IA **DeepSeek Flash**.
 
-**Versione documentata: 1.0.42** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 e Raspberry Pi (AppImage unico)** · **Client: browser web**
+**Versione documentata: 1.0.43** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 e Raspberry Pi (AppImage unico)** · **Client: browser web**
 
 ## Presentazione
 
@@ -12,16 +12,20 @@ ShackCore è un software client-server per il controllo del ricetrasmettitore. I
 
 Il software consente il controllo locale, il controllo remoto sulla rete locale e il controllo a distanza via Internet. L’accesso remoto è protetto da password e il profilo SWL permette, in opzione, di condividere la ricezione in sola ascolto.
 
-## Novità della 1.0.42
+## Novità della 1.0.43
 
-- RTTY, SSTV, JS8 e MERCURY usano la modalità DATA per impostazione predefinita; il tasto DATA alterna DATA/SSB e memorizza la scelta per modo, mentre RADE resta bloccato in DATA;
-- RTTY 60 m in USB-D, larghezza conservata e indicatori di modalità coerenti (modo + DATA + LSB/USB);
-- NR, NB, notch e COMP disattivati nelle modalità DATA; COMP ripristinato in voce LSB/USB;
-- SSTV torna su FIL1 (2400 Hz) all'apertura;
-- orologio del Raspberry Pi sincronizzato tramite NTP e orologio dell'IC-7300 regolato all'avvio e ogni ora;
-- graduazioni degli spettri CW, RTTY, SSTV, JS8 e RADE allineate allo spettro principale;
-- finestra JS8 integrata con scorrimento unico e registro MESSAGES esteso;
-- finestra di consenso audio ingrandita e più leggibile.
+- **Scope 3D**: superficie in prospettiva, waterfall 2D conservato, cursore e banda passante identici al 2D, colori e graduazioni coerenti con il waterfall;
+- **Tasto SCOPE** a due stati 2D/3D, griglia di base e linee di fuga leggibili, graduazioni arancioni;
+- **60 m**: lo scope passa automaticamente a CENTER per evitare il blocco e ripristina il modo memorizzato lasciando la banda;
+- **Waterfall**: rendering alla risoluzione dello schermo, smussamento bilineare, media dedicata OFF/×2/×4/×8, velocità 1–8 e contrasto/palette rivisti;
+- **Fluidità**: interpolazione più rapida in modalità Fluido, marcatore VFO stabilizzato e zoom con pizzico in verticale;
+- **AUDIO e MENÙ** integrati nello schermo principale; rimosso il softkey AUDIO duplicato e sei pulsanti occupano l’intera riga; tipografia di MÉMOIRES uniformata;
+- **Audio**: preferenze salvate sul server, ingressi di monitoraggio nascosti e guadagno di riproduzione PC ×3;
+- **Voce e fine trasmissione**: profili NORMAL / STUDIO / DX e BEEP ROGER DISATTIVATO / BEEP / K;
+- **RADE**: waterfall rimosso, pannelli RX/micro ampliati;
+- **RTTY**: frequenza fuori banda conservata e AUTO/AFC stabilizzati in DATA.
+
+![Scope 3D con waterfall 2D](docs/manual/img-it/scope3d.png)
 
 ## Funzionalità
 
@@ -35,6 +39,10 @@ Il software consente il controllo locale, il controllo remoto sulla rete locale 
 - SSTV: salvataggio automatico sul server, correzione automatica dello slant e preferenza persistente;
 - JS8: ricezione simultanea sul server dei cinque sottomodi;
 - RADE V2 in USB su tutte le bande, registrazione QSO da FreeDV Reporter e filtri/preamplificatore/attenuatore via CI-V diretto;
+- scope RF reale dell’IC-7300, waterfall e auto-calibrazione;
+- scope 3D in prospettiva, waterfall 2D, cursore e banda passante sincronizzati, colori allineati al waterfall;
+- tasto SCOPE 2D/3D, media dedicata del waterfall OFF/×2/×4/×8 e 60 m protetto dal blocco con passaggio automatico a CENTER;
+- AUDIO e MENÙ integrati nello schermo principale, con profili voce e BEEP ROGER;
 - finestre di modalità CW, RTTY, SSTV, JS8, Mercury e RADE integrate nello schermo del ricetrasmettitore, con strumenti LOG, MACROS e AIUTO flottanti;
 - griglia VFO da 100 Hz per impostazione predefinita, passo fine da 10 Hz con RIT/XIT o dopo la calibrazione automatica, e indicatori AGC F/M/S;
 - AIUTO delle modalità completo e tradotto in cinque lingue, con la documentazione dei pulsanti;
@@ -111,14 +119,14 @@ Accendere il ricetrasmettitore. Lasciarlo in standby o spento secondo la procedu
 Da un terminale:
 
 ```bash
-cd /percorso/ShackCore_Headless_1.0.42
-chmod +x ShackCore_Headless_1.0.42.AppImage
-./ShackCore_Headless_1.0.42.AppImage
+cd /percorso/ShackCore_Headless_1.0.43
+chmod +x ShackCore_Headless_1.0.43.AppImage
+./ShackCore_Headless_1.0.43.AppImage
 ```
 
 L’AppImage può essere avviata anche dall’interfaccia grafica. Un doppio clic apre automaticamente una finestra di terminale.
 
-Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.42`, utile quando FUSE non è disponibile.
+Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.43`, utile quando FUSE non è disponibile.
 
 ### 3. Seguire la procedura guidata
 

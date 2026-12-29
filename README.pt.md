@@ -4,7 +4,7 @@
 
 Concebido por **Patrick (F1FQN)** com a assistência da IA **DeepSeek Flash**.
 
-**Versão documentada: 1.0.42** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
+**Versão documentada: 1.0.43** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Apresentação
 
@@ -12,16 +12,20 @@ O ShackCore é um software cliente-servidor de controlo de transcetor. O servido
 
 O software permite o controlo local, o controlo remoto na rede local e o controlo remoto através da Internet. O acesso remoto está protegido por palavra-passe e o perfil SWL permite, opcionalmente, partilhar a receção em modo de escuta apenas.
 
-## Novidades da 1.0.42
+## Novidades da 1.0.43
 
-- RTTY, SSTV, JS8 e MERCURY usam o modo DATA por predefinição; o botão DATA alterna DATA/SSB e memoriza a escolha por modo, enquanto RADE permanece bloqueado em DATA;
-- RTTY 60 m em USB-D, largura preservada e indicadores de modo coerentes (modo + DATA + LSB/USB);
-- NR, NB, notch e COMP desativados nos modos DATA; COMP restaurado em voz LSB/USB;
-- SSTV regressa a FIL1 (2400 Hz) ao abrir;
-- relógio do Raspberry Pi sincronizado por NTP e relógio do IC-7300 ajustado no arranque e de hora a hora;
-- graduações dos espetros CW, RTTY, SSTV, JS8 e RADE alinhadas com o espetro principal;
-- janela JS8 integrada com deslocamento único e registo MESSAGES ampliado;
-- janela de consentimento de áudio ampliada e mais legível.
+- **Scope 3D**: superfície em perspetiva, waterfall 2D conservado, cursor e banda passante idênticos ao 2D, cores e graduações coerentes com o waterfall;
+- **Botão SCOPE** de dois estados 2D/3D, grelha base e linhas de fuga legíveis, graduações laranja;
+- **60 m**: o scope passa automaticamente para CENTER para evitar o bloqueio e repõe o modo memorizado ao sair da banda;
+- **Waterfall**: renderização à resolução do ecrã, suavização bilinear, média dedicada OFF/×2/×4/×8, velocidade 1–8 e contraste/paleta revistos;
+- **Fluidez**: interpolação mais rápida em modo Fluido, marcador VFO estabilizado e zoom por pinça em retrato;
+- **AUDIO e MENU** integrados no ecrã principal; softkey AUDIO duplicado removido e seis botões ocupam toda a linha; tipografia de MÉMOIRES harmonizada;
+- **Áudio**: preferências guardadas no servidor, entradas de monitorização ocultas e ganho de reprodução do PC ×3;
+- **Voz e fim de emissão**: perfis NORMAL / STUDIO / DX e BEEP ROGER DESATIVADO / BEEP / K;
+- **RADE**: waterfall removido, painéis RX/micro ampliados;
+- **RTTY**: frequência fora de banda preservada e AUTO/AFC fiabilizados em DATA.
+
+![Scope 3D com waterfall 2D](docs/manual/img-pt/scope3d.png)
 
 ## Funcionalidades
 
@@ -35,6 +39,10 @@ O software permite o controlo local, o controlo remoto na rede local e o control
 - SSTV: gravação automática no servidor, correção automática de inclinação e preferência persistente;
 - JS8: receção simultânea no servidor dos cinco submodos;
 - RADE V2 em USB em todas as bandas, registo QSO a partir do FreeDV Reporter e filtros/pré-amplificador/atenuador por CI-V direto;
+- scope RF real do IC-7300, waterfall e auto-alinhamento;
+- scope 3D em perspetiva, waterfall 2D, cursor e banda passante sincronizados, cores alinhadas com o waterfall;
+- botão SCOPE 2D/3D, média dedicada do waterfall OFF/×2/×4/×8 e 60 m protegido do bloqueio com passagem automática para CENTER;
+- AUDIO e MENU integrados no ecrã principal, com perfis de voz e BEEP ROGER;
 - janelas de modo CW, RTTY, SSTV, JS8, Mercury e RADE integradas no ecrã do transceptor, com ferramentas LOG, MACROS e AJUDA flutuantes;
 - grelha VFO de 100 Hz por defeito, passo fino de 10 Hz com RIT/XIT ou após auto-alinhamento, e indicadores AGC F/M/S;
 - AJUDA dos modos completa e traduzida em cinco línguas, com documentação dos botões;
@@ -111,14 +119,14 @@ Ligue o transcetor. Deixe-o em espera ou desligado conforme o procedimento habit
 Num terminal:
 
 ```bash
-cd /caminho/para/ShackCore_Headless_1.0.42
-chmod +x ShackCore_Headless_1.0.42.AppImage
-./ShackCore_Headless_1.0.42.AppImage
+cd /caminho/para/ShackCore_Headless_1.0.43
+chmod +x ShackCore_Headless_1.0.43.AppImage
+./ShackCore_Headless_1.0.43.AppImage
 ```
 
 O AppImage também pode ser iniciado a partir do ambiente gráfico. Um duplo clique abre automaticamente uma janela de terminal.
 
-O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.42`, útil quando o FUSE não está disponível.
+O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.43`, útil quando o FUSE não está disponível.
 
 ### 3. Seguir o assistente interativo
 

@@ -1,6 +1,6 @@
 # Informazioni su questo manuale
 
-Questo manuale descrive **ShackCore 1.0.42**, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.
+Questo manuale descrive **ShackCore 1.0.43**, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.
 
 **Design: Patrick F1FQN**  
 **Assistenza IA: DeepSeek Flash**  
@@ -18,20 +18,20 @@ Questo manuale descrive **ShackCore 1.0.42**, software di controllo remoto per r
 # Sommario
 
 1. [Presentazione](#presentation) <span class="toc-page">4</span>
-2. [Installazione](#installation) <span class="toc-page">6</span>
-3. [Configurazione nel terminale](#configuration-terminal) <span class="toc-page">8</span>
-4. [Connessione alla stazione](#connexion-poste) <span class="toc-page">12</span>
-5. [HTTPS, rete e audio](#https-reseau-audio) <span class="toc-page">14</span>
-6. [Interfaccia del browser](#interface-navigateur) <span class="toc-page">17</span>
-7. [Modalità di lavoro](#modes) <span class="toc-page">20</span>
-8. [Frequenze di chiamata](#frequences) <span class="toc-page">28</span>
-9. [Impostazioni, aiuto e scorciatoie](#reglages-aide) <span class="toc-page">30</span>
-10. [File, stop e manutenzione](#fichiers-maintenance) <span class="toc-page">31</span>
-11. [Risoluzione dei problemi](#depannage) <span class="toc-page">33</span>
-12. [Profili d’uso: operatore e SWL](#securite) <span class="toc-page">35</span>
-13. [Crediti e licenze](#credits) <span class="toc-page">39</span>
-14. [Installazione e configurazione su Raspberry Pi](#raspberry-pi) <span class="toc-page">40</span>
-15. [Appendice — Windows e macOS](#annexes) <span class="toc-page">45</span>
+2. [Installazione](#installation) <span class="toc-page">7</span>
+3. [Configurazione nel terminale](#configuration-terminal) <span class="toc-page">9</span>
+4. [Connessione alla stazione](#connexion-poste) <span class="toc-page">13</span>
+5. [HTTPS, rete e audio](#https-reseau-audio) <span class="toc-page">15</span>
+6. [Interfaccia del browser](#interface-navigateur) <span class="toc-page">18</span>
+7. [Modalità di lavoro](#modes) <span class="toc-page">22</span>
+8. [Frequenze di chiamata](#frequences) <span class="toc-page">30</span>
+9. [Impostazioni, aiuto e scorciatoie](#reglages-aide) <span class="toc-page">33</span>
+10. [File, stop e manutenzione](#fichiers-maintenance) <span class="toc-page">35</span>
+11. [Risoluzione dei problemi](#depannage) <span class="toc-page">37</span>
+12. [Profili d’uso: operatore e SWL](#securite) <span class="toc-page">39</span>
+13. [Crediti e licenze](#credits) <span class="toc-page">43</span>
+14. [Installazione e configurazione su Raspberry Pi](#raspberry-pi) <span class="toc-page">44</span>
+15. [Appendice — Windows e macOS](#annexes) <span class="toc-page">49</span>
 # 1. Presentazione {#presentation}
 
 ## 1.1 ShackCore
@@ -63,6 +63,9 @@ ShackCore non apre **alcuna finestra dell’applicazione**. Il terminale serve s
 - filtri FIL1/2/3, PBT, NB, NR, notch, AGC (spie F/M/S);
 - S-metro, potenza, SWR, ALC, compressione;
 - SCOPE RF reale dell'IC-7300, cascata e calibrazione automatica;
+- scope 3D in prospettiva, waterfall 2D, cursore e banda passante sincronizzati, colori allineati al waterfall;
+- tasto SCOPE 2D/3D, media dedicata del waterfall OFF/×2/×4/×8 e 60 m protetto dal blocco con passaggio automatico a CENTER;
+- AUDIO e MENÙ integrati nello schermo principale, con profili voce e BEEP ROGER;
 - graduazioni degli spettri CW, RTTY, SSTV, JS8 e RADE allineate allo spettro principale;
 - finestre di modalità integrate nello schermo e barre degli strumenti LOG / MACROS / AIUTO;
 - sottofinestre JS8 Inbox, RADE CQ e FreeDV Reporter flottanti e non bloccanti;
@@ -116,7 +119,7 @@ CAT e PTT passano attraverso il server. L'audio viene catturato e renderizzato d
 ## 2.1 Prerequisiti
 
 - PC Linux x86_64 o Raspberry Pi (vedere l’appendice);
-- Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.42;
+- Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.43;
 - `ffmpeg` per registratore MP3;
 - cavo USB di buona qualità, preferibilmente schermato, con ferriti a clip possibili a ciascuna estremità;
 - PulseAudio o PipeWire con `parec` e `pacat` per il ponte audio;
@@ -143,18 +146,18 @@ arecord -l
 ## 2.2 Installazione
 
 ```bash
-unzip ShackCore_Headless_1.0.42.zip
-cd ShackCore_Headless_1.0.42
-chmod +x ShackCore_Headless_1.0.42 ShackCore_Headless_1.0.42.AppImage
-./ShackCore_Headless_1.0.42
+unzip ShackCore_Headless_1.0.43.zip
+cd ShackCore_Headless_1.0.43
+chmod +x ShackCore_Headless_1.0.43 ShackCore_Headless_1.0.43.AppImage
+./ShackCore_Headless_1.0.43
 ```
 
-Il lanciatore `ShackCore_Headless_1.0.42` forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se `libfuse2` non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.
+Il lanciatore `ShackCore_Headless_1.0.43` forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se `libfuse2` non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.
 
 Lancio diretto di emergenza:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.42.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.43.AppImage
 ```
 
 Il runtime Node.js è incluso: Node non è richiesto sul sistema.
@@ -374,7 +377,7 @@ L'accesso HTTPS sulla porta 7388 corregge questo punto.
 1. aprire `https://<IP>:7388/` sul PC collegato alla stazione;
 2. clicca su **ATTIVA AUDIO**;
 3. consentire il microfono;
-4. aprire **MENU → AUDIO**;
+4. fare clic su **AUDIO** in alto a destra (o aprire **MENU → AUDIO**);
 5. selezionare il CODEC USB **analogico** per l'ingresso RX;
 6. selezionare il CODEC USB **IEC958** per l'uscita TX;
 7. selezionare la cuffia del PC come uscita di ascolto;
@@ -406,7 +409,7 @@ La schermata include:
 - centro: VFO, frequenza, S-meter, mirino, cascata, tasti;
 - colonna destra: RIT/XIT, volante, modalità, bande, TUNE/PTT;
 - banner inferiore: stato e scorciatoie.
-- sotto lo scope: tasti schermo SCOPE, AUDIO, MEMORIE, AUTO TUNE, SPAN, HOLD e METER;
+- sotto lo scope: tasti schermo SCOPE, SPECTRUM, AUTO TUNE, SPAN, HOLD e METER;
 
 
 ## 6.2 Frequenza e VFO
@@ -461,6 +464,12 @@ L'SCOPE utilizza i frame CI-V effettivi di IC-7300. Egli suggerisce:
 - gli spettri delle finestre CW, RTTY, SSTV, JS8 e RADE usano le graduazioni dello spettro principale: 7 marcatori di frequenza, 5 livelli in dB ed etichette leggibili.
 
 Il flusso SSE viene inviato a 10 Hz, ma la cadenza reale dei nuovi frame dipende dal CI-V e dalla radio. Un frame dell'IC-7300 è di circa 475 byte: circa 4 immagini/s corrispondono a ~19.200 baud. Controllare *Velocità di trasmissione USB CI-V* = `115200` e *Porta USB CI-V* = `Unlink from [REMOTE]`, poi confrontare SLOW/MID/FAST con lo schermo della radio.
+
+### 6.6.1 Scope 3D
+
+Il tasto **SCOPE** alterna tra la vista 2D e la vista 3D. La vista 3D conserva il waterfall 2D, il cursore e la banda passante del 2D e usa gli stessi colori del waterfall. Le graduazioni, la griglia di base e le linee di fuga restano visibili. Su **60 m**, lo scope passa automaticamente a **CENTER** per ricevere le trame e ripristina il modo memorizzato lasciando la banda.
+
+![Scope 3D con waterfall 2D](img-it/scope3d.png)
 
 ## 6.7 PTT
 
@@ -655,7 +664,7 @@ Selezionando RADEv1 o RADEv2, il VFO si porta sulla frequenza di chiamata predef
 Quando il modem è attivo, la stazione si registra con:
 
 ```text
-ShackCore 1.0.42 by <indicatif>
+ShackCore 1.0.43 by <indicatif>
 ```
 
 ## 7.8 Registro QSO e macro
@@ -766,6 +775,8 @@ Nessuna frequenza FreeDV per impostazione predefinita su 30m o 6m. RADE V2 utili
 - **SICUREZZA**: password remota e registro connessioni, solo proprietario LAN;
 - **INFORMAZIONI**: versione e crediti.
 
+I pulsanti **AUDIO** e **MENÙ** della barra superiore aprono il contenuto nello schermo del ricetrasmettitore, senza finestra.
+
 ## 9.2 Aiuti delle modalità
 
 I pulsanti **AIUTO** di CW, RTTY, SSTV, JS8, Mercury e RADE aprono una guida flottante non modale, spostabile. La guida RADE è dedicata; le altre cinque condividono lo stesso pannello. Le guide sono disponibili in cinque lingue e documentano le impostazioni, il funzionamento e i pulsanti di ciascuna modalità.
@@ -825,7 +836,7 @@ Nessun file personale è incluso nell'AppImage.
 ## 10.3 Spegnimento
 
 ```bash
-./ShackCore_Headless_1.0.42.AppImage --stop
+./ShackCore_Headless_1.0.43.AppImage --stop
 ```
 
 ## Aggiornamento 10.4
@@ -1028,8 +1039,8 @@ ShackCore è disponibile per PC Linux x86_64 e per Raspberry Pi. Questa sezione 
 
 | Destinazione | Immagine SD BASE da masterizzare | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.42_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.42_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.43_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.43_arm64-pi5.AppImage` |
 
 L’immagine SD BASE è già operativa: contiene una base ShackCore 1.0.36, il runtime Node.js, Hamlib 5, il servizio di avvio e l’aggiornamento automatico. Non c’è nessun sistema operativo da installare né AppImage da copiare manualmente. Dopo la masterizzazione, la stazione si avvia e l’assistente di primo accesso configura ShackCore.
 

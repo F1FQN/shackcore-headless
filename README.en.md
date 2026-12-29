@@ -4,7 +4,7 @@
 
 Designed by **Patrick (F1FQN)** with assistance from **DeepSeek Flash** AI.
 
-**Documented version: 1.0.42** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
+**Documented version: 1.0.43** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
 
 ## Overview
 
@@ -12,16 +12,20 @@ ShackCore is client-server transceiver-control software. The server runs on Linu
 
 The software supports local control, remote control on the local network and remote control over the Internet. Remote access is password-protected, and the optional SWL profile allows reception-only sharing.
 
-## What's new in 1.0.42
+## What's new in 1.0.43
 
-- RTTY, SSTV, JS8 and MERCURY use DATA mode by default; the DATA button toggles DATA/SSB and remembers the choice per mode, while RADE remains locked to DATA;
-- RTTY 60 m in USB-D, width preserved and consistent mode indicators (mode + DATA + LSB/USB);
-- NR, NB, notch and COMP disabled in DATA modes; COMP restored in LSB/USB voice;
-- SSTV returns to FIL1 (2400 Hz) when opened;
-- Raspberry Pi clock synchronised by NTP and IC-7300 clock set at startup and every hour;
-- spectrum graduations for CW, RTTY, SSTV, JS8 and RADE aligned with the main scope;
-- embedded JS8 window with a single scroll and stretched MESSAGES log;
-- audio consent window enlarged and more readable.
+- **3D scope**: perspective surface, 2D waterfall kept, cursor and passband identical to 2D, colours and graduations consistent with the waterfall;
+- **SCOPE button** toggles 2D/3D, with readable base grid and perspective lines and orange graduations;
+- **60 m**: scope automatically switches to CENTER to avoid freezing and restores the memorised mode when leaving the band;
+- **Waterfall**: screen-resolution rendering, bilinear smoothing, dedicated averaging OFF/×2/×4/×8, 1–8 speed and reworked contrast/palette;
+- **Fluidity**: faster Fluid interpolation, stabilised VFO marker and pinch-to-zoom in portrait;
+- **AUDIO and MENU** embedded in the main screen; duplicate AUDIO softkey removed and six buttons distributed across the row; MÉMOIRES typography harmonised;
+- **Audio**: server-side preference persistence, monitor inputs hidden and PC playback gain ×3;
+- **Voice and end-of-transmission**: NORMAL / STUDIO / DX profiles and BEEP ROGER OFF / BEEP / K;
+- **RADE**: waterfall removed, RX/mic panels enlarged;
+- **RTTY**: out-of-band frequency preserved and AUTO/AFC fixed in DATA.
+
+![3D scope with 2D waterfall](docs/manual/img-en/scope3d.png)
 
 ## Features
 
@@ -35,6 +39,10 @@ The software supports local control, remote control on the local network and rem
 - SSTV: server-side auto-save, automatic slant correction and persistent preference;
 - JS8: simultaneous server reception of all five submodes;
 - RADE V2 on USB on all bands, QSO logging from FreeDV Reporter, and filters/preamp/attenuator driven by direct CI-V;
+- real RF scope from the IC-7300, waterfall and auto-calibration;
+- 3D perspective scope, 2D waterfall, synchronised cursor and passband, colours aligned with the waterfall;
+- 2D/3D SCOPE button, dedicated waterfall averaging OFF/×2/×4/×8 and 60 m protected from freezing by automatic CENTER mode;
+- AUDIO and MENU embedded in the main screen, with voice and BEEP ROGER profiles;
 - CW, RTTY, SSTV, JS8, Mercury and RADE mode windows embedded in the transceiver screen, with floating LOG, MACROS and HELP tools;
 - 100 Hz VFO grid by default, 10 Hz fine step with RIT/XIT or after auto-calibration, and AGC F/M/S LEDs;
 - complete mode HELP translated into five languages, documenting the buttons;
@@ -111,14 +119,14 @@ Power on the transceiver. Leave it in standby or switched off according to your 
 From a terminal:
 
 ```bash
-cd /path/to/ShackCore_Headless_1.0.42
-chmod +x ShackCore_Headless_1.0.42.AppImage
-./ShackCore_Headless_1.0.42.AppImage
+cd /path/to/ShackCore_Headless_1.0.43
+chmod +x ShackCore_Headless_1.0.43.AppImage
+./ShackCore_Headless_1.0.43.AppImage
 ```
 
 The AppImage can also be launched from the graphical desktop. Double-clicking it automatically opens a terminal window.
 
-The package also includes the portable launcher `ShackCore_Headless_1.0.42`, useful when FUSE is unavailable.
+The package also includes the portable launcher `ShackCore_Headless_1.0.43`, useful when FUSE is unavailable.
 
 ### 3. Follow the interactive setup
 
