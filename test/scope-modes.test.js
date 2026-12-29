@@ -108,6 +108,8 @@ test('Le marqueur est centré en CENTER et suit le VFO en FIX', () => {
   assert.equal(fn({ scope: { mode: 'CENTER' }, radio: { freq: 7_167_100 } }, 7_168_600), 7_168_600);
   assert.equal(fn({ scope: { mode: 'FIXED' }, radio: { freq: 7_167_100 } }, 7_100_000), 7_167_100);
   assert.equal(fn({ scope: { mode: 'CENTER', hold: true }, radio: { freq: 7_167_100 } }, 7_168_600), 7_168_600);
+  const fnOptimistic = new Function('state', `${functionSource('scopeMarkerFrequency')}; return scopeMarkerFrequency;`)({ displayFreq: 7_166_000 });
+  assert.equal(fnOptimistic({ scope: { mode: 'FIXED' }, radio: { freq: 7_167_100 } }, 7_100_000), 7_166_000);
   assert.match(app, /const vfoHz = scopeMarkerFrequency\(S, center\);/);
   assert.match(app, /const vfoX = xFor\(vfoHz\);/);
   assert.match(app, /const vfoInView = vfoHz >= center - span \/ 2 && vfoHz <= center \+ span \/ 2;/);

@@ -89,14 +89,14 @@ test('Le mode Fluide ignore la moyenne temporelle et prépare l’interpolation'
   assert.match(app, /const fluid = scopeDisplayMode\(S\) === 'FLUID';/);
   assert.match(app, /const avg = fluid \? 0 : Number\(S\.scope\.avg\) \|\| 0;/);
   assert.match(app, /if \(fluid && previousDraw\) \{/);
-  assert.match(app, /sc\.interpDuration = clamp\(Math\.round\(\(packetDelta > 0 \? packetDelta : 240\) \* 0\.65\), 90, 240\);/);
+  assert.match(app, /sc\.interpDuration = clamp\(Math\.round\(\(packetDelta > 0 \? packetDelta : 240\) \* 0\.35\), 60, 140\);/);
   assert.match(app, /scopeDrawBins\(sc, S\)\.slice\(\)/);
 });
 
 test('Le canvas passe à 30 i/s pendant l’interpolation et garde 10 i/s en Brut', () => {
   assert.match(app, /const fluid = scopeDisplayMode\(state\.snapshot\) === 'FLUID';/);
   assert.match(app, /if \(!fluid\) sc\.interpActive = false;/);
-  assert.match(app, /const minDrawMs = fluid \? 30 : 90;/);
+  assert.match(app, /const minDrawMs = fluid \? 16 : 90;/);
   assert.match(app, /if \(sc\.interpActive && ts >= sc\.interpStart \+ sc\.interpDuration\)/);
   assert.match(app, /sc\.dirty \|\| \(fluid && sc\.interpActive\)/);
 });
@@ -122,4 +122,21 @@ test('Le serveur mémorise le mode d’affichage et Hamlib l’expose', async ()
   assert.equal(rig.scope.displayMode, 'BRUT');
   await rig.setScope({ displayMode: 'FLUID' });
   assert.equal(rig.scope.displayMode, 'FLUID');
+});
+
+
+test('Une commande de fréquence ne déplace plus le centre du scope réel en FIX', async () => {
+  const rig = new HamlibRig(loadConfig());
+  rig.connected = true;
+  rig.scope.trueData = true;
+  rig.scope.center = 7_100_000;
+  rig.radio.freqA = 7_167_100;
+  rig.radio.vfo = 'A';
+  rig.setCmd = async () => ({ ok: true });
+  await rig.setFreq(7_170_000, { autoSideband: false });
+  assert.equal(rig.scope.center, 7_100_000);
+  assert.equal(rig.radio.freqA, 7_170_000);
+  rig.scope.trueData = false;
+  await rig.setFreq(7_180_000, { autoSideband: false });
+  assert.equal(rig.scope.center, 7_180_000);
 });

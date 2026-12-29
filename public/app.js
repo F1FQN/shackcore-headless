@@ -9309,6 +9309,7 @@
     state.lastTuneAt = now();
     state.tunePending += d;
     renderFrequency(S, true);
+    markScopeDirty();
     if (!state.tuneTimer) {
       state.tuneTimer = setTimeout(() => {
         const pending = state.tunePending;
@@ -9433,6 +9434,7 @@
     state.displayFreq = f;
     state.lastTuneAt = now();
     renderFrequency(state.snapshot, true);
+    markScopeDirty();
     cmd('setFreq', { value: f, autoSideband: uiAutoSideband() });
   }
 
@@ -10234,7 +10236,7 @@
   function scopeMarkerFrequency(S, center) {
     const mode = String(S?.scope?.mode || S?.scope?.modeSetting || 'FIX').toUpperCase();
     if (mode.startsWith('CENTER')) return center;
-    return Number(S?.radio?.freq) || center;
+    return Number(state.displayFreq) || Number(S?.radio?.freq) || center;
   }
 
   function scopeModeFromSnapshot(S = state.snapshot) {
@@ -11406,9 +11408,9 @@
       sc.interpFrom = previousDraw;
       sc.interpTo = sc.avgBins.slice();
       sc.interpStart = performance.now();
-      // Interpolation plus courte que l'intervalle des trames pour ne pas
-      // ajouter toute une période de retard, tout en gardant ~5 images.
-      sc.interpDuration = clamp(Math.round((packetDelta > 0 ? packetDelta : 240) * 0.65), 90, 240);
+      // Interpolation courte pour réduire le retard perçu tout en gardant
+      // plusieurs images intermédiaires entre deux trames CI-V.
+      sc.interpDuration = clamp(Math.round((packetDelta > 0 ? packetDelta : 240) * 0.35), 60, 140);
       sc.interpActive = true;
     } else {
       sc.interpFrom = null;
@@ -14790,7 +14792,7 @@
       sc.interpActive = false;
       sc.dirty = true;
     }
-    const minDrawMs = fluid ? 30 : 90;
+    const minDrawMs = fluid ? 16 : 90;
     if ((sc.dirty || (fluid && sc.interpActive)) && ts - (sc.lastDrawAt || 0) >= minDrawMs) {
       sc.dirty = false;
       sc.lastDrawAt = ts;
