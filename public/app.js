@@ -11602,11 +11602,10 @@
 
     const cols = SCOPE_3D_COLS;
     const range = Math.max(1, topDbm - bottomDbm);
+    // Même mapping colorimétrique que le waterfall 2D (qui fait foi).
     const levels = new Array(n);
-    const colorLevels = new Array(n);
     rows.forEach((row, r) => {
       const heights = new Array(cols);
-      const tones = new Array(cols);
       for (let c = 0; c < cols; c++) {
         const start = Math.floor(c * row.length / cols);
         const end = Math.max(start + 1, Math.floor((c + 1) * row.length / cols));
@@ -11615,12 +11614,8 @@
         if (!Number.isFinite(max)) max = bottomDbm;
         const raw = clamp((max - bottomDbm) / range, 0, 1);
         heights[c] = waterfallContrast(raw);
-        // Couleur 3D moins contrastée que le waterfall : le rouge reste
-        // réservé aux signaux forts au lieu de dominer la surface.
-        tones[c] = clamp(raw * 1.75, 0, 1);
       }
       levels[r] = heights;
-      colorLevels[r] = tones;
     });
     const points = levels.map((row, r) => {
       const z = 1 - (r / (n - 1));
@@ -11643,7 +11638,7 @@
       const a = points[r];
       const b = points[r + 1];
       for (let c = 0; c < cols - 1; c++) {
-        const t = Math.max(colorLevels[r][c], colorLevels[r][c + 1], colorLevels[r + 1][c], colorLevels[r + 1][c + 1]);
+        const t = (levels[r][c] + levels[r][c + 1] + levels[r + 1][c] + levels[r + 1][c + 1]) / 4;
         const [cr, cg, cb] = rgb(t);
         ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
         ctx.beginPath();

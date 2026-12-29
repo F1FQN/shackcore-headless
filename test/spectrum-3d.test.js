@@ -71,8 +71,8 @@ test('Le rendu 3D utilise la palette active et l’historique du waterfall', () 
   assert.match(app, /const map = sc\.colorMap;/);
   assert.match(app, /const raw = clamp\(\(max - bottomDbm\) \/ range, 0, 1\);/);
   assert.match(app, /heights\[c\] = waterfallContrast\(raw\);/);
-  assert.match(app, /tones\[c\] = clamp\(raw \* 1\.75, 0, 1\);/);
-  assert.match(app, /const t = Math\.max\(colorLevels\[r\]\[c\]/);
+  assert.match(app, /const t = \(levels\[r\]\[c\] \+ levels\[r\]\[c \+ 1\] \+ levels\[r \+ 1\]\[c\] \+ levels\[r \+ 1\]\[c \+ 1\]\) \/ 4;/);
+  assert.match(app, /Même mapping colorimétrique que le waterfall 2D/);
   const loop = app.slice(app.indexOf('function loop('), app.indexOf('// Scope et waterfall'));
   assert.match(app, /const threeD = state\.snapshot\?\.scope\?\.spectrum3d === true;/);
   assert.match(app, /const fluid = !threeD && scopeDisplayMode\(state\.snapshot\) === 'FLUID';/);
