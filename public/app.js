@@ -392,7 +392,7 @@
     scope: {
       canvas: null, ctx: null, w: 0, h: 0, dpr: 1, specH: 0, waterH: 0,
       wf: null, wfCtx: null, wfW: 512,
-      avgBins: null, peakBins: null, holdBins: null,
+      avgBins: null, peakBins: null, holdBins: null, wfAvgBins: null,
       lastPacketAt: 0, lastHudSig: '', lastCenter: 0, lastSpan: 0, lastPalette: '', lastMode: '',
       interpFrom: null, interpTo: null, interpStart: 0, interpDuration: 0, interpActive: false, interpBins: null,
       lastPacketTimestamp: 0,
@@ -11280,6 +11280,7 @@
     sc.avgBins = null;
     sc.peakBins = null;
     sc.holdBins = null;
+    sc.wfAvgBins = null;
     sc.interpFrom = null;
     sc.interpTo = null;
     sc.interpStart = 0;
@@ -11405,6 +11406,17 @@
     }
     if (!sc.peakBins || sc.peakBins.length !== bins.length) sc.peakBins = bins.slice();
     else for (let i = 0; i < bins.length; i++) sc.peakBins[i] = Math.max(sc.peakBins[i] - 0.35, bins[i]);
+    // Moyenne temporelle dédiée au waterfall : elle n'affecte ni la trace
+    // interpolée ni le peak hold.
+    const wfAvg = [0, 2, 4, 8].includes(Number(S.scope.waterfallAvg)) ? Number(S.scope.waterfallAvg) : 4;
+    if (!sc.wfAvgBins || sc.wfAvgBins.length !== bins.length) {
+      sc.wfAvgBins = bins.slice();
+    } else if (wfAvg > 0) {
+      const wa = 1 / (wfAvg + 1);
+      for (let i = 0; i < bins.length; i++) sc.wfAvgBins[i] = sc.wfAvgBins[i] * (1 - wa) + bins[i] * wa;
+    } else {
+      sc.wfAvgBins = bins.slice();
+    }
     if (fluid && previousDraw) {
       sc.interpFrom = previousDraw;
       sc.interpTo = sc.avgBins.slice();
@@ -11425,12 +11437,13 @@
       sc.wfCtx.fillStyle = '#03080b';
       sc.wfCtx.fillRect(0, 0, sc.wf.width, sc.wf.height);
       sc.peakBins = bins.slice();
+      sc.wfAvgBins = bins.slice();
     }
     sc.lastCenter = S.scope.center;
     sc.lastSpan = S.scope.span;
     sc.lastMode = scopeMode;
     sc.lastPacketAt = packetAt;
-    if (!S.scope.hold) pushWaterfall(sc.avgBins, S);
+    if (!S.scope.hold) pushWaterfall(sc.wfAvgBins, S);
     return true;
   }
 
@@ -13595,6 +13608,7 @@
     bindSelect('scAvg', (v) => cmd('setScope', { avg: Number(v) }));
     bindSelect('scDisplay', (v) => { state.scope.interpActive = false; cmd('setScope', { displayMode: v }); });
     bindSelect('scWaterfall', (v) => cmd('setScope', { waterfallSpeed: Number(v) }));
+    bindSelect('scWfAvg', (v) => cmd('setScope', { waterfallAvg: Number(v) }));
     bindSelect('scPalette', (v) => { cmd('setScope', { palette: v }); state.scope.lastPalette = ''; buildColorMap(); });
 
     $('#rxWidth')?.addEventListener('input', (e) => {
@@ -14273,6 +14287,7 @@
       setVal('scAvg', String(S.scope.avg));
       setVal('scDisplay', S.scope.displayMode || 'FLUID');
       setVal('scWaterfall', String(S.scope.waterfallSpeed ?? 6));
+      setVal('scWfAvg', String(S.scope.waterfallAvg ?? 4));
       setVal('scPalette', S.scope.palette);
       const ref = $('#scRef');
       if (ref && document.activeElement !== ref) { ref.value = S.scope.ref ?? -10; updateRangeFill(ref); }

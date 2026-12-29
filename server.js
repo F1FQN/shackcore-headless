@@ -904,6 +904,7 @@ function sanitizeConfig(raw = {}) {
       hold: Boolean(s.hold),
       peak: Boolean(s.peak),
       waterfallSpeed: clamp(Math.trunc(Number(s.waterfallSpeed) || 6), 1, 8),
+      waterfallAvg: [0, 2, 4, 8].includes(Number(s.waterfallAvg)) ? Number(s.waterfallAvg) : 4,
     };
   }
   if (raw.filters && typeof raw.filters === 'object') {
@@ -1524,6 +1525,10 @@ async function handleApi(req, res, url) {
       if (payload.displayMode !== undefined) {
         const displayMode = String(payload.displayMode).toUpperCase() === 'BRUT' ? 'BRUT' : 'FLUID';
         if (config.scope.displayMode !== displayMode) { config.scope.displayMode = displayMode; changed = true; }
+      }
+      if (payload.waterfallAvg !== undefined) {
+        const waterfallAvg = [0, 2, 4, 8].includes(Number(payload.waterfallAvg)) ? Number(payload.waterfallAvg) : 4;
+        if (config.scope.waterfallAvg !== waterfallAvg) { config.scope.waterfallAvg = waterfallAvg; changed = true; }
       }
       if (changed) {
         saveConfig(config);

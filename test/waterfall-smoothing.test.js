@@ -7,6 +7,8 @@ const path = require('path');
 
 const root = path.join(__dirname, '..');
 const app = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
+const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
 
 function functionSource(name) {
   const start = app.indexOf(`function ${name}(`);
@@ -60,4 +62,33 @@ test('Le waterfall est lissé par bilinéaire, mais pas la trace', () => {
   assert.equal(ctx.imageSmoothingEnabled, false);
   assert.equal((app.match(/\n      drawWaterfallBitmap\(ctx, sc, W, waterTop, waterH\);/g) || []).length, 2);
   assert.match(app, /ctx\.imageSmoothingEnabled = true;/);
+});
+
+test('La moyenne dédiée au waterfall vaut ×4 par défaut et reste séparée de la trace', () => {
+  const { DEFAULTS } = require('../lib/config');
+  assert.equal(DEFAULTS.scope.waterfallAvg, 4);
+  assert.match(html, /id="scWfAvg"/);
+  assert.match(html, /<option value="4" selected>×4<\/option>/);
+  assert.match(html, /Moyenne waterfall/);
+  assert.match(app, /bindSelect\('scWfAvg', \(v\) => cmd\('setScope', \{ waterfallAvg: Number\(v\) \}\)\);/);
+  assert.match(app, /setVal\('scWfAvg', String\(S\.scope\.waterfallAvg \?\? 4\)\);/);
+  assert.match(app, /const wfAvg = \[0, 2, 4, 8\]\.includes\(Number\(S\.scope\.waterfallAvg\)\)/);
+  assert.match(app, /pushWaterfall\(sc\.wfAvgBins, S\)/);
+  assert.match(app, /sc\.wfAvgBins = bins\.slice\(\)/);
+});
+
+test('La moyenne waterfall est mémorisée et exposée par Hamlib', async () => {
+  const { loadConfig } = require('../lib/config');
+  const { HamlibRig } = require('../lib/hamlib-rig');
+  const rig = new HamlibRig(loadConfig());
+  assert.ok([0, 2, 4, 8].includes(rig.scope.waterfallAvg));
+  await rig.setScope({ waterfallAvg: 8 });
+  assert.equal(rig.scope.waterfallAvg, 8);
+  await rig.setScope({ waterfallAvg: 0 });
+  assert.equal(rig.scope.waterfallAvg, 0);
+  await rig.setScope({ waterfallAvg: 3 });
+  assert.equal(rig.scope.waterfallAvg, 4);
+  assert.match(server, /waterfallAvg: \[0, 2, 4, 8\]\.includes\(Number\(s\.waterfallAvg\)\)/);
+  assert.match(server, /if \(payload\.waterfallAvg !== undefined\)/);
+  assert.match(server, /config\.scope\.waterfallAvg = waterfallAvg;/);
 });

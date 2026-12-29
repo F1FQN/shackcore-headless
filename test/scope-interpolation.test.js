@@ -105,7 +105,7 @@ test('Le réglage Fluide/Brut est dans SCOPE et la moyenne est désactivée en F
   assert.match(html, /id="scDisplay"/);
   assert.match(html, /<option value="FLUID">Fluide<\/option>/);
   assert.match(html, /<option value="BRUT">Brut<\/option>/);
-  assert.match(html, /Moyenne \(Brut\)/);
+  assert.match(html, /Moyenne trace \(Brut\)/);
   assert.match(app, /bindSelect\('scDisplay', \(v\) => \{ state\.scope\.interpActive = false; cmd\('setScope', \{ displayMode: v \}\); \}\);/);
   assert.match(app, /avgSel\.disabled = \(S\.scope\.displayMode \|\| 'FLUID'\) === 'FLUID';/);
 });

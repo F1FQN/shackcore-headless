@@ -763,10 +763,13 @@
                 <option value="7">7×</option><option value="8">8×</option>
               </select>
             </label>
-            <label class="field" title="Moyenne temporelle des trames — active uniquement en mode Brut">Moyenne (Brut)
+            <label class="field" title="Moyenne temporelle réservée au waterfall, sans effet sur la trace">Moyenne waterfall
+              <select id="scWfAvg"><option value="0">OFF</option><option value="2">×2</option><option value="4" selected>×4</option><option value="8">×8</option></select>
+            </label>
+            <label class="field" title="Moyenne temporelle de la trace — active uniquement en mode Brut">Moyenne trace (Brut)
               <select id="scAvg"><option value="0">OFF</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select>
             </label>
-            <label class="field" title="Fluide : interpolation temporelle à 30 i/s sans moyenne · Brut : trames CI-V brutes">Affichage
+            <label class="field" title="Fluide : interpolation temporelle à 60 i/s sans moyenne · Brut : trames CI-V brutes">Affichage
               <select id="scDisplay">
                 <option value="FLUID">Fluide</option>
                 <option value="BRUT">Brut</option>
