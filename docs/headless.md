@@ -188,9 +188,31 @@ L’audio radio est capturé côté serveur et restitué par le navigateur. Depu
 ├── .version             version + empreinte du runtime
 ├── node                 runtime Node.js copié
 └── app/                 serveur, bibliothèques et interface web
+
+~/ShackCore/              médias (racine par défaut)
+├── SSTV/rx              images SSTV reçues et galerie
+├── SSTV/tx              images SSTV préparées pour l’émission
+├── RADE/rx, RADE/tx     réservés aux médias RADE
+├── CQ/tx                bibliothèque CQ et CQ vocaux
+├── RECORDER/rx          enregistrements MP3
+└── DIFFUSION/tx         fichiers audio de diffusion
 ```
 
 Ces chemins suivent `XDG_CONFIG_HOME` et `XDG_DATA_HOME` lorsqu’ils sont définis.
+La racine des médias vaut `~/ShackCore` par défaut ; elle peut être changée par
+`SHACKCORE_MEDIA_DIR` ou par `mediaRoot` dans `config.json`.
+
+Au démarrage, les anciens `~/Images/ShackCore-SSTV` (ou `~/Pictures/...`) et
+`public/cq` sont recopiés une fois dans la nouvelle racine. Un CQ vocal encore
+présent dans l’IndexedDB du navigateur est envoyé vers `CQ/tx` à la première
+reconnexion du propriétaire. Les enregistrements MP3 déjà sauvegardés par le
+navigateur peuvent être importés depuis **Réglages → MÉDIAS**.
+
+Mode clé USB : placer l’AppImage dans un dossier nommé `ShackCore`, ou créer un
+fichier `ShackCore.portable` à côté de l’AppImage. La configuration, les médias et
+le runtime sont alors stockés dans ce dossier, ce qui rend l’installation
+portable ; la configuration de l’installation précédente est recopiée au premier
+lancement.
 
 Variables utiles :
 
@@ -200,6 +222,11 @@ Variables utiles :
 | `SHACKCORE_HTTPS_PORT` | port HTTPS, 7388 par défaut |
 | `SHACKCORE_DATA_DIR` | dossier de configuration |
 | `SHACKCORE_CONFIG` | chemin exact de `config.json` |
+| `SHACKCORE_MEDIA_DIR` | racine des médias, `~/ShackCore` par défaut |
+| `SHACKCORE_SSTV_DIR` | ancien dossier SSTV, utilisé uniquement comme source de migration |
+| `SHACKCORE_PORTABLE_DIR` | force le dossier de profil portable |
+| `SHACKCORE_PORTABLE` | `1` force le mode portable |
+| `SHACKCORE_RUNTIME_DIR` | dossier du runtime extrait |
 | `HOST` | interface d’écoute, `0.0.0.0` par défaut |
 
 ## Mises à jour et confidentialité

@@ -37,6 +37,7 @@ The software supports local control, remote control on the local network and rem
 - local QSO log with prefill, ADIF import/export and per-mode macros;
 - RTTY: decoder profiles, secondary decoder, continuous AFC, baud rates from 45.45 to 300 Bd and shifts from 170 to 850 Hz;
 - SSTV: server-side auto-save, gallery of received images, automatic slant correction and persistent preference;
+- central media storage in `~/ShackCore` (SSTV, CQ, MP3 recordings, broadcast files), with migration of old folders and portable USB mode;
 - JS8: simultaneous server reception of all five submodes;
 - RADE V2 on USB on all bands, QSO logging from FreeDV Reporter, and filters/preamp/attenuator driven by direct CI-V;
 - real RF scope from the IC-7300, waterfall and auto-calibration;

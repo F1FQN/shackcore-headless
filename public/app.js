@@ -357,6 +357,7 @@
     settingsMenuOpen: false,
     scopeTouchMoved: false,
     settingsTab: 'conn',
+    media: { info: null, importTarget: '', importing: false },
     catOpen: false,
     displayFreq: null,
     lastTuneAt: 0,
@@ -3981,7 +3982,7 @@
         throw error;
       }
       const name = cqRecordFileName();
-      await commitRadeCq({ name, type: 'audio/mpeg', bytes, duration, buffer: null });
+      await commitRadeCq({ name, type: 'audio/mpeg', bytes, duration, buffer: null, upload: true });
       rec.phase = 'idle';
       setCqRecordStatus('CQ vocal enregistré.', 'ok');
       updateCqRecordUi();
@@ -4045,6 +4046,44 @@
     } catch (_) {}
   }
 
+  async function saveCqToServer(name, bytes, type = 'audio/mpeg') {
+    const res = await fetch('/api/cq/save', {
+      method: 'POST',
+      headers: {
+        'Content-Type': type || 'audio/mpeg',
+        'X-File-Name': encodeURIComponent(String(name || 'CQ.mp3')),
+        'X-ShackCore-Tab': authTabId(),
+      },
+      body: bytes,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    if (state.cqOpen) void refreshCqFiles();
+    return data.name;
+  }
+
+  async function migrateLegacyCqToServer() {
+    if (state.auth.role !== 'owner') return;
+    try {
+      const rec = await cqDbGet();
+      if (!rec || !rec.bytes || !rec.name) return;
+      if (rec.serverMigrated === true) return;
+      const list = await api('/api/cq/files');
+      const files = Array.isArray(list?.files) ? list.files : [];
+      if (files.some((f) => f.name === rec.name)) {
+        rec.serverMigrated = true;
+        await cqDbPut(rec);
+        return;
+      }
+      await saveCqToServer(rec.name, rec.bytes, rec.type || 'audio/mpeg');
+      rec.serverMigrated = true;
+      await cqDbPut(rec);
+    } catch (_) {
+      // Migration facultative : le CQ reste disponible dans le stockage
+      // local du navigateur si le serveur n'est pas joignable.
+    }
+  }
+
   async function ensureCqBuffer() {
     const cq = state.rade.cq;
     if (cq.buffer) return cq.buffer;
@@ -4096,7 +4135,7 @@
       const res = await api('/api/cq/files');
       const files = Array.isArray(res.files) ? res.files : [];
       if (!files.length) {
-        box.innerHTML = '<div class="cq-empty">Aucun MP3 ou WAV dans public/cq.<br>Utilisez « FICHIER LOCAL… » ou déposez vos fichiers dans ce dossier.</div>';
+        box.innerHTML = '<div class="cq-empty">Aucun MP3 ou WAV dans CQ/tx.<br>Utilisez « FICHIER LOCAL… » ou déposez vos fichiers dans le dossier média CQ/tx.</div>';
         return;
       }
       box.textContent = '';
@@ -4115,7 +4154,7 @@
         box.appendChild(btn);
       }
     } catch (err) {
-      box.innerHTML = '<div class="cq-empty">Dossier public/cq indisponible : ' + String(err.message || err).replace(/[<>&]/g, '') + '</div>';
+      box.innerHTML = '<div class="cq-empty">Dossier média CQ/tx indisponible : ' + String(err.message || err).replace(/[<>&]/g, '') + '</div>';
     }
   }
 
@@ -4152,7 +4191,7 @@
     }
   }
 
-  async function commitRadeCq({ name, type, bytes, duration, buffer = null }) {
+  async function commitRadeCq({ name, type, bytes, duration, buffer = null, upload = false }) {
     const cq = state.rade.cq;
     cq.buffer = buffer;
     cq.loadedName = name;
@@ -4172,9 +4211,18 @@
     } catch (err) {
       toast('CQ chargé pour cette session, mais non mémorisé : ' + (err.message || err), 'warn', 5000);
     }
+    if (upload && state.auth.role === 'owner') {
+      try {
+        await saveCqToServer(name, bytes, type || 'audio/mpeg');
+        const rec = await cqDbGet();
+        if (rec?.name === name) await cqDbPut({ ...rec, serverMigrated: true });
+      } catch (err) {
+        toast('CQ chargé localement, mais non copié dans CQ/tx : ' + (err.message || err), 'warn', 5000);
+      }
+    }
   }
 
-  async function loadRadeCq(file) {
+  async function loadRadeCq(file, { upload = true } = {}) {
     if (state.cqRec.phase !== 'idle') return;
     if (!/\.(mp3|wav)$/i.test(file.name) && !/mpeg|mp3|wav|x-wav/i.test(file.type || '')) {
       toast('Fichier CQ : MP3 ou WAV attendu.', 'error');
@@ -4196,7 +4244,7 @@
         toast(`CQ refusé : durée ${buffer.duration.toFixed(1)} s (maximum 45 s).`, 'error', 5000);
         return;
       }
-      await commitRadeCq({ name: file.name, type: file.type || 'audio/mpeg', bytes: raw.slice(0), duration: buffer.duration, buffer });
+      await commitRadeCq({ name: file.name, type: file.type || 'audio/mpeg', bytes: raw.slice(0), duration: buffer.duration, buffer, upload });
       startRadeCq(buffer);
       closeCqWindow();
     } catch (err) {
@@ -4636,6 +4684,21 @@
     }
   }
 
+  async function saveRecorderMp3(blob, name) {
+    const res = await fetch('/api/recorder/save', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'audio/mpeg',
+        'X-File-Name': encodeURIComponent(name),
+        'X-ShackCore-Tab': authTabId(),
+      },
+      body: blob,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data.name;
+  }
+
   async function stopRecorderAndConvert() {
     const rec = state.recorder;
     const blob = new Blob(rec.chunks, { type: rec.mime || 'audio/webm' });
@@ -4666,11 +4729,16 @@
     const handle = rec.saveHandle;
     rec.saveHandle = null;
     const name = recorderFileName();
+    let serverName = '';
+    if (state.auth.role === 'owner') {
+      try { serverName = await saveRecorderMp3(mp3, name); }
+      catch (err) { toast('Copie serveur de l’enregistrement impossible : ' + (err.message || err), 'warn', 5000); }
+    }
     if (handle) {
       const writable = await handle.createWritable();
       await writable.write(mp3);
       await writable.close();
-      toast('Enregistrement sauvegardé : ' + (handle.name || name), 'info', 4000);
+      toast('Enregistrement sauvegardé : ' + (handle.name || name) + (serverName ? ' · serveur : ' + serverName : ''), 'info', 4500);
     } else {
       const url = URL.createObjectURL(mp3);
       const a = document.createElement('a');
@@ -4680,7 +4748,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      toast('Enregistrement MP3 téléchargé.', 'info', 3500);
+      toast('Enregistrement MP3 téléchargé' + (serverName ? ' · serveur : ' + serverName : '') + '.', 'info', 4000);
     }
     rec.busy = false;
     updateRecorderUi();
@@ -8725,10 +8793,12 @@
     const owner = state.auth.role === 'owner';
     const securityTab = $('#settingsSecurityTab');
     if (securityTab) securityTab.hidden = !owner;
+    const mediaTab = $('#settingsMediaTab');
+    if (mediaTab) mediaTab.hidden = !owner;
     const expertTab = $('#settingsExpertTab');
     if (expertTab) expertTab.hidden = isGuest();
     document.body.classList.toggle('owner-remote', owner && !canManageAuth());
-    if (!owner && state.settingsTab === 'security') {
+    if (!owner && (state.settingsTab === 'security' || state.settingsTab === 'media')) {
       state.settingsTab = 'conn';
     }
     applyGuestIdentity();
@@ -8887,6 +8957,8 @@
       document.body.classList.remove('guest-mode');
       const securityTab = $('#settingsSecurityTab');
       if (securityTab) securityTab.hidden = state.auth.role !== 'owner';
+      const mediaTab = $('#settingsMediaTab');
+      if (mediaTab) mediaTab.hidden = state.auth.role !== 'owner';
       return;
     }
     document.body.classList.add('guest-mode');
@@ -8955,6 +9027,8 @@
     if (audioTx) $$('button, input, select, textarea', audioTx).forEach(disableGuestElement);
     const settingsSecurity = $('#settingsSecurityTab');
     if (settingsSecurity) settingsSecurity.hidden = true;
+    const settingsMedia = $('#settingsMediaTab');
+    if (settingsMedia) settingsMedia.hidden = true;
     const settingsExpert = $('#settingsExpertTab');
     if (settingsExpert) settingsExpert.hidden = true;
     updateRadeTxUi();
@@ -9462,7 +9536,7 @@
     bindFloatingWindows();
     loadRadeMessage();
     syncRadeMessage();
-    restoreRadeCq();
+    restoreRadeCq().then(() => { if (state.auth.role === 'owner') void migrateLegacyCqToServer(); });
     bindRadeWindow();
     bindModeHelp();
     bindReporterWindow();
@@ -14529,6 +14603,15 @@
       applyModelDefaults(Number(e.target.value), true);
     });
     $('#cfgApply')?.addEventListener('click', applyConfiguration);
+    $$('[data-media-import]').forEach((button) => {
+      button.addEventListener('click', () => chooseMediaImport(button.dataset.mediaImport));
+    });
+    $('#mediaImportFile')?.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      const target = state.media.importTarget;
+      e.target.value = '';
+      void importMediaFiles(files, target);
+    });
     $('#cfgReconnect')?.addEventListener('click', async () => {
       try {
         await api('/api/reconnect', {});
@@ -14646,9 +14729,105 @@
     input.style.setProperty('--p', clamp(p, 0, 100) + '%');
   }
 
+  const MEDIA_PATH_LABELS = {
+    sstvRx: 'SSTV reçues',
+    sstvTx: 'SSTV à émettre',
+    radeRx: 'RADE reçues',
+    radeTx: 'RADE à émettre',
+    cqTx: 'CQ (émission)',
+    recorderRx: 'Enregistrements MP3',
+    diffusionTx: 'Diffusion (émission)',
+  };
+
+  function renderMediaInfo() {
+    const info = state.media.info;
+    setText('mediaRootPath', info?.root || '—');
+    const list = $('#mediaPathList');
+    if (!list) return;
+    list.textContent = '';
+    if (!info?.dirs) return;
+    for (const [key, label] of Object.entries(MEDIA_PATH_LABELS)) {
+      const dir = info.dirs[key];
+      if (!dir) continue;
+      const row = document.createElement('div');
+      row.className = 'media-path-row';
+      const name = document.createElement('span');
+      name.textContent = label;
+      const code = document.createElement('code');
+      code.textContent = dir;
+      row.append(name, code);
+      list.appendChild(row);
+    }
+  }
+
+  async function loadMediaInfo() {
+    if (state.auth.role !== 'owner') return;
+    try {
+      const info = await api('/api/media/info');
+      state.media.info = info;
+      renderMediaInfo();
+    } catch (err) {
+      setText('mediaRootPath', 'Indisponible : ' + (err.message || err));
+    }
+  }
+
+  function chooseMediaImport(target) {
+    if (state.auth.role !== 'owner' || state.media.importing) return;
+    const input = $('#mediaImportFile');
+    if (!input) return;
+    state.media.importTarget = target;
+    input.accept = target.startsWith('sstv') ? '.png,image/png' : '.mp3,.wav,audio/mpeg,audio/wav';
+    input.value = '';
+    input.click();
+  }
+
+  async function importMediaFiles(files, target) {
+    if (state.auth.role !== 'owner' || !files?.length || !target || state.media.importing) return;
+    state.media.importing = true;
+    const status = $('#mediaImportStatus');
+    const setStatus = (text, error = false) => {
+      if (!status) return;
+      status.textContent = text;
+      status.classList.toggle('error', error);
+    };
+    let ok = 0;
+    let failed = 0;
+    try {
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        setStatus(`Import ${i + 1}/${files.length} : ${file.name}…`);
+        try {
+          const res = await fetch('/api/media/import?target=' + encodeURIComponent(target), {
+            method: 'POST',
+            headers: {
+              'Content-Type': file.type || 'application/octet-stream',
+              'X-File-Name': encodeURIComponent(file.name),
+              'X-ShackCore-Tab': authTabId(),
+            },
+            body: file,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          ok += 1;
+        } catch (err) {
+          failed += 1;
+          console.warn('[médias] import impossible', file.name, err);
+        }
+      }
+      const label = ok === 1 ? '1 fichier importé' : `${ok} fichiers importés`;
+      setStatus(failed ? `${label}, ${failed} échec(s).` : `${label}.`, failed > 0 && ok === 0);
+      toast(`Import médias : ${ok} fichier(s)${failed ? `, ${failed} échec(s)` : ''}`, failed ? 'warn' : 'info', 4500);
+      if (target === 'cq' && state.cqOpen) void refreshCqFiles();
+      if (target === 'sstv' && state.sstv.galleryOpen) void refreshSstvGallery();
+    } finally {
+      state.media.importing = false;
+    }
+  }
+
   function activateTab(tab) {
     if (tab === 'security' && !canManageAuth()) tab = 'conn';
     if (tab === 'expert' && isGuest()) tab = 'conn';
+    if (tab === 'media' && state.auth.role !== 'owner') tab = 'conn';
     state.settingsTab = tab;
     const body = $('#settingsBody');
     if (body) body.scrollTop = 0;
@@ -14665,6 +14844,7 @@
     if (tab === 'conn') syncConnectionForm();
     if (tab === 'memo') renderMemoryEditor();
     if (tab === 'security') { renderSecurityPanel(); loadSecurityLog(); }
+    if (tab === 'media') void loadMediaInfo();
     scheduleBrightLabels(document.body);
   }
 

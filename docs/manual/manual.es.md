@@ -514,6 +514,21 @@ idéntico en la parte inferior derecha.
 
 > **Perfiles automáticos por modo.** Al abrir CW, RTTY, SSTV, JS8, RADE o Mercury, ShackCore aplica AGC rápida, desconecta el compresor, ajusta el ancho y limita la potencia TX según el modo. Los valores anteriores se restauran al cerrar, sin sobrescribir un ajuste modificado manualmente. La opción se desactiva en **Recepción → Perfiles automáticos por modo**. El RF gain sigue siendo manual. En SSTV, el indicativo se incrusta en la imagen y el watchdog PTT se amplía a la duración del modo. La corrección de inclinación se ajusta manualmente en la ventana SSTV y se puede añadir un ID CW después de la imagen.
 
+### Almacenamiento de medios
+
+Los medios dinámicos se agrupan bajo una raíz única, `~/ShackCore` por defecto (o `SHACKCORE_MEDIA_DIR`, o `mediaRoot` en la configuración):
+
+- `SSTV/rx`: imágenes SSTV recibidas, autoguardado, guardado manual y galería;
+- `SSTV/tx`: imágenes preparadas para la emisión;
+- `RADE/rx` y `RADE/tx`: reservados para medios RADE;
+- `CQ/tx`: biblioteca CQ MP3/WAV y mensajes CQ de voz grabados;
+- `RECORDER/rx`: grabaciones MP3 recibidas;
+- `DIFFUSION/tx`: archivos de audio preparados para la difusión.
+
+El botón **GALERÍA SSTV** lee `SSTV/rx`. La pestaña **MEDIOS** de los ajustes muestra estas rutas y permite importar archivos antiguos, especialmente los MP3 guardados por el navegador. Las antiguas carpetas `~/Images/ShackCore-SSTV` (o `~/Pictures/...`) y `public/cq` se copian una vez en la nueva raíz al primer arranque. Un CQ de voz aún almacenado en el navegador se migra a `CQ/tx` la primera vez que el propietario inicia sesión.
+
+En un servidor headless, la raíz se guarda en el servidor, por defecto en el directorio personal de la cuenta de servicio; se puede elegir un disco externo con `SHACKCORE_MEDIA_DIR` (por ejemplo `/mnt/radio/ShackCore`). En modo USB, coloque la AppImage en una carpeta llamada `ShackCore` (o un archivo `ShackCore.portable` junto a la AppImage): los medios y la configuración serán portables, y la configuración anterior se copiará en el primer arranque.
+
 # 7. Modos de trabajo {#modes}
 
 En acceso remoto, CW, RTTY, SSTV, JS8 y RADE utilizan el puente de audio del servidor para transmitir; el CODEC USB permanece en la PC del servidor.
@@ -575,7 +590,7 @@ Las ventanas de modo están **integradas en la pantalla del transceptor**: ya no
 El botón **AUTO-SAVE: OFF/ON** activa la escritura automática de cada imagen
 recibida por el servidor.
 
-- carpeta predeterminada: `~/Images/ShackCore-SSTV`;
+- carpeta predeterminada: `~/ShackCore/SSTV/rx`;
 - creación automática de la carpeta;
 - archivo PNG con marca de tiempo, nombrado con el modo SSTV;
 - sin cuadro de diálogo: el servidor decodifica y escribe directamente la imagen;
@@ -821,6 +836,15 @@ Los atajos se ignoran en los campos de entrada.
 ├── .versión
 ├── nodo
 └── aplicación/
+
+~/ShackCore/              medios (raíz por defecto)
+├── SSTV/rx
+├── SSTV/tx
+├── RADE/rx
+├── RADE/tx
+├── CQ/tx
+├── RECORDER/rx
+└── DIFFUSION/tx
 ```
 
 ## 10.2 Configuración
@@ -833,7 +857,8 @@ Los atajos se ignoran en los campos de entrada.
 - filtros;
 - SCOPE;
 - dispositivos de audio almacenados;
-- Mensaje FreeDV.
+- Mensaje FreeDV;
+- raíz de medios (`mediaRoot`, vacía por defecto).
 
 No se incluyen archivos personales en AppImage.
 

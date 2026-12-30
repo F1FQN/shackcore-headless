@@ -1,0 +1,40 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..');
+const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+test('médias : onglet de stockage, import et migration navigateur', () => {
+  const html = read('public/index.html');
+  const app = read('public/app.js');
+  const css = read('public/styles.css');
+  const server = read('server.js');
+  const launcher = read('headless/launcher.js');
+  assert.match(html, /id="settingsMediaTab"/);
+  assert.match(html, /data-panel="media"/);
+  assert.match(html, /id="mediaImportFile"/);
+  for (const target of ['recorder', 'cq', 'sstv', 'sstv-tx', 'diffusion']) {
+    assert.match(html, new RegExp(`data-media-import="${target}"`), target);
+  }
+  assert.match(app, /function loadMediaInfo/);
+  assert.match(app, /function importMediaFiles/);
+  assert.match(app, /api\('\/api\/media\/info'\)/);
+  assert.match(app, /\/api\/media\/import\?target=/);
+  assert.match(app, /settingsMediaTab/);
+  assert.match(app, /migrateLegacyCqToServer/);
+  assert.match(app, /rec\.serverMigrated/);
+  assert.match(app, /saveRecorderMp3/);
+  assert.match(css, /\.media-storage-card\s*\{/);
+  assert.match(server, /\/api\/media\/info/);
+  assert.match(server, /\/api\/media\/import/);
+  assert.match(server, /migrateLegacyMedia\(/);
+  assert.match(server, /resolveMediaRoot/);
+  assert.match(server, /SHACKCORE_MEDIA_DIR/);
+  assert.match(launcher, /portableProfileRoot/);
+  assert.match(launcher, /migrateLegacyProfile/);
+  assert.match(launcher, /SHACKCORE_MEDIA_DIR/);
+});

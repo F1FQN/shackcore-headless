@@ -31,6 +31,10 @@ const { Js8Inbox } = require('./lib/js8-inbox');
 const { QsoLog } = require('./lib/qso-log');
 const { RttyServerRx } = require('./lib/rtty-server-rx');
 const { listGalleryImages, galleryImage, writeGalleryImage, deleteGalleryImage } = require('./lib/sstv-gallery');
+const {
+  resolveMediaRoot, ensureMediaTree, migrateLegacyMedia, legacySstvDir,
+  listAudioFiles, resolveMediaFile, writeUniqueMediaFile,
+} = require('./lib/media-store');
 const { CwServerRx } = require('./lib/cw-server-rx');
 const { buildSwlReturnSnapshot, buildSwlStartSnapshot } = require('./lib/swl-return');
 const { applyRadioSnapshot, captureRadioSnapshot } = require('./lib/radio-snapshot');
@@ -53,10 +57,6 @@ const SITE_URL = process.env.SHACKCORE_SITE_URL || 'https://shackcore.eu';
 const LAUNCH_ID = crypto.randomUUID();
 const PTT_MAX_MS = 3 * 60 * 1000;
 const PTT_ORPHAN_MS = 12 * 1000;
-const SSTV_DIR = process.env.SHACKCORE_SSTV_DIR || (IS_WINDOWS
-  ? path.join(os.homedir(), 'Pictures', 'ShackCore-SSTV')
-  : path.join(os.homedir(), 'Images', 'ShackCore-SSTV'));
-
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -111,6 +111,21 @@ if (config.setupComplete !== profileComplete) {
   config.setupComplete = profileComplete;
   try { saveConfig(config); } catch (err) { console.warn('[config] setupComplete non enregistré :', err.message); }
 }
+
+// Tous les médias dynamiques vivent dans une racine unique et portable :
+// ~/ShackCore par défaut, ou SHACKCORE_MEDIA_DIR / config.mediaRoot.
+const MEDIA_ROOT = resolveMediaRoot({ config });
+const MEDIA_PATHS = ensureMediaTree(MEDIA_ROOT);
+migrateLegacyMedia({
+  mediaRoot: MEDIA_ROOT,
+  legacySstv: legacySstvDir(),
+  legacyCq: path.join(PUBLIC_DIR, 'cq'),
+  log: (line) => console.log(line),
+});
+const SSTV_DIR = MEDIA_PATHS.sstvRx;
+const CQ_DIR = MEDIA_PATHS.cqTx;
+const RECORDER_DIR = MEDIA_PATHS.recorderRx;
+const DIFFUSION_DIR = MEDIA_PATHS.diffusionTx;
 
 const manager = new RigManager(config);
 const modeProfiles = new ModeProfileManager(manager);
@@ -1357,7 +1372,7 @@ function guestApiAllowed(req, url) {
       '/api/state', '/api/env', '/api/status', '/api/capabilities',
       '/api/mode-profile', '/api/cw/rx/status', '/api/rtty/rx/status',
       '/api/js8/rx/status', '/api/sstv/rx/status', '/api/audio/status',
-      '/api/config', '/api/rade/message', '/api/cq/files', '/api/weather',
+      '/api/config', '/api/rade/message', '/api/cq/files', '/api/cq/file', '/api/weather',
       '/api/reporter/stations', '/api/sstv/dir', '/api/sstv/gallery', '/api/sstv/gallery/file', '/api/diffusion/status',
       '/api/mercury/status',
     ].includes(p);
@@ -1722,20 +1737,84 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true, message: config.radeMessage });
   }
   if (req.method === 'GET' && p === '/api/cq/files') {
-    const dir = path.join(PUBLIC_DIR, 'cq');
     try {
-      const entries = await fs.promises.readdir(dir, { withFileTypes: true });
-      const files = [];
-      for (const entry of entries) {
-        if (!entry.isFile() || !/\.(mp3|wav)$/i.test(entry.name)) continue;
-        const st = await fs.promises.stat(path.join(dir, entry.name));
-        files.push({ name: entry.name, url: '/cq/' + encodeURIComponent(entry.name), size: st.size });
-      }
-      files.sort((a, b) => a.name.localeCompare(b.name));
-      return json(res, 200, { ok: true, dir: 'public/cq', files });
+      const result = await listAudioFiles(CQ_DIR);
+      const files = result.files.map((file) => ({
+        ...file,
+        url: '/api/cq/file?name=' + encodeURIComponent(file.name),
+      }));
+      return json(res, 200, { ok: true, files, total: files.length, dir: req.shackAccess?.role === 'owner' ? CQ_DIR : undefined });
     } catch (err) {
-      return json(res, 200, { ok: false, dir: 'public/cq', files: [], error: err.message });
+      return json(res, 200, { ok: false, files: [], total: 0, error: err.message });
     }
+  }
+  if (req.method === 'GET' && p === '/api/cq/file') {
+    const file = await resolveMediaFile(CQ_DIR, url.searchParams.get('name') || '');
+    if (!file) return json(res, 404, { ok: false, error: 'cq_file_not_found' });
+    const ext = path.extname(file.name).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': ext === '.wav' ? 'audio/wav' : 'audio/mpeg',
+      'Content-Length': file.stat.size,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    const stream = fs.createReadStream(file.path);
+    stream.on('error', () => { try { res.destroy(); } catch (_) {} });
+    stream.pipe(res);
+    return;
+  }
+  if (req.method === 'POST' && p === '/api/cq/save') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    let input;
+    try { input = await readRawBody(req, 20 * 1024 * 1024); } catch (err) {
+      return json(res, 413, { ok: false, error: err.message });
+    }
+    if (!input || input.length < 32) return json(res, 400, { ok: false, error: 'Fichier CQ vide.' });
+    let raw = String(req.headers['x-file-name'] || 'CQ.mp3');
+    try { raw = decodeURIComponent(raw); } catch (_) {}
+    let name = path.basename(raw);
+    if (!/\.(mp3|wav)$/i.test(name)) {
+      const type = String(req.headers['content-type'] || '').toLowerCase();
+      name += type.includes('wav') ? '.wav' : '.mp3';
+    }
+    const saved = await writeUniqueMediaFile(CQ_DIR, name, input);
+    if (!saved) return json(res, 400, { ok: false, error: 'Nom de fichier CQ invalide.' });
+    return json(res, 200, { ok: true, name: saved.name, path: saved.path });
+  }
+  if (req.method === 'GET' && p === '/api/media/info') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    return json(res, 200, {
+      ok: true,
+      root: MEDIA_ROOT,
+      dirs: MEDIA_PATHS,
+      legacySstv: legacySstvDir(),
+      legacyCq: path.join(PUBLIC_DIR, 'cq'),
+    });
+  }
+  if (req.method === 'POST' && p === '/api/media/import') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    const target = String(url.searchParams.get('target') || '');
+    const targets = {
+      sstv: { dir: MEDIA_PATHS.sstvRx, re: /\.png$/i, max: 20 * 1024 * 1024 },
+      'sstv-tx': { dir: MEDIA_PATHS.sstvTx, re: /\.png$/i, max: 20 * 1024 * 1024 },
+      cq: { dir: MEDIA_PATHS.cqTx, re: /\.(mp3|wav)$/i, max: 20 * 1024 * 1024 },
+      recorder: { dir: MEDIA_PATHS.recorderRx, re: /\.(mp3|wav)$/i, max: 200 * 1024 * 1024 },
+      diffusion: { dir: MEDIA_PATHS.diffusionTx, re: /\.(mp3|wav)$/i, max: 200 * 1024 * 1024 },
+    };
+    const dest = targets[target];
+    if (!dest) return json(res, 400, { ok: false, error: 'Cible média inconnue.' });
+    let input;
+    try { input = await readRawBody(req, dest.max); } catch (err) {
+      return json(res, 413, { ok: false, error: err.message });
+    }
+    if (!input || input.length < 16) return json(res, 400, { ok: false, error: 'Fichier trop petit.' });
+    let raw = 'media';
+    try { raw = decodeURIComponent(String(req.headers['x-file-name'] || 'media')); } catch (_) {}
+    const name = path.basename(raw).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 180);
+    if (!dest.re.test(name)) return json(res, 400, { ok: false, error: 'Extension de fichier incompatible avec la cible.' });
+    const saved = await writeUniqueMediaFile(dest.dir, name, input, { extensionRe: dest.re });
+    if (!saved) return json(res, 400, { ok: false, error: 'Nom de fichier média invalide.' });
+    return json(res, 200, { ok: true, target, name: saved.name, path: saved.path });
   }
   if (req.method === 'GET' && p === '/api/weather') {
     const result = await getWeather(config.station?.qra || '');
@@ -1814,6 +1893,21 @@ async function handleApi(req, res, url) {
     const body = await readBody(req);
     if (reporterClient) reporterClient.reportMessage(String(body.message || '').slice(0, 200));
     return json(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && p === '/api/recorder/save') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    let input;
+    try { input = await readRawBody(req, 200 * 1024 * 1024); } catch (err) {
+      return json(res, 413, { ok: false, error: err.message });
+    }
+    if (!input || input.length < 128) return json(res, 400, { ok: false, error: 'Enregistrement vide.' });
+    let raw = 'ShackCore-' + Date.now() + '.mp3';
+    try { raw = decodeURIComponent(String(req.headers['x-file-name'] || raw)); } catch (_) {}
+    let name = path.basename(raw).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 180);
+    if (!/\.(mp3|wav)$/i.test(name)) name += '.mp3';
+    const saved = await writeUniqueMediaFile(RECORDER_DIR, name, input);
+    if (!saved) return json(res, 400, { ok: false, error: 'Nom de fichier audio invalide.' });
+    return json(res, 200, { ok: true, name: saved.name, path: saved.path });
   }
   if (req.method === 'POST' && p === '/api/recorder/convert') {
     let input;
@@ -2288,6 +2382,7 @@ server.listen(PORT, HOST, async () => {
     console.log(`  Port série  : ${config.rig.port} @ ${config.rig.baud} bauds, CI-V ${config.rig.civAddr}`);
   }
   console.log(`  Config      : ${CONFIG_FILE}`);
+  console.log(`  Médias      : ${MEDIA_ROOT}`);
   console.log('  Arrêt       : Ctrl+C');
   console.log('');
   if (httpsServer) {

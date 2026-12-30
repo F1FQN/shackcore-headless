@@ -7029,3 +7029,23 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   #sstvPreviewOverlay .sstv-preview-window { width: 96vw; height: 92dvh; }
   .sstv-gallery-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
 }
+
+/* ===================== STOCKAGE DES MÉDIAS ===================== */
+.media-storage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #143641;
+  border-radius: 5px;
+  background: #02080b;
+}
+.media-root-line { display: flex; flex-direction: column; gap: 4px; color: #5f8791; font-size: 8px; letter-spacing: .08em; }
+.media-root-line b { color: #9fe8f3; font-family: 'DejaVu Sans Mono', monospace; font-size: 11px; font-weight: 400; letter-spacing: 0; overflow-wrap: anywhere; }
+.media-path-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 4px 14px; }
+.media-path-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(35, 90, 100, .25); color: #78aeba; font-size: 8px; }
+.media-path-row span { opacity: .85; white-space: nowrap; }
+.media-path-row code { color: #8fdbe8; font-family: 'DejaVu Sans Mono', monospace; font-size: 8.5px; overflow-wrap: anywhere; text-align: right; }
+.media-import-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.media-import-status { min-height: 18px; color: #8fdbe8; font-size: 9px; }
+.media-import-status.error { color: #ff8a7d; }

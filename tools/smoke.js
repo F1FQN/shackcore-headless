@@ -52,7 +52,7 @@ async function main() {
   await evalJs(`document.querySelector('#pillMode').click()`); await wait(200);
   await evalJs(`document.querySelector('#modePopover [data-mode=LSB]').click()`); await wait(300);
   await evalJs(`document.querySelector('[data-open-settings=conn]').click()`); await wait(350);
-  for (const tab of ['rx','tx','scope','audio','memo','expert','cat','about']) {
+  for (const tab of ['rx','tx','scope','audio','media','memo','expert','cat','about']) {
     await evalJs(`document.querySelector('[data-tab=${tab}]').click()`); await wait(180);
   }
   await evalJs(`document.querySelector('#settingsClose').click()`); await wait(200);

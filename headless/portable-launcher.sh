@@ -8,4 +8,4 @@ if [ ! -f "$APP" ]; then
   printf 'AppImage introuvable : %s\n' "$APP" >&2
   exit 1
 fi
-APPIMAGE_EXTRACT_AND_RUN=1 exec "$APP" "$@"
+SHACKCORE_PORTABLE=1 APPIMAGE_EXTRACT_AND_RUN=1 exec "$APP" "$@"

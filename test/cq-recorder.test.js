@@ -50,12 +50,12 @@ test('CQ RADE : enregistrer ne diffuse pas immédiatement le message', () => {
   const end = app.indexOf('function failCqRecording', start);
   assert.ok(start >= 0 && end > start, 'finalizeCqRecording introuvable');
   const body = app.slice(start, end);
-  assert.match(body, /commitRadeCq\(\{ name, type: 'audio\/mpeg', bytes, duration, buffer: null \}\)/);
+  assert.match(body, /commitRadeCq\(\{ name, type: 'audio\/mpeg', bytes, duration, buffer: null, upload: true \}\)/);
   assert.doesNotMatch(body, /startRadeCq|playLoadedCq/);
 });
 
 test('CQ RADE : la lecture et le chargement sont bloqués pendant l’enregistrement', () => {
-  assert.match(app, /async function loadRadeCq\(file\) \{\n    if \(state\.cqRec\.phase !== 'idle'\) return;/);
+  assert.match(app, /async function loadRadeCq\(file, \{ upload = true \} = \{\}\) \{\n    if \(state\.cqRec\.phase !== 'idle'\) return;/);
   assert.match(app, /async function playLoadedCq\(\) \{\n    if \(state\.cqRec\.phase !== 'idle'\) return;/);
   assert.match(app, /async function chooseCqUrl\(name, url\) \{\n    if \(state\.cqRec\.phase !== 'idle'\) return;/);
   const close = app.slice(app.indexOf('function closeCqWindow()'), app.indexOf('async function chooseCqUrl'));

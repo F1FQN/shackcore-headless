@@ -1,8 +1,9 @@
-# Dossier CQ FreeDV RADE
+# Ancien dossier CQ FreeDV RADE
 
-Placez ici vos fichiers d'appel **MP3 ou WAV** (maximum 45 secondes).
+Ce dossier n’est plus le stockage utilisateur des CQ. Les fichiers MP3/WAV sont
+désormais dans `<racine des médias>/CQ/tx` (par défaut `~/ShackCore/CQ/tx`).
 
-Ils apparaissent dans la fenêtre **CQ** de FreeDV RADEv1.
-Le bouton « FICHIER LOCAL » permet aussi de choisir un MP3 ou WAV hors de ce dossier.
+Au premier démarrage de cette version, les MP3/WAV présents ici sont recopiés
+automatiquement dans `CQ/tx`, sans suppression de l’ancien fichier.
 
-Formats : `.mp3` ou `.wav`.
+Le bouton « FICHIER LOCAL » importe aussi le fichier choisi dans `CQ/tx`.

@@ -60,8 +60,9 @@ function pngHeader(width, height) {
 
 test('API galerie SSTV : liste, fichier, téléchargement et suppression propriétaire', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shack-gallery-api-'));
-  const galleryDir = path.join(dir, 'images');
-  fs.mkdirSync(galleryDir);
+  const mediaRoot = path.join(dir, 'media');
+  const galleryDir = path.join(mediaRoot, 'SSTV', 'rx');
+  fs.mkdirSync(galleryDir, { recursive: true });
   const port = await freePort();
   const configFile = path.join(dir, 'config.json');
   fs.writeFileSync(configFile, JSON.stringify({
@@ -81,7 +82,8 @@ test('API galerie SSTV : liste, fichier, téléchargement et suppression propri�
       SHACKCORE_CONFIG: configFile,
       SHACKCORE_AUTH_STATE: path.join(dir, 'auth-state.json'),
       SHACKCORE_AUTH_LOG: path.join(dir, 'connections.log'),
-      SHACKCORE_SSTV_DIR: galleryDir,
+      SHACKCORE_MEDIA_DIR: mediaRoot,
+      SHACKCORE_SSTV_DIR: path.join(dir, 'legacy-sstv-absent'),
     },
     stdio: ['ignore', 'ignore', 'ignore'],
   });

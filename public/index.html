@@ -567,6 +567,7 @@
         <button data-tab="tx">ÉMISSION</button>
         <button data-tab="scope">SCOPE</button>
         <button data-tab="audio">AUDIO</button>
+        <button data-tab="media" id="settingsMediaTab" hidden>MÉDIAS</button>
         <button data-tab="memo">MÉMOIRES</button>
         <button data-tab="expert" id="settingsExpertTab">EXPERT CAT</button>
         <button data-tab="cat">CONSOLE CAT</button>
@@ -873,6 +874,26 @@
               Choisissez votre micro PC ici et le <b>CODEC USB</b> en sortie TX, jamais le casque.
               Désactivez le moniteur du poste pour éviter le Larsen.
             </div>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-panel="media">
+          <div class="panel-title">
+            <div><h3>Stockage des médias</h3><p>Une racine unique pour les médias reçus, enregistrés et à émettre.</p></div>
+          </div>
+          <div class="media-storage-card">
+            <div class="media-root-line"><span>RACINE DES MÉDIAS</span><b id="mediaRootPath">—</b></div>
+            <div class="media-path-list" id="mediaPathList"></div>
+            <p class="inline-note">Les images SSTV reçues, les CQ, les enregistrements et les fichiers de diffusion sont regroupés sous cette racine. Les anciens dossiers SSTV/CQ sont recopiés automatiquement ; un CQ vocal encore présent dans le navigateur est migré à la première reconnexion du propriétaire. Les enregistrements MP3 enregistrés par une ancienne version dans le navigateur peuvent être importés ci-dessous.</p>
+            <div class="media-import-actions">
+              <button class="btn small" type="button" data-media-import="recorder">IMPORTER DES ENREGISTREMENTS</button>
+              <button class="btn small" type="button" data-media-import="cq">IMPORTER DES FICHIERS CQ</button>
+              <button class="btn small" type="button" data-media-import="sstv">IMPORTER DES IMAGES SSTV REÇUES</button>
+              <button class="btn small" type="button" data-media-import="sstv-tx">IMPORTER DES IMAGES SSTV À ÉMETTRE</button>
+              <button class="btn small" type="button" data-media-import="diffusion">IMPORTER DES AUDIO DE DIFFUSION</button>
+            </div>
+            <input type="file" id="mediaImportFile" hidden multiple>
+            <div class="media-import-status" id="mediaImportStatus" role="status"></div>
           </div>
         </section>
 

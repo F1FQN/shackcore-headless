@@ -35,7 +35,7 @@ WebAssembly (43 Ko) avec un wrapper C ABI indépendant.
 
 ## Sauvegarde automatique
 
-- Dossier serveur : `~/Images/ShackCore-SSTV` (ou `SHACKCORE_SSTV_DIR`).
+- Dossier serveur : `~/ShackCore/SSTV/rx` (racine modifiable par `SHACKCORE_MEDIA_DIR` ou `mediaRoot`). L’ancien dossier `~/Images/ShackCore-SSTV` est migré une fois au démarrage.
 - Fichier PNG horodaté, nommé avec le mode SSTV.
 - État ON/OFF mémorisé dans la configuration et repris au redémarrage.
 - La réception et la sauvegarde continue lorsque la fenêtre ou le navigateur

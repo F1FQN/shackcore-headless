@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { deepMerge } = require('../lib/config');
 
 test('deepMerge conserve les valeurs par défaut', () => {
+  assert.equal(require('../lib/config').DEFAULTS.mediaRoot, '');
   const base = { rig: { mode: 'demo', model: 3073, port: '/dev/ttyUSB0' }, scope: { span: 50000 } };
   const merged = deepMerge(base, { rig: { mode: 'hamlib' }, scope: { span: 100000 } });
   assert.equal(merged.rig.mode, 'hamlib');

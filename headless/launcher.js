@@ -26,8 +26,13 @@ const HOST = process.env.HOST || '0.0.0.0';
 const URL = `http://127.0.0.1:${PORT}/`;
 const configHome = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
 const dataHome = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
-const dataDir = process.env.SHACKCORE_DATA_DIR || path.join(configHome, 'shackcore-headless');
-const runtimeDir = path.join(dataHome, 'shackcore-headless', 'runtime');
+const { portableProfileRoot, migrateLegacyProfile } = require(path.join(APP_ROOT, 'lib', 'media-store'));
+const portableRoot = portableProfileRoot();
+const dataDir = process.env.SHACKCORE_DATA_DIR
+  || (portableRoot ? path.join(portableRoot, 'config') : path.join(configHome, 'shackcore-headless'));
+const runtimeDir = process.env.SHACKCORE_RUNTIME_DIR
+  || (portableRoot ? path.join(portableRoot, 'runtime') : path.join(dataHome, 'shackcore-headless', 'runtime'));
+if (portableRoot && !process.env.SHACKCORE_MEDIA_DIR) process.env.SHACKCORE_MEDIA_DIR = portableRoot;
 const configFile = process.env.SHACKCORE_CONFIG || path.join(dataDir, 'config.json');
 const pidFile = path.join(dataDir, 'server.pid');
 const logFile = path.join(dataDir, 'server.log');
@@ -55,6 +60,16 @@ const MODELS = [
 fs.mkdirSync(dataDir, { recursive: true });
 
 function log(text = '') { console.log(text); }
+
+if (portableRoot) {
+  // Première ouverture portable : reprendre la configuration de l'installation
+  // précédente (AppImage/desktop) pour ne pas repartir de zéro.
+  migrateLegacyProfile({
+    targetDataDir: dataDir,
+    legacyDataDir: path.join(configHome, 'shackcore-headless'),
+    log,
+  });
+}
 
 function banner() {
   log('');

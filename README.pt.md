@@ -37,6 +37,7 @@ O software permite o controlo local, o controlo remoto na rede local e o control
 - livro de registo QSO local com pré-preenchimento, importação/exportação ADIF e macros por modo;
 - RTTY: perfis de demodulação, segundo descodificador, AFC contínuo, velocidades de 45,45 a 300 Bd e shifts de 170 a 850 Hz;
 - SSTV: gravação automática no servidor, galeria das imagens recebidas, correção automática de inclinação e preferência persistente;
+- armazenamento central de média em `~/ShackCore` (SSTV, CQ, gravações MP3, difusão), com migração das antigas pastas e modo USB portátil;
 - JS8: receção simultânea no servidor dos cinco submodos;
 - RADE V2 em USB em todas as bandas, registo QSO a partir do FreeDV Reporter e filtros/pré-amplificador/atenuador por CI-V direto;
 - scope RF real do IC-7300, waterfall e auto-alinhamento;

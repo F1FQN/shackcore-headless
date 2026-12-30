@@ -514,6 +514,21 @@ identical at the bottom right.
 
 > **Automatic mode profiles.** When CW, RTTY, SSTV, JS8, RADE or Mercury opens, ShackCore applies fast AGC, switches the compressor off, adjusts the filter width and limits TX power for that mode. The previous values are restored on close, without overwriting a setting changed manually. The option can be disabled in **Reception → Automatic mode profiles**. RF gain remains manual. In SSTV, the callsign is embedded in the picture and the PTT watchdog is extended to the mode duration. Slant correction is adjustable manually in the SSTV window and a CW ID can be appended after the picture.
 
+### Media storage
+
+Dynamic media are grouped under a single root, `~/ShackCore` by default (or `SHACKCORE_MEDIA_DIR`, or `mediaRoot` in the configuration):
+
+- `SSTV/rx`: received SSTV images, auto-save, manual save and gallery;
+- `SSTV/tx`: images prepared for transmission;
+- `RADE/rx` and `RADE/tx`: reserved for RADE media;
+- `CQ/tx`: CQ MP3/WAV library and recorded voice CQ messages;
+- `RECORDER/rx`: received MP3 recordings;
+- `DIFFUSION/tx`: audio files prepared for broadcast.
+
+The **SSTV GALLERY** button reads `SSTV/rx`. The **MEDIA** settings tab displays these paths and can import old files, especially MP3s saved by the browser. The old `~/Images/ShackCore-SSTV` (or `~/Pictures/...`) and `public/cq` folders are copied once into the new root on first start. A voice CQ still stored in the browser is migrated to `CQ/tx` the first time the owner logs in.
+
+For a headless server, the root is stored on the server, by default in the service account's home directory; an external disk can be selected with `SHACKCORE_MEDIA_DIR` (for example `/mnt/radio/ShackCore`). In USB mode, place the AppImage in a folder named `ShackCore` (or a `ShackCore.portable` file next to the AppImage): media and configuration are then portable, with the previous configuration copied on first start.
+
 # 7. Working Modes {#modes}
 
 In remote access, CW, RTTY, SSTV, JS8 and RADE use the server's audio bridge for transmitting; the USB CODEC remains on the server PC.
@@ -575,7 +590,7 @@ The mode windows are **embedded in the transceiver screen**: they no longer open
 The **AUTO-SAVE: OFF/ON** button activates automatic writing of each image
 received by the server.
 
-- default folder: `~/Images/ShackCore-SSTV`;
+- default folder: `~/ShackCore/SSTV/rx`;
 - automatic folder creation;
 - timestamped PNG file named with the SSTV mode;
 - no dialog box: the image is decoded and written directly by the server;
@@ -821,6 +836,15 @@ Shortcuts are ignored in input fields.
 ├── .version
 ├── node
 └── app/
+
+~/ShackCore/              media (default root)
+├── SSTV/rx
+├── SSTV/tx
+├── RADE/rx
+├── RADE/tx
+├── CQ/tx
+├── RECORDER/rx
+└── DIFFUSION/tx
 ```
 
 ## 10.2 Configuration
@@ -833,7 +857,8 @@ Shortcuts are ignored in input fields.
 - filters;
 - scope;
 - stored audio devices;
-- FreeDV message.
+- FreeDV message;
+- media root (`mediaRoot`, empty by default).
 
 No personal files are included in the AppImage.
 

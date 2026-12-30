@@ -123,6 +123,8 @@ test('serveur : LAN automatique, onglet unique, SWL, cooldown et snapshot propri
       SHACKCORE_CONFIG: configFile,
       SHACKCORE_AUTH_STATE: path.join(dir, 'auth-state.json'),
       SHACKCORE_AUTH_LOG: path.join(dir, 'connections.log'),
+      SHACKCORE_MEDIA_DIR: path.join(dir, 'media'),
+      SHACKCORE_SSTV_DIR: path.join(dir, 'legacy-sstv-absent'),
     },
     stdio: ['ignore', 'ignore', 'ignore'],
   });
