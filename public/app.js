@@ -845,6 +845,17 @@
     syncPortraitModeClass();
   }
 
+  // Les fenêtres média lancées depuis un mode restent dans la zone de ce
+  // mode (ou dans l'écran du poste pour la diffusion), sans surimpression
+  // plein page.
+  function containMediaOverlay(overlay, hostSelector) {
+    if (!overlay) return;
+    const host = typeof hostSelector === 'string' ? $(hostSelector) : hostSelector;
+    if (!host) return;
+    if (overlay.parentElement !== host) host.appendChild(overlay);
+    overlay.classList.add('contained-layer');
+  }
+
   // En portrait, une fenêtre de mode devient une vraie modale plein écran :
   // elle masque les commandes principales, verrouille le défilement de la
   // page et la croix reste accessible dans l'en-tête collant.
@@ -1608,6 +1619,7 @@
     const next = $('#sstvPreviewNext');
     if (prev) prev.disabled = images.length < 2;
     if (next) next.disabled = images.length < 2;
+    containMediaOverlay(overlay, '#sstvOverlay');
     overlay.hidden = false;
   }
 
@@ -1660,6 +1672,7 @@
     const overlay = $('#sstvGalleryOverlay');
     if (!overlay) return;
     closeSstvTxLibrary();
+    containMediaOverlay(overlay, '#sstvOverlay');
     state.sstv.galleryOpen = true;
     closeSstvPreview();
     overlay.hidden = false;
@@ -1762,6 +1775,7 @@
     const overlay = $('#sstvTxOverlay');
     if (!overlay) return;
     if (state.sstv.galleryOpen) closeSstvGallery();
+    containMediaOverlay(overlay, '#sstvOverlay');
     state.sstv.txOpen = true;
     overlay.hidden = false;
     renderSstvTxLibrary();
@@ -4337,6 +4351,7 @@
   function openCqWindow() {
     const overlay = $('#cqOverlay');
     if (!overlay) return;
+    containMediaOverlay(overlay, '#radeOverlay');
     state.cqOpen = true;
     overlay.hidden = false;
     raiseFloatingWindow(overlay.querySelector('.floating-window'));
@@ -5012,6 +5027,7 @@
     }
     const overlay = $('#diffusionOverlay');
     if (!overlay) return;
+    containMediaOverlay(overlay, '#screen');
     state.diffusion.libraryOpen = true;
     overlay.hidden = false;
     renderDiffusionLibrary();
@@ -7775,6 +7791,7 @@
       handle.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
         if (e.target.closest('button, a, input, select, textarea')) return;
+        if (panel.closest('.contained-layer')) return;
         const rect = panel.getBoundingClientRect();
         panel.style.transform = 'none';
         panel.style.right = 'auto';

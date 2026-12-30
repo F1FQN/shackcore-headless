@@ -530,6 +530,8 @@ O botão **GALERIA SSTV** lê `SSTV/rx`. O separador **MÉDIA** das definições
 
 Num servidor headless, a raiz fica guardada no servidor, por predefinição na pasta pessoal da conta de serviço; pode escolher-se um disco externo com `SHACKCORE_MEDIA_DIR` (por exemplo `/mnt/radio/ShackCore`). Em modo USB, coloque o AppImage numa pasta chamada `ShackCore` (ou um ficheiro `ShackCore.portable` ao lado do AppImage): os média e a configuração passam a ser portáteis, sendo a configuração anterior copiada no primeiro arranque.
 
+As bibliotecas de média abrem-se dentro da área do modo que as abre (ou do ecrã do transceptor para a difusão), e não como uma sobreposição em ecrã inteiro.
+
 # 7. Modos de trabalho {#modes}
 
 No acesso remoto, CW, RTTY, SSTV, JS8 e RADE utilizam a ponte de áudio do servidor para a transmissão; o CODEC USB permanece no PC do servidor.

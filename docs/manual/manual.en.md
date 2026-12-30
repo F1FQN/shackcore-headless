@@ -530,6 +530,8 @@ The **SSTV GALLERY** button reads `SSTV/rx`. The **MEDIA** settings tab displays
 
 For a headless server, the root is stored on the server, by default in the service account's home directory; an external disk can be selected with `SHACKCORE_MEDIA_DIR` (for example `/mnt/radio/ShackCore`). In USB mode, place the AppImage in a folder named `ShackCore` (or a `ShackCore.portable` file next to the AppImage): media and configuration are then portable, with the previous configuration copied on first start.
 
+Media libraries open inside the area of the mode that launches them (or inside the transceiver screen for broadcast), rather than as a full-screen overlay.
+
 # 7. Working Modes {#modes}
 
 In remote access, CW, RTTY, SSTV, JS8 and RADE use the server's audio bridge for transmitting; the USB CODEC remains on the server PC.

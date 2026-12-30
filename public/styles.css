@@ -7075,3 +7075,35 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 .media-file-row .media-file-meta { flex: 0 0 auto; color: #5f8791; font-size: 7.5px; white-space: nowrap; }
 .media-file-row .cw-mini { flex: 0 0 auto; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .media-file-empty { color: #4d7079; font-style: italic; font-size: 8px; padding: 6px 0; }
+
+/* ===================== FENÊTRES MÉDIA CONTENUES DANS LE MODE ===================== */
+.contained-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 80 !important;
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  background: rgba(1, 4, 6, .88) !important;
+  border-radius: 2px;
+  pointer-events: auto !important;
+}
+.contained-layer [data-floating-drag] { cursor: default; touch-action: auto; }
+.contained-layer .floating-window {
+  position: absolute !important;
+  inset: 0 !important;
+  left: 0 !important;
+  top: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  zoom: 1 !important;
+}
