@@ -33,9 +33,17 @@ capture avec un créneau de beacon connu et un signal plus propre.
 
 ## DeepRTTY
 
-Aucun signal RTTY réel n’a été trouvé pendant cette fenêtre. La validation
-synthétique en 45,45 Bd / 170 Hz avec QSB reste acquise. Il faut soit un créneau
-RTTY connu, soit un essai assisté par l’opérateur.
+Un spot réel a été testé : **W1AW/0NE, 14,090 MHz, « ARRL 250 RTTY »**,
+relevé sur DX Summit à 20:30 UTC. L’audio a été capté en USB et en LSB :
+
+- le décodeur RTTY serveur n’a pas trouvé la paire mark/space (auto-centre
+  en échec, texte incohérent) ;
+- DeepRTTY n’a produit aucun texte, en inversion normale comme inversée.
+
+Le spot était probablement terminé ou le signal n’était pas un RTTY exploitable.
+La validation synthétique en 45,45 Bd / 170 Hz avec QSB reste acquise. Il faut
+un créneau RTTY actif connu, par exemple un bulletin W1AW programmé, ou un essai
+assisté par l’opérateur.
 
 ## Suite
 
