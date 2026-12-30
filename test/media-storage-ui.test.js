@@ -24,6 +24,8 @@ test('médias : onglet de stockage, import et migration navigateur', () => {
   assert.match(html, /diffusion-library-window floating-window/);
   assert.match(html, /AJOUTER DEPUIS LE PC/);
   assert.match(app, /dragover/);
+  assert.match(html, /id="cqLocalFile"[^>]*>AJOUTER DEPUIS LE PC/);
+  assert.match(app, /cqOverlay\.addEventListener\('drop'/);
   assert.match(html, /id="diffusionOverlay"/);
   assert.match(html, /id="diffusionGrid"/);
   assert.match(html, /id="mediaRecordingsList"/);

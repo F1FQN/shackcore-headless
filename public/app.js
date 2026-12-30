@@ -4311,7 +4311,7 @@
       if (hint && res.dir) hint.title = res.dir;
       const files = Array.isArray(res.files) ? res.files : [];
       if (!files.length) {
-        box.innerHTML = '<div class="cq-empty">Aucun MP3 ou WAV dans CQ/tx.<br>Utilisez « FICHIER LOCAL… » ou déposez vos fichiers dans le dossier média CQ/tx.</div>';
+        box.innerHTML = '<div class="cq-empty">Aucun MP3 ou WAV dans CQ/tx.<br>Utilisez « AJOUTER DEPUIS LE PC… » pour importer un fichier dans CQ/tx.</div>';
         return;
       }
       box.textContent = '';
@@ -5579,6 +5579,20 @@
     });
     $('#cqClose')?.addEventListener('click', () => closeCqWindow());
     $('#cqOverlay')?.addEventListener('click', (e) => { if (e.target === $('#cqOverlay')) closeCqWindow(); });
+    {
+      const cqOverlay = $('#cqOverlay');
+      const cqWindow = cqOverlay?.querySelector('.cq-window');
+      if (cqOverlay && cqWindow) {
+        cqOverlay.addEventListener('dragover', (e) => { e.preventDefault(); cqWindow.classList.add('drop-active'); });
+        cqOverlay.addEventListener('dragleave', (e) => { if (!cqWindow.contains(e.relatedTarget)) cqWindow.classList.remove('drop-active'); });
+        cqOverlay.addEventListener('drop', (e) => {
+          e.preventDefault();
+          cqWindow.classList.remove('drop-active');
+          const file = e.dataTransfer?.files?.[0];
+          if (file) void loadRadeCq(file);
+        });
+      }
+    }
     $('#cqRefresh')?.addEventListener('click', () => refreshCqFiles());
     $('#cqLocalFile')?.addEventListener('click', () => $('#radeCqFile')?.click());
     $('#cqRecordCq')?.addEventListener('click', () => {
