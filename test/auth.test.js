@@ -173,7 +173,7 @@ test('serveur : LAN automatique, onglet unique, SWL, cooldown et snapshot propri
   assert.equal(logout.data.ownerPresent, false);
   const saved = JSON.parse(fs.readFileSync(path.join(dir, 'auth-state.json'), 'utf8'));
   assert.ok(saved.ownerState, 'snapshot propriétaire écrit');
-  for (const key of ['freqA', 'freqB', 'mode', 'filter', 'width', 'af', 'rf', 'sql', 'power', 'micGain', 'tuneStep', 'meterMode']) {
+  for (const key of ['freqA', 'freqB', 'mode', 'filter', 'width', 'af', 'rf', 'sql', 'power', 'micGain', 'preamp', 'att', 'agc', 'nb', 'nr', 'anf', 'mn', 'nbLevel', 'nrLevel', 'notchFreq', 'pbtIn', 'pbtOut', 'tuneStep', 'meterMode']) {
     assert.ok(Object.hasOwn(saved.ownerState, key), `snapshot ${key}`);
   }
 

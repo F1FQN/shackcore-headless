@@ -32,7 +32,7 @@ const { QsoLog } = require('./lib/qso-log');
 const { RttyServerRx } = require('./lib/rtty-server-rx');
 const { CwServerRx } = require('./lib/cw-server-rx');
 const { buildSwlReturnSnapshot } = require('./lib/swl-return');
-const { applyRadioSnapshot } = require('./lib/radio-snapshot');
+const { applyRadioSnapshot, captureRadioSnapshot } = require('./lib/radio-snapshot');
 const {
   validatePassword, hashPassword, verifyPassword, passwordConfigured,
   primaryLanInfo, isLanRequest, clientIp,
@@ -196,6 +196,7 @@ function emptyAuthState() {
     guestActive: false,
     guestCooldownUntil: 0,
     guestBans: {},
+    ownerRestorePending: false,
   };
 }
 
@@ -210,6 +211,7 @@ function loadAuthState() {
     out.ownerState = raw.ownerState && typeof raw.ownerState === 'object' ? raw.ownerState : null;
     out.startupState = raw.startupState && typeof raw.startupState === 'object' ? raw.startupState : null;
     out.guestActive = raw.guestActive === true;
+    out.ownerRestorePending = raw.ownerRestorePending === true;
     out.guestCooldownUntil = Number(raw.guestCooldownUntil) || 0;
     if (raw.guestBans && typeof raw.guestBans === 'object') {
       const now = Date.now();
@@ -240,9 +242,17 @@ if (authState.guestActive) {
   // l'état d'écoute par défaut et on démarre le blocage de 5 minutes.
   authState.guestActive = false;
   authState.guestCooldownUntil = Math.max(authState.guestCooldownUntil || 0, Date.now() + GUEST_COOLDOWN_MS);
-  pendingRestoreSnapshot = buildSwlReturnSnapshot(authState.ownerState || authState.startupState || null);
+  const returnBase = authState.ownerState || authState.startupState || null;
+  authState.ownerRestorePending = !!returnBase;
+  pendingRestoreSnapshot = buildSwlReturnSnapshot(returnBase);
   saveAuthState();
   appendConnectionLog('swl_restart', { profile: 'SWL', detail: 'server_restart' });
+} else if (authState.ownerRestorePending) {
+  // Un redémarrage après la fin d'une session SWL laisse le poste dans
+  // l'état d'écoute par défaut tant que le propriétaire n'a pas repris la main.
+  const returnBase = authState.ownerState || authState.startupState || null;
+  if (returnBase) pendingRestoreSnapshot = buildSwlReturnSnapshot(returnBase);
+  else { authState.ownerRestorePending = false; saveAuthState(); }
 }
 
 function appendConnectionLog(event, opts = {}) {
@@ -306,40 +316,8 @@ pruneConnectionLog();
 const authLogPruneTimer = setInterval(pruneConnectionLog, 6 * 60 * 60 * 1000);
 if (typeof authLogPruneTimer.unref === 'function') authLogPruneTimer.unref();
 
-function radioSnapshot() {
-  try {
-    const S = manager.getState();
-    const r = S?.radio;
-    if (!r) return null;
-    return {
-      freqA: Number(r.freqA),
-      freqB: Number(r.freqB),
-      mode: String(r.mode || 'USB'),
-      filter: Number(r.filter) || 1,
-      width: Number(r.width) || 2400,
-      vfo: r.vfo === 'B' ? 'B' : 'A',
-      txVfo: r.txVfo === 'A' ? 'A' : 'B',
-      rit: Number(r.rit) || 0,
-      ritOn: r.ritOn === true,
-      xit: Number(r.xit) || 0,
-      xitOn: r.xitOn === true,
-      split: r.split === true,
-      af: Number(r.af),
-      rf: Number(r.rf),
-      sql: Number(r.sql),
-      power: Number(r.power),
-      micGain: Number(r.micGain),
-      tuneStep: Number(r.tuneStep) || 100,
-      meterMode: String(r.meterMode || 'S').slice(0, 8),
-      savedAt: Date.now(),
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
 function captureOwnerSnapshot(reason = 'owner_disconnect') {
-  const snap = radioSnapshot();
+  const snap = captureRadioSnapshot(manager);
   if (!snap) return null;
   authState.ownerState = snap;
   saveAuthState();
@@ -354,6 +332,7 @@ async function retryPendingRestore() {
   pendingRestoreSnapshot = null;
   const ok = await applyRadioSnapshot(manager, snap);
   if (!ok) pendingRestoreSnapshot = snap;
+  else markOwnerRestoreApplied(snap);
 }
 
 const authRestoreTimer = setInterval(retryPendingRestore, 2000);
@@ -362,7 +341,7 @@ if (typeof authRestoreTimer.unref === 'function') authRestoreTimer.unref();
 function ensureStartupSnapshot() {
   if (authState.startupState || authState.ownerState || authState.guestActive) return;
   if (!manager.getState()?.server?.connected) return;
-  const snap = radioSnapshot();
+  const snap = captureRadioSnapshot(manager);
   if (!snap) return;
   authState.startupState = snap;
   saveAuthState();
@@ -590,18 +569,52 @@ function endGuestSession(reason, options = {}) {
     profile: 'SWL',
     detail: '300s',
   });
-  const snapshot = buildSwlReturnSnapshot(authState.ownerState || authState.startupState || null);
+  const base = authState.ownerState || authState.startupState || null;
+  const ownerReturning = !!(ownerSession && ownerSession.pending);
+  authState.ownerRestorePending = !!base;
+  saveAuthState();
+  const snapshot = ownerReturning
+    ? (base ? { ...base, ownerRestore: true } : buildSwlReturnSnapshot(null))
+    : buildSwlReturnSnapshot(base);
   pendingRestoreSnapshot = snapshot;
   restoreAndActivate();
+}
+
+function markOwnerRestoreApplied(snap) {
+  if (snap && snap.ownerRestore === true && authState.ownerRestorePending) {
+    authState.ownerRestorePending = false;
+    saveAuthState();
+  }
 }
 
 async function restoreAndActivate() {
   const snap = pendingRestoreSnapshot;
   if (snap) {
     const ok = await applyRadioSnapshot(manager, snap);
-    if (ok) pendingRestoreSnapshot = null;
+    if (ok) {
+      pendingRestoreSnapshot = null;
+      markOwnerRestoreApplied(snap);
+    }
   }
   if (ownerSession?.pending) activateOwnerSession();
+}
+
+// Le propriétaire revient après une session SWL : on lui restitue le contexte
+// qu'il avait laissé à la fin de sa session, pas le profil SWL par défaut.
+async function restoreOwnerAfterSwl() {
+  if (!authState.ownerRestorePending) return false;
+  const base = authState.ownerState || authState.startupState || null;
+  if (!base) {
+    authState.ownerRestorePending = false;
+    saveAuthState();
+    return false;
+  }
+  const snap = { ...base, ownerRestore: true };
+  pendingRestoreSnapshot = snap;
+  const ok = await applyRadioSnapshot(manager, snap);
+  if (ok) pendingRestoreSnapshot = null;
+  markOwnerRestoreApplied(snap);
+  return ok;
 }
 
 function startGuestSession(req, tabId) {
@@ -1179,6 +1192,7 @@ async function handleAuthApi(req, res, url) {
       return json(res, 200, authHeaderStatus(req, url, session));
     }
 
+    await restoreOwnerAfterSwl();
     const session = startOwnerSession('lan', tabId, clientIp(req));
     setAuthCookie(res, req, session.token);
     appendConnectionLog('owner_lan_open', { req, ip: session.ip, profile: 'operator' });
@@ -1204,6 +1218,7 @@ async function handleAuthApi(req, res, url) {
       appendConnectionLog('owner_remote_login_failed', { req, profile: 'anonymous' });
       return json(res, 401, { ok: false, error: 'invalid_password', ...authStatusFor(req, url) });
     }
+    if (!guestSession) await restoreOwnerAfterSwl();
     const session = startOwnerSession('remote', tabId, ip, { pending: !!guestSession });
     loginFailures.delete(ip);
     setAuthCookie(res, req, session.token);

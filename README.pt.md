@@ -52,7 +52,7 @@ O software permite o controlo local, o controlo remoto na rede local e o control
 - dois VU-metros analógicos S/PC em receção e POTÊNCIA/ROE ou ALC/COMP em transmissão, com comutação automática e botão **METER**;
 - teclas de ecrã **AUTO TUNE** e **SPAN**, modos de descodificação em ecrã inteiro no modo retrato e botão **LIMPAR** que também limpa os dados recebidos CW, RTTY e Mercury;
 - recuperação automática da ligação CAT após reconexão do rigctld, sessão SWL partilhada entre separadores e filtros SWL desbloqueados;
-- regresso automático após cada sessão SWL: 7.100 MHz, LSB, FIL1, pré-amplificador e atenuador desligados, NB/NR/notch desligados;
+- regresso automático após cada sessão SWL: 7.100 MHz, LSB, FIL1, pré-amplificador e atenuador desligados, NB/NR/notch desligados; o proprietário recupera as suas definições ao voltar a ligar-se;
 - interface clara, intuitiva e centrada no essencial, com predefinições para alguns modos;
 - gravação de áudio em formato MP3;
 - reprodutor e lançador de mensagens de áudio WAV e MP3;

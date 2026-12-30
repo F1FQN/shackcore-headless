@@ -956,7 +956,7 @@ Cuando está desactivado, no se puede abrir ninguna sesión SWL; el botón **Con
 
 ## 12.5 Prioridad del propietario y retorno SWL por defecto
 
-Al desconectarse la última pestaña del propietario, ShackCore memoriza su contexto: AF, RF, SQL, potencia TX, ganancia de micrófono, RIT/XIT, split, paso de sintonía, modo del bargrafo y frecuencia del VFO B.
+Al desconectarse la última pestaña del propietario, ShackCore memoriza su contexto completo: frecuencias VFO A y VFO B, VFO activo, modo, filtro, anchura, AF, RF, SQL, potencia TX, ganancia de micrófono, preamplificador, atenuador, AGC, PBT, NB/NR/notch, RIT/XIT, split, paso de sintonía y modo del bargrafo.
 
 Al final de cada sesión SWL —vencimiento de los 15 minutos, cierre voluntario, desconexión o expulsión por el propietario— ShackCore aplica el siguiente estado de escucha por defecto:
 
@@ -966,9 +966,9 @@ Al final de cada sesión SWL —vencimiento de los 15 minutos, cierre voluntario
 - **P.AMP OFF** y **ATT OFF**;
 - **NB, NR y notch OFF**, PBT recentrado.
 
-Los niveles y el contexto del propietario (AF, RF, SQL, potencia TX, ganancia de micrófono, RIT/XIT, split, paso de sintonía, bargrafo, VFO B) se restauran cuando están disponibles. Si no existe un estado del propietario guardado, se usa como respaldo el estado presente al iniciar el servidor para esos niveles; si falta, se aplican los valores por defecto del transceptor.
+Mientras el propietario no recupere el control, estos ajustes permanecen en el estado por defecto anterior. Cuando el propietario se reconecta tras una sesión SWL, ShackCore restaura todos los ajustes que había dejado al final de su sesión, incluidos los modificados por el SWL. Si no existe un estado del propietario guardado, se usa como respaldo el estado presente al iniciar el servidor.
 
-Un reinicio durante una sesión SWL aplica el mismo retorno por defecto e inicia el bloqueo de 5 minutos. El perfil SWL nunca puede dejar la estación en un estado incoherente ni impedir que el propietario recupere el control. El límite de una sola pestaña se aplica al perfil del propietario; la sesión SWL puede compartirse entre pestañas del mismo navegador.
+Un reinicio durante una sesión SWL aplica el retorno por defecto y conserva el contexto del propietario para su próxima conexión. Un reinicio después de la sesión SWL conserva ese mismo estado por defecto y la restauración diferida. El bloqueo de 5 minutos se aplica en ambos casos. El perfil SWL nunca puede dejar la estación en un estado incoherente ni impedir que el propietario recupere el control. El límite de una sola pestaña se aplica al perfil del propietario; la sesión SWL puede compartirse entre pestañas del mismo navegador.
 
 ## 12.6 Registro de conexiones
 

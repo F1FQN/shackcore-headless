@@ -956,7 +956,7 @@ When disabled, no SWL session can be opened; the **SWL connection** button remai
 
 ## 12.5 Owner priority and default SWL return
 
-When the last owner tab disconnects, ShackCore records the owner's context: AF, RF, SQL, TX power, microphone gain, RIT/XIT, split, tuning step, meter mode and VFO B frequency.
+When the last owner tab disconnects, ShackCore records the owner's complete context: VFO A and VFO B frequencies, active VFO, mode, filter, width, AF, RF, SQL, TX power, microphone gain, preamp, attenuator, AGC, PBT, NB/NR/notch, RIT/XIT, split, tuning step and meter mode.
 
 At the end of every SWL session — 15-minute expiry, voluntary close, logout or owner eviction — ShackCore applies the following default listening state:
 
@@ -966,9 +966,9 @@ At the end of every SWL session — 15-minute expiry, voluntary close, logout or
 - **P.AMP OFF** and **ATT OFF**;
 - **NB, NR and notch OFF**, PBT recentred.
 
-The owner's levels and context (AF, RF, SQL, TX power, microphone gain, RIT/XIT, split, tuning step, meter mode, VFO B) are restored when available. If no owner state has been saved, the state at server startup is used as a fallback for these levels; if it is missing, the radio defaults apply.
+Until the owner takes over again, these settings remain in the default state above. When the owner reconnects after an SWL session, ShackCore restores all the settings left at the end of their session, including those that were changed by the SWL. If no owner state has been saved, the state at server startup is used as a fallback.
 
-A restart during an SWL session applies the same default return and starts the 5-minute block. The SWL profile can therefore never leave the station in an inconsistent state or prevent the owner from taking over. The one-tab limit applies to the owner profile; the SWL session can be shared between tabs of the same browser.
+A restart during an SWL session applies the default return and keeps the owner context for the next connection. A restart after the SWL session keeps the same default state and deferred restoration. The 5-minute block is applied in both cases. The SWL profile can therefore never leave the station in an inconsistent state or prevent the owner from taking over. The one-tab limit applies to the owner profile; the SWL session can be shared between tabs of the same browser.
 
 ## 12.6 Connection log
 

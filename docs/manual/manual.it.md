@@ -957,7 +957,7 @@ Quando è disattivato, non è possibile aprire alcuna sessione SWL; il pulsante 
 
 ## 12.5 Priorità del proprietario e ritorno SWL predefinito
 
-Alla disconnessione dell’ultima scheda del proprietario, ShackCore memorizza il suo contesto: AF, RF, SQL, potenza TX, guadagno microfono, RIT/XIT, split, passo di sintonia, modalità del bargrafo e frequenza del VFO B.
+Alla disconnessione dell’ultima scheda del proprietario, ShackCore memorizza il suo contesto completo: frequenze VFO A e B, VFO attivo, modo, filtro, larghezza, AF, RF, SQL, potenza TX, guadagno microfono, preamplificatore, attenuatore, AGC, PBT, NB/NR/notch, RIT/XIT, split, passo di sintonia e modalità del bargrafo.
 
 Al termine di ogni sessione SWL — scadenza dei 15 minuti, chiusura volontaria, disconnessione o espulsione da parte del proprietario — ShackCore applica il seguente stato di ascolto predefinito:
 
@@ -967,9 +967,9 @@ Al termine di ogni sessione SWL — scadenza dei 15 minuti, chiusura volontaria,
 - **P.AMP OFF** e **ATT OFF**;
 - **NB, NR e notch OFF**, PBT ricentrato.
 
-I livelli e il contesto del proprietario (AF, RF, SQL, potenza TX, guadagno microfono, RIT/XIT, split, passo di sintonia, bargrafo, VFO B) vengono ripristinati quando disponibili. Se non esiste uno stato del proprietario salvato, si usa come ripiego lo stato presente all’avvio del server per questi livelli; se manca, si applicano i valori predefiniti del ricetrasmettitore.
+Finché il proprietario non riprende il controllo, queste impostazioni restano nello stato predefinito indicato sopra. Quando il proprietario si riconnette dopo una sessione SWL, ShackCore ripristina tutte le impostazioni lasciate al termine della sua sessione, comprese quelle modificate dal SWL. Se non esiste uno stato del proprietario salvato, si usa come ripiego lo stato presente all’avvio del server.
 
-Un riavvio durante una sessione SWL applica lo stesso ritorno predefinito e avvia il blocco di 5 minuti. Il profilo SWL non può quindi mai lasciare la stazione in uno stato incoerente né impedire al proprietario di riprendere il controllo. Il limite di una sola scheda vale per il profilo proprietario; la sessione SWL può essere condivisa tra le schede dello stesso browser.
+Un riavvio durante una sessione SWL applica il ritorno predefinito e conserva il contesto del proprietario per la prossima connessione. Un riavvio dopo la sessione SWL conserva lo stesso stato predefinito e il ripristino differito. Il blocco di 5 minuti viene applicato in entrambi i casi. Il profilo SWL non può quindi mai lasciare la stazione in uno stato incoerente né impedire al proprietario di riprendere il controllo. Il limite di una sola scheda vale per il profilo proprietario; la sessione SWL può essere condivisa tra le schede dello stesso browser.
 
 ## 12.6 Registro connessioni
 
