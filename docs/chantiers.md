@@ -15,9 +15,9 @@ fait foi pour l’état du backlog.
   bauds/shifts RTTY sont livrés. Poursuivre par la validation transverse et la
   mise à jour des plans ; la validation réelle de DeepRTTY reste à faire.
 - Les chantiers lourds — Mercury 1.9.29 + broadcast/fichiers, JS8
-  groupes/relais/APRS, SSTV gabarits/éditeur d’image, CW multi-signaux — ne
-  sont pas des prérequis techniques de FT8. Ils peuvent être planifiés comme
-  des versions séparées.
+  groupes/relais/APRS, SSTV gabarits/éditeur d’image, CW multi-signaux (première
+  version 2 canaux livrée) — ne sont pas des prérequis techniques de FT8. Ils
+  peuvent être planifiés comme des versions séparées.
 - PSK31/63, FT4, WSPR et FT2 sont des nouveaux modes ou des candidats, pas des
   chantiers de finition des modes existants.
 
@@ -71,12 +71,13 @@ sur ces points.
 
 Poids indicatif : recherche.
 
-- [ ] **Décodeur multi-signaux**.
+- [x] **Décodeur multi-signaux** (exploration 2 canaux ; 2e ton par SCAN ou
+      saisie manuelle).
 - [ ] Validation de DeepCW sur signaux réels en QSB et décalés.
       Validation synthétique QSB réussie (texte validé et en attente).
 
-Le reste du mode est en place. Le décodeur multi-signaux est une exploration,
-pas une fonction attendue par tous les opérateurs.
+Le reste du mode est en place. La version multi-signaux est une exploration
+à deux canaux ; son extension automatique à plus de signaux reste ouverte.
 
 ### RTTY
 

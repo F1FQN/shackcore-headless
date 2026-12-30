@@ -95,6 +95,7 @@
       this._lastWasSpace = true;
       this._recentMarks = [];
       this._lastMag = 0;
+      this.signals = [];
     }
 
     setPitch(hz) {
@@ -139,6 +140,7 @@
       this._charMarks = [];
       this._lastWasSpace = true;
       this._recentMarks = [];
+      this.signals = [];
       this.pitchHz = this.targetPitchHz;
       this.detectedPitchHz = this.targetPitchHz;
       this.unitMs = this._initialUnit;
@@ -217,6 +219,7 @@
           confidence: this.toneConfidence,
           tone: this._tone,
           level: this._lastMag,
+          signals: this.signals,
         });
       }
     }
@@ -296,21 +299,31 @@
 
       let bestFreq = this.pitchHz;
       let bestMag = 0;
-      let secondMag = 0;
       const magnitudes = [];
       for (let f = 300; f <= 1200; f += 5) {
         const m = goertzelMagnitude(window, this.sampleRate, f);
         magnitudes.push({ f, m });
-        if (m > bestMag) { secondMag = bestMag; bestMag = m; bestFreq = f; }
-        else if (m > secondMag) secondMag = m;
+        if (m > bestMag) { bestMag = m; bestFreq = f; }
       }
       if (!Number.isFinite(bestMag) || bestMag < 0.003) {
         this.toneConfidence = 0;
+        this.signals = [];
       } else {
-        const med = magnitudes.map((x) => x.m).sort((a, b) => a - b)[Math.floor(magnitudes.length / 2)] || 0;
+        const sortedMags = magnitudes.map((x) => x.m).sort((a, b) => a - b);
+        const med = sortedMags[Math.floor(sortedMags.length / 2)] || 0;
         const confidence = med > 0 ? bestMag / med : 0;
-        // Parabolic interpolation autour du maximum ; recherche des voisins
-        // dans le tableau pour un vrai pic central.
+        // Pics multiples : le premier est le signal principal, les suivants
+        // peuvent alimenter un second canal CW dans la même bande audio.
+        const peaks = [];
+        for (const p of magnitudes.slice().sort((a, b) => b.m - a.m)) {
+          if (p.m < 0.003) break;
+          if (peaks.every((x) => Math.abs(x.f - p.f) >= 80)) {
+            peaks.push({ f: p.f, m: p.m, confidence: med > 0 ? p.m / med : 0 });
+          }
+          if (peaks.length >= 4) break;
+        }
+        this.signals = peaks;
+        // Interpolation parabolique autour du maximum principal.
         let idx = 0;
         for (let i = 0; i < magnitudes.length; i++) if (magnitudes[i].f === bestFreq) { idx = i; break; }
         if (idx > 0 && idx < magnitudes.length - 1) {

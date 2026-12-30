@@ -545,7 +545,8 @@ Le finestre di modalità sono **integrate nello schermo del ricetrasmettitore**:
 
 - Spettro e frequenza RF;
 - indicatore di accordatura con frecce e **AUTO**;
-- Decodifica profondaCW;
+- Decodifica DeepCW;
+- **MULTI**: secondo decodificatore DeepCW, secondo tono regolabile o scelto con **SCAN**; visualizzazione separata del secondo segnale;
 - velocità stimata, tono e stato dell'audio;
 - messaggio, velocità 10–40 WPM, INVIA/STOP;
 - keyer interno dell'IC-7300;

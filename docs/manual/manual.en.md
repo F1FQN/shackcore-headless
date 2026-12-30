@@ -546,6 +546,7 @@ The mode windows are **embedded in the transceiver screen**: they no longer open
 - RF spectrum and frequency;
 - tuning gauge with arrows and **AUTO**;
 - DeepCW decoding;
+- **MULTI**: second DeepCW decoder, 2nd tone adjustable or selected by **SCAN**; separate display of the second signal;
 - estimated speed, pitch and audio status;
 - message, speed 10–40 WPM, SEND/STOP;
 - internal keyer of the IC-7300;

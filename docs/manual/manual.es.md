@@ -545,7 +545,8 @@ Las ventanas de modo están **integradas en la pantalla del transceptor**: ya no
 
 - espectro y frecuencia de RF;
 - indicador de sintonización con flechas y **AUTO**;
-- Decodificación profundaCW;
+- Decodificación DeepCW;
+- **MULTI**: segundo decodificador DeepCW, segundo tono ajustable o elegido por **SCAN**; visualización separada de la segunda señal;
 - velocidad estimada, tono y estado del audio;
 - mensaje, velocidad 10–40 palabras por minuto, ENVIAR/PARAR;
 - manipulador interno del IC-7300;

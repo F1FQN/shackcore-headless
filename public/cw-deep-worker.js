@@ -432,6 +432,14 @@ self.onmessage = async (e) => {
         } else if (msg.type === 'runInference') {
             if (!session) { self.postMessage({ type: 'error', error: 'Model not loaded' }); return; }
             await runInference(msg.audioBuffer, msg.debug === true);
+        } else if (msg.type === 'reset') {
+            const cap = WINDOW_S * sampleRate;
+            ring = new Float32Array(cap);
+            ringLen = 0;
+            ringBase = 0;
+            committedPos = 0;
+            committedOpen = false;
+            self.postMessage({ type: 'reset' });
         } else {
             self.postMessage({ type: 'error', error: 'Unknown message type' });
         }

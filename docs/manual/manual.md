@@ -546,6 +546,7 @@ Les fenêtres de mode sont **intégrées à l’écran du transceiver** : elles 
 - spectre RF et fréquence ;
 - jauge d’accord avec flèches et **AUTO** ;
 - décodage DeepCW ;
+- **MULTI** : second décodeur DeepCW, 2e ton réglable ou choisi par **SCAN** ; affichage séparé du second signal ;
 - vitesse estimée, pitch et état audio ;
 - message, vitesse 10–40 WPM, ENVOYER/STOP ;
 - keyer interne de l’IC-7300 ;

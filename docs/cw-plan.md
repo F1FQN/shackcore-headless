@@ -42,6 +42,24 @@ Le worker est arrêté à la fermeture de la fenêtre CW.
 Ses callbacks de caractères ne sont plus utilisés : il ne peut pas injecter
 de texte concurrent dans la copie DeepCW.
 
+## Multi-signaux — exploration à deux canaux
+
+La fenêtre CW propose une première exploration multi-signaux, activable par
+**MULTI** :
+
+- l’analyseur Goertzel expose jusqu’à quatre pics de tonalité dans la bande
+  300–1200 Hz ;
+- **SCAN** choisit le pic le plus fort situé à au moins 80 Hz du signal
+  principal, avec une confiance minimale ; le 2e ton peut aussi être saisi
+  entre 400 et 1200 Hz ;
+- un second Worker DeepCW décode le signal filtré par un passe-bande centré
+  sur ce 2e ton ;
+- les deux textes sont affichés séparément.
+
+Version exploratoire : deux canaux, pas de suivi automatique continu, et le
+modèle DeepCW attend un ton dans sa bande 400–1200 Hz. Le coût mémoire est
+celui d’un second modèle DeepCW.
+
 ## Limites
 
 - DeepCW doit être téléchargé au premier usage (environ 27 Mo avec le
@@ -50,4 +68,6 @@ de texte concurrent dans la copie DeepCW.
 - aucun repli textuel automatique n’est effectué si DeepCW échoue : l’état
   `DEEPCW INDISPONIBLE` est affiché et le décodage est arrêté ;
 - l’émission CW utilise le keyer interne du IC-7300 via Hamlib, pas le
-  décodeur.
+  décodeur ;
+- la version multi-signaux est limitée à deux canaux et à une sélection du
+  second ton par SCAN ou saisie manuelle, sans suivi automatique continu.

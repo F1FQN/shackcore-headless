@@ -1188,6 +1188,17 @@
           <span id="cwAudioState">AUDIO RX INACTIF</span>
           <span id="cwDecoderState" class="cw-state">DEEPCW</span>
         </div>
+        <div class="cw-multi-bar">
+          <label class="cw-check"><input id="cwMultiOn" type="checkbox"> MULTI</label>
+          <label for="cwMultiPitch">2e TON</label>
+          <input id="cwMultiPitch" type="number" min="400" max="1200" step="10" value="1000" disabled>
+          <button id="cwMultiScan" class="cw-mini" type="button" disabled>SCAN</button>
+          <span id="cwMultiState" class="cw-state">—</span>
+        </div>
+        <div class="cw-multi-panel" id="cwMultiPanel" hidden>
+          <div class="cw-multi-head"><span>SIGNAL 2</span><span id="cwMultiPitchLabel">1000 Hz</span></div>
+          <pre class="cw-decoded cw-decoded-second" id="cwDecoded2" aria-live="polite"></pre>
+        </div>
       </section>
 
       <section class="cw-tx-card">

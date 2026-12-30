@@ -96,3 +96,26 @@ test('reste lisible avec bruit, QSB et vitesse initiale erronée', () => {
   const audio = synth('CQ TEST', { wpm: 20, noise: 0.03, jitter: 0.1, fade: 0.4 });
   assert.equal(decode(audio, { wpm: 40 }), 'CQ TEST');
 });
+
+test('l’analyseur CW expose un second pic de tonalité', () => {
+  const sr = 48000;
+  const audio = new Float32Array(sr * 0.9);
+  for (let i = 0; i < audio.length; i++) {
+    audio[i] = 0.25 * Math.sin(2 * Math.PI * 600 * i / sr)
+      + 0.18 * Math.sin(2 * Math.PI * 1000 * i / sr);
+  }
+  let last = null;
+  const dec = new CwDecoder({
+    sampleRate: sr,
+    pitchHz: 600,
+    targetPitchHz: 600,
+    initialWpm: 20,
+    onStatus: (st) => { if (st.signals && st.signals.length >= 2) last = st.signals; },
+  });
+  for (let i = 0; i < audio.length; i += 512) {
+    dec.pushSamples(audio.subarray(i, Math.min(audio.length, i + 512)));
+  }
+  assert.ok(last, 'deux pics attendus');
+  assert.ok(last.some((x) => Math.abs(x.f - 600) <= 10), JSON.stringify(last));
+  assert.ok(last.some((x) => Math.abs(x.f - 1000) <= 10), JSON.stringify(last));
+});

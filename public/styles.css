@@ -7214,3 +7214,43 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   .sstv-edit-grid { grid-template-columns: auto minmax(0, 1fr); }
   .sstv-edit-range { grid-column: 2; }
 }
+
+/* ===================== CW — DEUXIÈME SIGNAL ===================== */
+.cw-multi-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  font-size: 7px;
+  letter-spacing: .08em;
+  color: #63828b;
+}
+.cw-multi-bar .cw-check { display: inline-flex; align-items: center; gap: 4px; }
+.cw-multi-bar input[type="number"] {
+  width: 58px;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid #213a43;
+  border-radius: 3px;
+  background: #071116;
+  color: #b8d7de;
+  font-size: 8px;
+}
+.cw-multi-bar input[type="number"]:disabled { opacity: .45; }
+.cw-multi-panel { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; }
+.cw-multi-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 7px;
+  letter-spacing: .08em;
+  color: #6fb7c2;
+}
+.cw-decoded-second {
+  flex: 0 0 auto;
+  min-height: 54px;
+  max-height: 110px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#cwDecoded2:empty::before { content: 'En attente du 2e signal CW…'; color: #34515a; font-style: italic; }

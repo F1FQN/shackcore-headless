@@ -546,6 +546,7 @@ As janelas de modo estão **integradas no ecrã da estação**: já não abrem c
 - Espectro e frequência de RF;
 - medidor de regulação com setas e **AUTO**;
 - Descodificação DeepCW;
+- **MULTI**: segundo descodificador DeepCW, segundo tom ajustável ou escolhido por **SCAN**; visualização separada do segundo sinal;
 - velocidade estimada, tom e estado do áudio;
 - mensagem, velocidade 10–40 WPM, SEND/STOP;
 - manipulador interno do IC-7300;

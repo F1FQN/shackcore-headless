@@ -473,7 +473,8 @@
       open: false, dismissed: false, syncGuard: null, decoder: null, tap: null, tapSink: null,
       messageInit: false, messageCall: '', lastSpectrum: 0, audioError: '', txPending: false, workletCtx: null, wasTx: false, needsFilter: false, filterPending: false, filterAttemptAt: 0, returnCtx: null,
       deepWorker: null, useDeep: false, deepAccum: [], deepLast: 0, deepPhase: 0, deepReady: false, deepCommitted: '', deepPending: '', deepBusy: false, deepPrev: null, deepLp: 0, serverRx: false, serverTimer: null, serverText: '', rxEpoch: 0,
-      vfoDir: 1, lastTune: null, tuneAt: 0,
+      vfoDir: 1, lastTune: null, tuneAt: 0, signals: [],
+      multi: { enabled: false, pitch: 1000, worker: null, ready: false, busy: false, accum: [], prev: null, phase: 0, lp: 0, last: 0, committed: '', pending: '', filter: null, filterPitch: 0 },
       auto: { active: false, timer: null, dir: 1, checked: false, pending: null, steps: 0, busy: false, lastFreq: null, lastFreqAt: 0, lastSignalAt: 0, commandAt: 0 },
     },
     rtty: {
@@ -5701,6 +5702,7 @@
           <dt>AUTO</dt><dd>Lance le centrage automatique du VFO sur le signal CW. Les corrections se font par pas de 10 Hz et peuvent débloquer temporairement cette précision sans RIT/XIT.</dd>
           <dt>COPIER / EFFACER</dt><dd>Copie le texte décodé dans le presse-papiers ou vide la zone de décodage.</dd>
           <dt>Message TX</dt><dd>Jusqu’à 300 caractères. L’estimation et le compteur sont affichés avant l’envoi.</dd>
+          <dt>MULTI</dt><dd>Active un second décodeur DeepCW sur un autre ton CW. SCAN choisit le second pic détecté ; le 2e ton peut aussi être saisi entre 400 et 1200 Hz.</dd>
           <dt>ENVOYER / STOP</dt><dd>Transmet le texte avec le keyer du poste ; STOP interrompt la manipulation.</dd>
         </dl></section>
         <section><h3>Exploitation</h3><ol>
@@ -8272,6 +8274,15 @@
     });
     $('#cwMessage')?.addEventListener('input', updateCwComposer);
     $('#cwWpmSelect')?.addEventListener('change', updateCwComposer);
+    try {
+      state.cw.multi.enabled = localStorage.getItem('shackcore.cwMulti') === '1';
+      const savedPitch = Number(localStorage.getItem('shackcore.cwMultiPitch'));
+      if (savedPitch >= 400 && savedPitch <= 1200) state.cw.multi.pitch = savedPitch;
+    } catch (_) {}
+    $('#cwMultiOn')?.addEventListener('change', (e) => setCwMultiEnabled(!!e.target.checked));
+    $('#cwMultiPitch')?.addEventListener('change', (e) => setCwMultiPitch(Number(e.target.value)));
+    $('#cwMultiScan')?.addEventListener('click', cwScanSecondSignal);
+    syncCwMultiUi();
     $('#cwAuto')?.addEventListener('click', toggleCwAuto);
     $$('#cwFilter button').forEach((b) => b.addEventListener('click', () => setCwFilter(Number(b.dataset.cwFilter))));
     $('#cwSend')?.addEventListener('click', () => sendCwMessage());
@@ -8308,6 +8319,7 @@
       onSpace: () => {},
       onStatus: (st) => {
         if (!state.cw.open) return;
+        state.cw.signals = Array.isArray(st.signals) ? st.signals : [];
         setText('cwWpm', `~${st.wpm} WPM`);
         setText('cwPitch', `${Math.round(st.targetPitchHz || st.pitchHz)} Hz`);
         setText('cwTone', st.tone ? 'SIGNAL CW' : 'SILENCE');
@@ -8322,7 +8334,10 @@
   }
 
   function startDeepCw() {
-    if (state.cw.deepWorker) return;
+    if (state.cw.deepWorker) {
+      if (state.cw.multi.enabled) startDeepCwMulti();
+      return;
+    }
     if (typeof Worker === 'undefined') { setText('cwDecoderState', 'DEEPCW INDISPONIBLE'); return; }
     setText('cwDecoderState', 'DEEPCW CHARGEMENT');
     try {
@@ -8369,6 +8384,7 @@
         toast('Worker DeepCW indisponible', 'error', 5000);
       };
       w.postMessage({ type: 'loadModel' });
+      if (state.cw.multi.enabled) startDeepCwMulti();
     } catch (_) {
       state.cw.deepWorker = null;
       state.cw.deepReady = false;
@@ -8414,6 +8430,219 @@
     }
   }
 
+  function cwMultiPitchValue() {
+    return clamp(Number(state.cw.multi.pitch) || 1000, 400, 1200);
+  }
+
+  function cwMultiBandpass(fc, sr) {
+    const w0 = 2 * Math.PI * fc / sr;
+    const alpha = Math.sin(w0) / (2 * 8);
+    const a0 = 1 + alpha;
+    return {
+      b0: alpha / a0, b1: 0, b2: -alpha / a0,
+      a1: -2 * Math.cos(w0) / a0, a2: (1 - alpha) / a0,
+      x1: 0, x2: 0, y1: 0, y2: 0,
+    };
+  }
+
+  function cwMultiBandpassSample(f, x) {
+    const y = f.b0 * x + f.b1 * f.x1 + f.b2 * f.x2 - f.a1 * f.y1 - f.a2 * f.y2;
+    f.x2 = f.x1; f.x1 = x;
+    f.y2 = f.y1; f.y1 = y;
+    return y;
+  }
+
+  function renderCwMultiOutput() {
+    const m = state.cw.multi;
+    const el = $('#cwDecoded2');
+    if (!el) return;
+    const visible = `${m.committed || ''}${m.pending || ''}`;
+    if (el.textContent !== visible) el.textContent = visible;
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function syncCwMultiUi() {
+    const m = state.cw.multi;
+    const on = $('#cwMultiOn');
+    if (on) on.checked = !!m.enabled;
+    const pitch = $('#cwMultiPitch');
+    if (pitch && document.activeElement !== pitch) pitch.value = String(cwMultiPitchValue());
+    if (pitch) pitch.disabled = !m.enabled;
+    const scan = $('#cwMultiScan');
+    if (scan) scan.disabled = !m.enabled;
+    const panel = $('#cwMultiPanel');
+    if (panel) panel.hidden = !m.enabled;
+    const label = $('#cwMultiPitchLabel');
+    if (label) label.textContent = `${cwMultiPitchValue()} Hz`;
+    const stateEl = $('#cwMultiState');
+    if (stateEl) {
+      if (!m.enabled) stateEl.textContent = '—';
+      else if (!m.worker || !m.ready) stateEl.textContent = 'CHARGEMENT';
+      else stateEl.textContent = 'PRÊT';
+    }
+    renderCwMultiOutput();
+  }
+
+  function resetCwMultiChannel() {
+    const m = state.cw.multi;
+    m.filter = null;
+    m.filterPitch = 0;
+    m.accum = [];
+    m.prev = null;
+    m.phase = 0;
+    m.lp = 0;
+    m.last = 0;
+    m.busy = false;
+    m.committed = '';
+    m.pending = '';
+    if (m.worker && m.ready) {
+      try { m.worker.postMessage({ type: 'reset' }); } catch (_) {}
+    }
+    renderCwMultiOutput();
+  }
+
+  function setCwMultiPitch(value, options = {}) {
+    const m = state.cw.multi;
+    const next = clamp(Math.round(Number(value) || cwMultiPitchValue()), 400, 1200);
+    if (next === cwMultiPitchValue() && !options.force) return;
+    m.pitch = next;
+    const input = $('#cwMultiPitch');
+    if (input && input.value !== String(next)) input.value = String(next);
+    try { localStorage.setItem('shackcore.cwMultiPitch', String(next)); } catch (_) {}
+    resetCwMultiChannel();
+    syncCwMultiUi();
+  }
+
+  function startDeepCwMulti() {
+    const m = state.cw.multi;
+    if (!m.enabled || m.worker) return;
+    if (typeof Worker === 'undefined') { syncCwMultiUi(); return; }
+    try {
+      const w = new Worker('/cw-deep-worker.js', { type: 'module' });
+      m.worker = w;
+      m.ready = false;
+      m.busy = false;
+      w.onmessage = (event) => {
+        const msg = event.data || {};
+        if (msg.type === 'modelLoaded') {
+          m.ready = true;
+          syncCwMultiUi();
+        } else if (msg.type === 'inferenceResult') {
+          m.busy = false;
+          const committed = (msg.segments || []).map((x) => x.text || '').join('');
+          if (committed) m.committed = (m.committed + committed).slice(-6000);
+          m.pending = String(msg.pending || '');
+          renderCwMultiOutput();
+        } else if (msg.type === 'error') {
+          m.ready = false;
+          m.busy = false;
+          syncCwMultiUi();
+          toast('DeepCW 2e signal indisponible', 'warn', 4000);
+        }
+      };
+      w.onerror = () => {
+        m.ready = false;
+        m.busy = false;
+        syncCwMultiUi();
+        toast('Worker DeepCW 2e signal indisponible', 'error', 4000);
+      };
+      w.postMessage({ type: 'loadModel' });
+      syncCwMultiUi();
+    } catch (_) {
+      m.worker = null;
+      m.ready = false;
+      syncCwMultiUi();
+    }
+  }
+
+  function stopDeepCwMulti() {
+    const m = state.cw.multi;
+    if (m.worker) {
+      try { m.worker.terminate(); } catch (_) {}
+    }
+    m.worker = null;
+    m.ready = false;
+    m.busy = false;
+    m.accum = [];
+    m.prev = null;
+    m.phase = 0;
+    m.lp = 0;
+    m.last = 0;
+    m.committed = '';
+    m.pending = '';
+    m.filter = null;
+    m.filterPitch = 0;
+    syncCwMultiUi();
+  }
+
+  function setCwMultiEnabled(enabled) {
+    const m = state.cw.multi;
+    m.enabled = !!enabled;
+    if (m.enabled) startDeepCwMulti();
+    else stopDeepCwMulti();
+    syncCwMultiUi();
+    try { localStorage.setItem('shackcore.cwMulti', m.enabled ? '1' : '0'); } catch (_) {}
+  }
+
+  function cwScanSecondSignal() {
+    const main = Number(state.cw.decoder?.detectedPitchHz) || cwMultiPitchValue();
+    const signals = Array.isArray(state.cw.signals) ? state.cw.signals : [];
+    const candidate = signals.find((s) => s && s.confidence >= 2.5 && Math.abs(s.f - main) >= 80);
+    if (!candidate) {
+      toast('Aucun second signal CW détecté', 'warn', 3000);
+      return;
+    }
+    if (!state.cw.multi.enabled) setCwMultiEnabled(true);
+    setCwMultiPitch(candidate.f);
+    syncCwMultiUi();
+    toast(`2e signal CW : ${Math.round(candidate.f)} Hz`, 'info', 2500);
+  }
+
+  function feedDeepCwMulti(data) {
+    const m = state.cw.multi;
+    if (!m.enabled || !m.worker || !m.ready) return;
+    const sr = Number(state.audio.ctx?.sampleRate) || 48000;
+    const pitch = cwMultiPitchValue();
+    if (!m.filter || m.filterPitch !== pitch) {
+      m.filter = cwMultiBandpass(pitch, sr);
+      m.filterPitch = pitch;
+      m.prev = null;
+      m.phase = 0;
+      m.lp = 0;
+      m.accum = [];
+    }
+    const step = sr / 3200;
+    const alpha = 1 - Math.exp(-2 * Math.PI * 1500 / sr);
+    let prev = m.prev;
+    let phase = m.phase;
+    let lp = m.lp;
+    for (let i = 0; i < data.length; i++) {
+      const filtered = cwMultiBandpassSample(m.filter, Number(data[i]) || 0);
+      lp += alpha * (filtered - lp);
+      if (prev === null) { prev = lp; continue; }
+      phase += 1;
+      if (phase >= step) {
+        const f = clamp(step - (phase - 1), 0, 1);
+        m.accum.push(clamp(prev + (lp - prev) * f, -1, 1));
+        phase -= step;
+      }
+      prev = lp;
+    }
+    m.prev = prev;
+    m.phase = phase;
+    m.lp = lp;
+    if (m.busy) return;
+    const now = performance.now();
+    if (now - (m.last || 0) < 1000 || m.accum.length < 400) return;
+    m.last = now;
+    const chunk = new Float32Array(m.accum);
+    m.accum = [];
+    m.busy = true;
+    try { m.worker.postMessage({ type: 'runInference', audioBuffer: chunk }, [chunk.buffer]); } catch (_) {
+      m.busy = false;
+    }
+  }
+
   function stopDeepCw() {
     if (state.cw.deepWorker) {
       try { state.cw.deepWorker.terminate(); } catch (_) {}
@@ -8430,6 +8659,7 @@
     state.cw.deepPrev = null;
     state.cw.deepLp = 0;
     setText('cwDecoderState', 'DEEPCW');
+    stopDeepCwMulti();
   }
 
 
@@ -8460,6 +8690,7 @@
             && !S.radio.ptt && !S.cw?.active) {
           state.cw.decoder.pushSamples(data);
           feedDeepCw(data);
+          feedDeepCwMulti(data);
         }
         if (state.rtty.open && !state.rtty.serverRx && state.rtty.decoder
             && !!sidebandOfMode(S.radio.mode)
