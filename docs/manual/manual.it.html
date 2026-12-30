@@ -2,11 +2,11 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>ShackCore — Manuale d’uso 1.0.44</title>
+<title>ShackCore — Manuale d’uso 1.0.45</title>
 <meta name="author" content="F1FQN">
-<meta name="description" content="ShackCore 1.0.44 complete manual">
+<meta name="description" content="ShackCore 1.0.45 complete manual">
 <link rel="stylesheet" href="manual.css">
-<style>@page { @bottom-left { content: "ShackCore 1.0.44 — PC Linux / Raspberry Pi — Manuale d’uso"; } }</style>
+<style>@page { @bottom-left { content: "ShackCore 1.0.45 — PC Linux / Raspberry Pi — Manuale d’uso"; } }</style>
 </head>
 <body>
 <div class="cover">
@@ -18,11 +18,11 @@
   <h1>Pilotare la stazione<br>con ShackCore</h1>
   <p class="lead">Installazione, configurazione da terminale, collegamento CAT/USB, HTTPS e audio sicuro, interfaccia browser, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, frequenze di chiamata e risoluzione dei problemi.</p>
   <div class="warning"><b>Trasmissione reale.</b> ShackCore controlla un trasmettitore. Verificare antenna, frequenza, potenza e presenza di un operatore prima di trasmettere.</div>
-  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versione <b>1.0.44</b></span><span>Edizione <b>dicembre 2026</b></span><span><b>F1FQN</b></span></div>
+  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versione <b>1.0.45</b></span><span>Edizione <b>dicembre 2026</b></span><span><b>F1FQN</b></span></div>
 </div>
 <main class="manual">
 <h1 id="informazioni-su-questo-manuale">Informazioni su questo manuale</h1>
-<p>Questo manuale descrive <strong>ShackCore 1.0.44</strong>, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.</p>
+<p>Questo manuale descrive <strong>ShackCore 1.0.45</strong>, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.</p>
 <p><strong>Design: Patrick F1FQN</strong><br />
 <strong>Assistenza IA: DeepSeek Flash</strong><br />
 <strong>Bug e suggerimenti: radio.f1fqn@gmail.com</strong><br />
@@ -42,15 +42,15 @@
 <li><a href="#connexion-poste">Connessione alla stazione</a> <span class="toc-page">13</span></li>
 <li><a href="#https-reseau-audio">HTTPS, rete e audio</a> <span class="toc-page">15</span></li>
 <li><a href="#interface-navigateur">Interfaccia del browser</a> <span class="toc-page">18</span></li>
-<li><a href="#modes">Modalità di lavoro</a> <span class="toc-page">22</span></li>
-<li><a href="#frequences">Frequenze di chiamata</a> <span class="toc-page">30</span></li>
-<li><a href="#reglages-aide">Impostazioni, aiuto e scorciatoie</a> <span class="toc-page">33</span></li>
-<li><a href="#fichiers-maintenance">File, stop e manutenzione</a> <span class="toc-page">35</span></li>
-<li><a href="#depannage">Risoluzione dei problemi</a> <span class="toc-page">37</span></li>
-<li><a href="#securite">Profili d’uso: operatore e SWL</a> <span class="toc-page">39</span></li>
-<li><a href="#credits">Crediti e licenze</a> <span class="toc-page">43</span></li>
-<li><a href="#raspberry-pi">Installazione e configurazione su Raspberry Pi</a> <span class="toc-page">44</span></li>
-<li><a href="#annexes">Appendice — Windows e macOS</a> <span class="toc-page">49</span></li>
+<li><a href="#modes">Modalità di lavoro</a> <span class="toc-page">23</span></li>
+<li><a href="#frequences">Frequenze di chiamata</a> <span class="toc-page">31</span></li>
+<li><a href="#reglages-aide">Impostazioni, aiuto e scorciatoie</a> <span class="toc-page">34</span></li>
+<li><a href="#fichiers-maintenance">File, stop e manutenzione</a> <span class="toc-page">36</span></li>
+<li><a href="#depannage">Risoluzione dei problemi</a> <span class="toc-page">38</span></li>
+<li><a href="#securite">Profili d’uso: operatore e SWL</a> <span class="toc-page">40</span></li>
+<li><a href="#credits">Crediti e licenze</a> <span class="toc-page">44</span></li>
+<li><a href="#raspberry-pi">Installazione e configurazione su Raspberry Pi</a> <span class="toc-page">45</span></li>
+<li><a href="#annexes">Appendice — Windows e macOS</a> <span class="toc-page">50</span></li>
 </ol>
 <h1 id="presentation">1. Presentazione</h1>
 <h2 id="11-shackcore">1.1 ShackCore</h2>
@@ -83,9 +83,11 @@
 <li>SCOPE RF reale dell'IC-7300, cascata e calibrazione automatica;</li>
 <li>scope 3D in prospettiva, waterfall 2D, cursore e banda passante sincronizzati, colori allineati al waterfall;</li>
 <li>tasto SCOPE 2D/3D, media dedicata del waterfall OFF/×2/×4/×8 e 60 m protetto dal blocco con passaggio automatico a CENTER;</li>
-<li>AUDIO e MENÙ integrati nello schermo principale, con profili voce e BEEP ROGER;</li>
+<li>AUDIO e MENÙ integrati nello schermo principale, con profili voce e BEEP ROGER; il BIP ROGER è attivo solo in LSB, USB, AM e FM;</li>
 <li>graduazioni degli spettri CW, RTTY, SSTV, JS8 e RADE allineate allo spettro principale;</li>
-<li>finestre di modalità integrate nello schermo e barre degli strumenti LOG / MACROS / AIUTO;</li>
+<li>modalità CW integrata nello schermo principale con il scope RF originale;</li>
+<li>finestre di modalità RTTY, SSTV, JS8, Mercury e RADE integrate nello schermo e barre degli strumenti LOG / MACROS / AIUTO;</li>
+<li>PTT e microfono Bluetooth (INRICO B01/B02) tramite HFP/SPP o relè sul PC del browser;</li>
 <li>sottofinestre JS8 Inbox e FreeDV Reporter flottanti; la finestra CQ di RADE resta nell’area RADE;</li>
 <li>blocco IMPOSTAZIONI con fader orizzontali di precisione, tra cui GUADAGNO MICRO USB (MICGAIN) e POTENZA TX;</li>
 <li>regolazione GUADAGNO AUDIO USB (USB_AF) in MENU → EMISSIONE;</li>
@@ -159,7 +161,7 @@
 <h2 id="21-prerequisiti">2.1 Prerequisiti</h2>
 <ul>
 <li>PC Linux x86_64 o Raspberry Pi (vedere l’appendice);</li>
-<li>Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.44;</li>
+<li>Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.45;</li>
 <li><code>ffmpeg</code> per registratore MP3;</li>
 <li>cavo USB di buona qualità, preferibilmente schermato, con ferriti a clip possibili a ciascuna estremità;</li>
 <li>PulseAudio o PipeWire con <code>parec</code> e <code>pacat</code> per il ponte audio;</li>
@@ -178,14 +180,14 @@ ls -l /dev/ttyUSB* /dev/ttyACM* 2&gt;/dev/null
 arecord -l
 </code></pre>
 <h2 id="22-installazione">2.2 Installazione</h2>
-<pre><code class="language-bash">unzip ShackCore_Headless_1.0.44.zip
-cd ShackCore_Headless_1.0.44
-chmod +x ShackCore_Headless_1.0.44 ShackCore_Headless_1.0.44.AppImage
-./ShackCore_Headless_1.0.44
+<pre><code class="language-bash">unzip ShackCore_Headless_1.0.45.zip
+cd ShackCore_Headless_1.0.45
+chmod +x ShackCore_Headless_1.0.45 ShackCore_Headless_1.0.45.AppImage
+./ShackCore_Headless_1.0.45
 </code></pre>
-<p>Il lanciatore <code>ShackCore_Headless_1.0.44</code> forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se <code>libfuse2</code> non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.</p>
+<p>Il lanciatore <code>ShackCore_Headless_1.0.45</code> forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se <code>libfuse2</code> non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.</p>
 <p>Lancio diretto di emergenza:</p>
-<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.44.AppImage
+<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.45.AppImage
 </code></pre>
 <p>Il runtime Node.js è incluso: Node non è richiesto sul sistema.</p>
 <p>Facendo doppio clic su AppImage si apre automaticamente una finestra di terminale.
@@ -437,6 +439,36 @@ All'avvio, ShackCore corregge il profilo PCM2901 se l'ingresso viene modificato 
 digitale: <code>output:iec958-stereo+input:analog-stereo</code>.</p>
 <p><img alt="Pannello audio" src="img-it/audio.png" /></p>
 <p>Il CODEC USB non viene offerto come uscita di ascolto: è riservato alla trasmissione.</p>
+<h3 id="microfono-bluetooth-inrico-b01-b02ptt">Microfono Bluetooth (INRICO B01, B02PTT)</h3>
+<p>Un auricolare o microfono Bluetooth abbinato al PC che esegue ShackCore può
+esporre solo l’altoparlante nel profilo A2DP; il suo microfono non compare
+allora nell’elenco <strong>Microfono (PC)</strong>. Selezionare l’auricolare come uscita di
+ascolto (INRICO B01, B02PTT…) o fare clic su <strong>MICROFONO BLUETOOTH</strong> nella
+scheda TX: ShackCore porta la scheda Bluetooth sul profilo HFP
+<code>headset-head-unit</code>, aggiorna l’elenco e preseleziona il microfono dello stesso
+dispositivo. La riproduzione passa alla qualità telefonica finché questo
+profilo resta attivo. Da un posto remoto, portare l’auricolare Bluetooth di
+quel posto sul profilo HFP nelle impostazioni audio del sistema.</p>
+<h3 id="ptt-bluetooth-inrico-b01-b02ptt">PTT Bluetooth (INRICO B01, B02PTT)</h3>
+<p>Il pulsante PTT del B01/B02 non è un tasto della tastiera. Viene annunciato dal
+comando HFP <code>AT+XEVENT=TALK,1</code> alla pressione e <code>AT+XEVENT=TALK,0</code> al rilascio;
+alcuni dispositivi usano anche il servizio SPP (GAIA) con <code>+PTT=P</code> / <code>+PTT=R</code>.
+ShackCore ascolta questi eventi sul PC server — o sul PC del browser tramite il
+relè descritto sotto — e aziona direttamente il PTT del ricetrasmettitore, come la barra spaziatrice, rilasciandolo subito. Con il servizio dell’immagine Raspberry Pi (capability <code>CAP_NET_RAW</code>),
+ShackCore legge questi comandi HFP in modo passivo tramite il monitor Bluetooth
+del kernel. Senza questa capability, abilita temporaneamente il log di debug del
+backend Bluetooth di WirePlumber/PipeWire (topic <code>spa.bluez5.native</code>) e legge il
+journal systemd dell’utente; il livello di log viene ripristinato all’arresto. Il B01/B02 deve essere abbinato, connesso e in profilo HFP (microfono
+selezionato) sul PC che lo utilizza: il PC server in modalità locale, o il PC del
+browser con il relè descritto sotto. I dispositivi il cui nome contiene <code>B01</code>, <code>B02</code>, <code>INRICO</code>, <code>PTT</code> o
+<code>RSM</code> vengono rilevati automaticamente. <code>SHACKCORE_BT_PTT_MAC=XX:XX:XX:XX:XX:XX</code>
+punta a un dispositivo specifico e <code>SHACKCORE_BT_PTT=0</code> disattiva l’ascolto. Il
+percorso SPP usa <code>python3-dbus</code> e <code>python3-gi</code> quando disponibili.</p>
+<p>Se il B01/B02 è abbinato a un PC diverso dal server (browser remoto), il server
+non vede quel Bluetooth. Su quel PC, nella sessione grafica e con Node.js e
+<code>xdotool</code>, avviare: <code>node tools/bluetooth-ptt-client.js</code>. Il relè ascolta l’HFP
+locale e simula la barra spaziatrice; mantenere la scheda ShackCore in primo
+piano, senza un campo di testo attivo. Se il server e il browser sono sullo stesso PC, il relè non ha bisogno di iniettare Spazio: se avviato dall’autostart, si sospende automaticamente. Per avviarlo automaticamente a ogni accesso alla sessione grafica: <code>tools/install-bt-ptt-client-autostart.sh</code> (rimuovere con <code>--remove</code>). Il relè interroga <code>/api/health</code> su <code>127.0.0.1:7300</code> e <code>127.0.0.1:7388</code>: se rileva un server ShackCore locale, si sospende automaticamente e riprende non appena quel server scompare. La voce di autostart resta installata.</p>
 <h2 id="55-audio-e-browser-remoti">5.5 Audio e browser remoti</h2>
 <p>L'audio della radio viene acquisito lato server. Da un altro PC, il browser utilizza le proprie periferiche (auricolare, microfono e altoparlante interni, Android). Il CODEC radio rimane collegato al PC server: ShackCore trasporta l'audio della radio tramite un server WebSocket ↔ browser bridge, con <code>parec</code>/<code>pacat</code>. Seleziona le cuffie o gli altoparlanti locali in <strong>AUDIO</strong>; PTT e l'audio funzionano da remoto. Il server deve avere <code>parec</code> e <code>pacat</code> (PipeWire/PulseAudio) e USB CODEC come sorgente/uscita audio.</p>
 <p>Le scelte di microfono e uscita di uno smartphone o di un PC remoto vengono salvate nel browser di quel client. Per il proprietario, una copia di riserva viene conservata anche sul server, per indirizzo IP, e ripristinata se lo spazio locale è vuoto. Una sessione SWL utilizza il proprio spazio locale e non può modificare queste impostazioni. Le etichette del PC server non si applicano a questi dispositivi. In verticale, il microfono <strong>Speakerphone</strong> viene preselezionato se disponibile; una scelta manuale (cuffie, microfono USB, ecc.) ha la priorità. Per sentire l'audio dall'altoparlante del telefono, tenere <strong>Avvia audio e microfono automaticamente</strong> selezionato o attivare il microfono TX; altrimenti selezionare <strong>Speakerphone</strong> in <strong>Microfono (PC)</strong>. Cancellare i dati del sito elimina queste impostazioni locali.</p>
@@ -448,7 +480,7 @@ digitale: <code>output:iec958-stereo+input:analog-stereo</code>.</p>
 <li>colonna di sinistra: alimentazione, filtri, memorie, livelli;</li>
 <li>centro: VFO, frequenza, S-meter, mirino, cascata, tasti;</li>
 <li>colonna destra: RIT/XIT, volante, modalità, bande, TUNE/PTT;</li>
-<li>banner inferiore: stato e scorciatoie.</li>
+<li>banner inferiore: stato e scorciatoie; solo per il proprietario, carico CPU, memoria RAM e spazio libero del supporto multimediale (SD, USB o disco).</li>
 <li>sotto lo scope: tasti schermo SCOPE, SPECTRUM, AUTO TUNE, SPAN, HOLD e METER;</li>
 </ul>
 <h2 id="62-frequenza-e-vfo">6.2 Frequenza e VFO</h2>
@@ -549,18 +581,21 @@ identico in basso a destra.</p>
 <p>Le librerie multimedia si aprono all’interno dell’area della modalità che le apre (o dello schermo del transceiver per la diffusione), non come sovrapposizione a schermo intero.</p>
 <h1 id="modes">7. Modalità di lavoro</h1>
 <p>Nell'accesso remoto, CW, RTTY, SSTV, JS8 e RADE utilizzano il bridge audio del server per la trasmissione; il CODEC USB rimane sul PC server.</p>
-<p>Le finestre di modalità sono <strong>integrate nello schermo del ricetrasmettitore</strong>: non si aprono più come finestre modali a schermo intero. Il loro contenuto scorre all'interno e l'interfaccia principale rimane accessibile. Le azioni <strong>LOG</strong>, <strong>MACROS</strong> e <strong>AIUTO</strong> sono collocate nella barra degli strumenti della modalità; AIUTO è sempre presente, MACROS solo per CW, RTTY, JS8 e Mercury.</p>
+<p>Le finestre RTTY, SSTV, JS8, Mercury e RADE sono <strong>integrate nello schermo del ricetrasmettitore</strong>: non si aprono più come finestre modali a schermo intero. Il loro contenuto scorre all'interno e l'interfaccia principale rimane accessibile. La CW viene visualizzata direttamente nello schermo principale con il scope RF originale, senza finestra dedicata. Le azioni <strong>LOG</strong>, <strong>MACROS</strong> e <strong>AIUTO</strong> sono collocate nella barra degli strumenti della modalità; AIUTO è sempre presente, MACROS solo per CW, RTTY, JS8 e Mercury.</p>
 <h2 id="71-cw">7.1 CW</h2>
-<p><img alt="⟦Modalità H31⟧" src="img-it/cw.png" /></p>
+<p><img alt="Modalità CW" src="img-it/cw.png" /></p>
 <ul>
-<li>Spettro e frequenza RF;</li>
-<li>indicatore di accordatura con frecce e <strong>AUTO</strong>;</li>
-<li>Decodifica profondaCW;</li>
+<li>modalità CW integrata nello schermo principale, senza finestra dedicata né secondo spettro;</li>
+<li>scope RF e waterfall originali ridotti, con graduazioni sottili;</li>
+<li>intestazione VFO A/B, bargrafi S-metro / PO / ALC e stato del decodificatore;</li>
+<li>barra <strong>SCOPE ORIGINALE</strong> con i tasti dello schermo, poi FIL1/2/3, AUTO, MULTI, 2° tono, SCAN e LOG / MACROS / AIUTO;</li>
+<li>decodifica DeepCW;</li>
+<li><strong>MULTI</strong>: secondo decodificatore DeepCW, 2° tono regolabile o scelto con <strong>SCAN</strong>; visualizzazione separata del secondo segnale;</li>
 <li>velocità stimata, tono e stato dell'audio;</li>
-<li>messaggio, velocità 10–40 WPM, INVIA/STOP;</li>
-<li>keyer interno dell'IC-7300;</li>
+<li>messaggio, velocità 10–40 WPM, INVIA/STOP e keyer interno dell'IC-7300;</li>
 <li>FIL1 (500 Hz standard, ampliato automaticamente per shift estesi) per impostazione predefinita;</li>
-<li>barra degli strumenti <strong>LOG / MACROS / AIUTO</strong>.</li>
+<li>BIP ROGER disattivato automaticamente in CW; è attivo solo in LSB, USB, AM e FM;</li>
+<li>tasto <strong>✕</strong> dell'intestazione per tornare allo schermo principale e al contesto voce.</li>
 </ul>
 <h2 id="72-rtty">7.2 RTTY</h2>
 <p><img alt="Modalità RTTY" src="img-it/rtty.png" /></p>
@@ -587,6 +622,7 @@ identico in basso a destra.</p>
 <li>18 modalità: Scottie, Martin, Robot, Wraase, Pasokon, PD;</li>
 <li>ricezione e demodulazione VIS 1200/1500/2300 Hz;</li>
 <li>trasmissione di immagini;</li>
+<li><strong>MODELLI E RITOCCO</strong>: modelli di sovrapposizione (nominativo, nominativo + QRA, barra info, cornice, CQ), testo libero, rotazione, zoom e inquadratura prima della trasmissione;</li>
 <li><strong>SCEGLI IMMAGINE</strong> apre la libreria <code>SSTV/tx</code>; <strong>AGGIUNGI DA PC</strong> copia un’immagine PNG, JPEG o WebP locale in quella cartella;</li>
 <li>il selettore di importazione si apre nell’ultima cartella e non può puntare a una cartella del server; la libreria <code>SSTV/tx</code> e il trascinamento sono i metodi normali di selezione;</li>
 <li>pulsante SALVA in PNG;</li>
@@ -683,7 +719,7 @@ RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
 <li>pulsante <strong>LOG</strong> per aprire il registro QSO con i campi precompilati.</li>
 </ul>
 <p>Quando il modem è attivo, la stazione si registra con:</p>
-<pre><code class="language-text">ShackCore 1.0.44 by &lt;indicatif&gt;
+<pre><code class="language-text">ShackCore 1.0.45 by &lt;indicatif&gt;
 </code></pre>
 <h2 id="78-registro-qso-e-macro">7.8 Registro QSO e macro</h2>
 <h3 id="registro-qso">Registro QSO</h3>
@@ -702,7 +738,7 @@ RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
 <li>memorizzate sul server in <code>config.json</code>, chiave <code>macros</code>; condivise da tutti i browser. SSTV e RADE non hanno macro di testo; il messaggio RADE resta in <code>config.json</code>.</li>
 </ul>
 <h2 id="79-finestre-di-modalita-e-strumenti">7.9 Finestre di modalità e strumenti</h2>
-<p>Le finestre CW, RTTY, SSTV, JS8, Mercury e RADE sono integrate nello schermo del ricetrasmettitore. Il loro contenuto scorre nel pannello e la croce dell'intestazione chiude la finestra. In orientamento verticale, la finestra della modalità occuperà tutto lo schermo, nasconderà i controlli principali e manterrà la croce di chiusura accessibile nell'intestazione fissa. Le finestre LOG, MACROS e AIUTO sono flottanti, spostabili e non bloccano l'interfaccia.</p>
+<p>Le finestre RTTY, SSTV, JS8, Mercury e RADE sono integrate nello schermo del ricetrasmettitore. Il loro contenuto scorre nel pannello e la croce dell'intestazione chiude la finestra. La CW viene visualizzata direttamente nello schermo principale con il scope RF originale; la sua croce di chiusura ripristina il contesto voce. In orientamento verticale, la finestra della modalità occuperà tutto lo schermo, nasconderà i controlli principali e manterrà la croce di chiusura accessibile nell'intestazione fissa. Le finestre LOG, MACROS e AIUTO sono flottanti, spostabili e non bloccano l'interfaccia.</p>
 <ul>
 <li><strong>LOG</strong> apre il registro QSO senza lasciare la modalità;</li>
 <li><strong>MACROS</strong> apre l'editor di macro della modalità (CW, RTTY, JS8 e Mercury);</li>
@@ -1050,7 +1086,7 @@ RADE V2 utilizza <strong>DATA USB-D</strong> su tutte le bande.</p>
 </ul>
 <p>Nessun file personale è incluso nell'AppImage.</p>
 <h2 id="103-spegnimento">10.3 Spegnimento</h2>
-<pre><code class="language-bash">./ShackCore_Headless_1.0.44.AppImage --stop
+<pre><code class="language-bash">./ShackCore_Headless_1.0.45.AppImage --stop
 </code></pre>
 <h2 id="aggiornamento-104">Aggiornamento 10.4</h2>
 <p>Sostituisci AppImage e riavvia. Il lanciatore:</p>
@@ -1305,12 +1341,12 @@ Bug e suggerimenti: <strong>radio.f1fqn@gmail.com</strong></p>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili</td>
 <td><code>ShackCore_RPi234_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.44_arm64.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.45_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
 <td><code>ShackCore_RPi5_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.44_arm64-pi5.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.45_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>

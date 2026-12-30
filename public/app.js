@@ -473,7 +473,7 @@
       open: false, dismissed: false, syncGuard: null, decoder: null, tap: null, tapSink: null,
       messageInit: false, messageCall: '', lastSpectrum: 0, audioError: '', txPending: false, workletCtx: null, wasTx: false, needsFilter: false, filterPending: false, filterAttemptAt: 0, returnCtx: null,
       deepWorker: null, useDeep: false, deepAccum: [], deepLast: 0, deepPhase: 0, deepReady: false, deepCommitted: '', deepPending: '', deepBusy: false, deepPrev: null, deepLp: 0, serverRx: false, serverTimer: null, serverText: '', rxEpoch: 0,
-      vfoDir: 1, lastTune: null, tuneAt: 0, signals: [],
+      vfoDir: 1, lastTune: null, tuneAt: 0, signals: [], integrated: false, intStateObserver: null,
       multi: { enabled: false, pitch: 1000, worker: null, ready: false, busy: false, accum: [], prev: null, phase: 0, lp: 0, last: 0, committed: '', pending: '', filter: null, filterPitch: 0 },
       auto: { active: false, timer: null, dir: 1, checked: false, pending: null, steps: 0, busy: false, lastFreq: null, lastFreqAt: 0, lastSignalAt: 0, commandAt: 0 },
     },
@@ -7519,6 +7519,12 @@
     return !!(state.cw.open || state.rtty.open || state.sstv.open || state.js8.open || state.rade.open || state.mercury.open);
   }
 
+  // Roger beep : uniquement en modulation voix simple LSB/USB/AM/FM, hors
+  // fenêtres de décodage et hors modes DATA (PKTUSB/PKTLSB/AM-D/FM-D).
+  function rogerBeepAllowed(S = state.snapshot) {
+    return VOICE_MODES.has(String(S?.radio?.mode || '').toUpperCase()) && !decoderWindowOpen();
+  }
+
   async function setCompressorForVoiceMode(mode) {
     const m = String(mode || '').toUpperCase();
     const compOn = (m === 'LSB' || m === 'USB') && !decoderWindowOpen();
@@ -8261,6 +8267,7 @@
     const overlay = $('#cwOverlay');
     if (!overlay) return;
     $('#cwClose')?.addEventListener('click', () => closeCwWindow());
+    $('#cwIntClose')?.addEventListener('click', () => closeCwWindow());
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeCwWindow(); });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && state.cw.open) closeCwWindow();
@@ -8810,9 +8817,122 @@
     if (state.cw.open) startDeepCw();
   }
 
+  function setCwIntegratedBar(id, fraction, value) {
+    const track = document.getElementById(id);
+    if (!track) return;
+    const segs = track.children;
+    const active = Math.round(clamp(Number(fraction) || 0, 0, 1) * segs.length);
+    for (let i = 0; i < segs.length; i++) {
+      const on = i < active;
+      if (segs[i].classList.contains('on') !== on) segs[i].classList.toggle('on', on);
+    }
+    const out = document.getElementById(id + 'Val');
+    if (out) out.textContent = value;
+  }
+
+  function renderCwIntegratedMeters(S) {
+    if (!S) return;
+    const s = sMeterSpec(S);
+    const p = powerMeterSpec(S);
+    const a = alcMeterSpec(S);
+    setCwIntegratedBar('cwBarS', s.fraction, s.readout);
+    setCwIntegratedBar('cwBarPO', p.fraction, Math.round(S.meter?.power || 0) + ' W');
+    setCwIntegratedBar('cwBarALC', a.fraction, Math.round((S.meter?.alc || 0) * 100) + ' %');
+  }
+
+  function enterCwIntegrated() {
+    const integrated = $('#cwIntegrated');
+    const screen = $('#screen');
+    const overlay = $('#cwOverlay');
+    if (!integrated || !screen || state.cw.integrated) return;
+    const scope = $('#scopeZone');
+    const softkeys = $('.screen-softkeys');
+    const columns = overlay?.querySelector('.cw-columns');
+    const filter = $('#cwFilter');
+    const auto = $('#cwAuto');
+    const multiBar = overlay?.querySelector('.cw-multi-bar');
+    const rowActions = overlay?.querySelector('.cw-row-actions');
+    if (!scope || !softkeys || !columns) return;
+    integrated.hidden = false;
+    $('#cwIntScopeSlot')?.appendChild(scope);
+    $('#cwIntSoftkeysSlot')?.appendChild(softkeys);
+    if (filter) $('#cwIntControls')?.appendChild(filter);
+    if (auto) $('#cwIntControls')?.appendChild(auto);
+    if (multiBar) $('#cwIntControls')?.appendChild(multiBar);
+    if (rowActions) $('#cwIntControls')?.appendChild(rowActions);
+    $('#cwIntWork')?.appendChild(columns);
+    screen.classList.add('cw-integrated');
+    if (overlay) overlay.hidden = true;
+    state.cw.integrated = true;
+    const src = $('#cwDecoderState');
+    const dst = $('#cwIntState');
+    if (src && dst) {
+      state.cw.intStateObserver?.disconnect();
+      dst.textContent = src.textContent;
+      state.cw.intStateObserver = new MutationObserver(() => { dst.textContent = src.textContent; });
+      state.cw.intStateObserver.observe(src, { childList: true, characterData: true, subtree: true });
+    }
+    updateCwMeta(state.snapshot);
+    if (state.snapshot) renderMeter(state.snapshot);
+    requestAnimationFrame(() => {
+      resizeScope();
+      markScopeDirty();
+      drawScope();
+    });
+  }
+
+  function leaveCwIntegrated() {
+    if (!state.cw.integrated) return;
+    const integrated = $('#cwIntegrated');
+    const screen = $('#screen');
+    const overlay = $('#cwOverlay');
+    const main = $('.screen-main');
+    const scope = $('#scopeZone');
+    const softkeys = $('.screen-softkeys');
+    const columns = overlay?.querySelector('.cw-columns') || $('#cwIntWork .cw-columns');
+    const filter = $('#cwFilter');
+    const auto = $('#cwAuto');
+    const multiBar = overlay?.querySelector('.cw-multi-bar') || $('#cwIntControls .cw-multi-bar');
+    const rowActions = overlay?.querySelector('.cw-row-actions') || $('#cwIntControls .cw-row-actions');
+    state.cw.intStateObserver?.disconnect();
+    state.cw.intStateObserver = null;
+    if (scope && main) main.appendChild(scope);
+    if (softkeys && screen && integrated) screen.insertBefore(softkeys, integrated);
+    if (filter) {
+      const head = overlay?.querySelector('.cw-head');
+      const close = $('#cwClose');
+      if (head && close) head.insertBefore(filter, close);
+    }
+    if (auto) overlay?.querySelector('.cw-tune-head')?.appendChild(auto);
+    // Les colonnes déplacées contiennent elles-mêmes la barre MULTI et les
+    // actions LOG/MACROS/AIDE : il faut les remettre dans la fenêtre CW avant
+    // de réinsérer ces sous-éléments dans leurs parents d'origine.
+    if (columns) {
+      const windowEl = overlay?.querySelector('.cw-window');
+      const foot = overlay?.querySelector('.cw-foot');
+      if (windowEl && foot) windowEl.insertBefore(columns, foot);
+    }
+    if (multiBar) {
+      const decodeCard = overlay?.querySelector('.cw-decode-card');
+      const panel = $('#cwMultiPanel');
+      if (decodeCard && panel) decodeCard.insertBefore(multiBar, panel);
+    }
+    if (rowActions) overlay?.querySelector('.cw-macro-tools')?.appendChild(rowActions);
+    if (integrated) integrated.hidden = true;
+    screen?.classList.remove('cw-integrated');
+    if (overlay) overlay.hidden = true;
+    state.cw.integrated = false;
+    requestAnimationFrame(() => {
+      resizeScope();
+      markScopeDirty();
+      drawScope();
+    });
+  }
+
   function openCwWindow() {
     const overlay = $('#cwOverlay');
     if (!overlay) return;
+    if (state.cw.open) return;
     if (state.rtty.open) closeRttyWindow({ restore: false });
     if (state.sstv.open) closeSstvWindow({ restore: false });
     if (state.js8.open) closeJs8Window({ restore: false });
@@ -8830,10 +8950,11 @@
     state.cw.needsFilter = true;
     state.cw.dismissed = false;
     state.cw.vfoDir = cwModeDir(state.snapshot);
-    overlay.hidden = false;
-    // Le mode est intégré à l'écran : on conserve le défilement de la page
-    // (utile en portrait) au lieu de le verrouiller comme une modale.
-    embedModeOverlay(overlay);
+    // Le mode CW est maintenant intégré à l'écran principal : on réutilise
+    // le scope RF d'origine, les touches d'écran et les panneaux de décodage
+    // et d'émission existants, sans fenêtre dédiée avec un second spectre.
+    overlay.hidden = true;
+    enterCwIntegrated();
     refreshAudioTap();
     updateCwMeta(state.snapshot);
     updateCwTxUi();
@@ -8852,8 +8973,8 @@
     state.cw.open = false;
     if (state.openAlign?.mode === 'CW') state.openAlign = null;
     state.cw.dismissed = isCwMode(state.snapshot?.radio?.mode);
+    leaveCwIntegrated();
     overlay.hidden = true;
-    releaseModeOverlay(overlay);
     refreshAudioTap();
     state.cw.decoder?.reset();
     void stopCwServerRx();
@@ -8895,6 +9016,9 @@
     }
     setText('cwVfoLabel', 'VFO ' + (S.radio.vfo || 'A'));
     setText('cwFreq', fmtHz(roundTuneHz(S.radio.freq, S)));
+    setText('cwIntVfoLabel', 'VFO ' + (S.radio.vfo || 'A'));
+    setText('cwIntFreq', fmtHz(roundTuneHz(S.radio.freq, S)));
+    setText('cwIntVfoB', S.radio.freqB ? fmtHz(roundTuneHz(S.radio.freqB, S)) : '—');
     setText('cwScopeState', S.scope?.trueData ? (S.scope.stale ? 'SCOPE PÉRIMÉ' : 'SCOPE RF CI-V') : 'SCOPE INDISPONIBLE');
     setText('cwAudioState', state.cw.audioError
       ? 'AUDIO CW INDISPONIBLE'
@@ -9317,21 +9441,23 @@
   function drawSpectrumRail(ctx, W, specH, center, span, topDbm, bottomDbm, options = {}) {
     const desktopLabels = options.desktopLabels ?? document.body.classList.contains('desktop-shell');
     const fit = options.fit === true;
+    const thinLabels = options.thinLabels === true;
     const compactLabels = options.compactLabels ?? W < (fit
       ? (desktopLabels ? 660 : 560)
       : (desktopLabels ? 900 : 660));
-    let gradSize = desktopLabels ? 16 : 11;
-    let dbSize = desktopLabels ? 16 : 10;
+    let gradSize = thinLabels ? clamp(Math.round(specH * 0.14), 6, 9) : (desktopLabels ? 16 : 11);
+    let dbSize = thinLabels ? clamp(Math.round(specH * 0.11), 5, 8) : (desktopLabels ? 16 : 10);
     if (fit) {
       const cap = Math.max(7, Math.floor((specH - 18) / 6));
       gradSize = Math.min(gradSize, cap);
       dbSize = Math.min(dbSize, cap);
     }
+    const labelWeight = thinLabels ? 400 : 600;
     ctx.textBaseline = 'bottom';
-    ctx.font = `600 ${gradSize}px "DejaVu Sans Mono", monospace`;
-    ctx.fillStyle = '#ffb03a';
+    ctx.font = `${labelWeight} ${gradSize}px "DejaVu Sans Mono", monospace`;
+    ctx.fillStyle = thinLabels ? '#d3a65e' : '#ffb03a';
     ctx.strokeStyle = 'rgba(2, 7, 10, .88)';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = thinLabels ? 1 : 3;
     for (let i = 0; i <= 6; i++) {
       if (compactLabels && i % 2 === 1) continue;
       const x = (i / 6) * W;
@@ -9342,18 +9468,21 @@
       else ctx.textAlign = 'center';
       const lx = clamp(x, 3, W - 3);
       const ly = specH - (desktopLabels ? 12 : 9);
-      ctx.strokeText(label, lx, ly);
+      if (!thinLabels) ctx.strokeText(label, lx, ly);
       ctx.fillText(label, lx, ly);
       ctx.beginPath();
-      ctx.strokeStyle = 'rgba(255, 176, 58, .72)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = thinLabels ? 'rgba(255, 176, 58, .5)' : 'rgba(255, 176, 58, .72)';
+      ctx.lineWidth = thinLabels ? .8 : 1.2;
       ctx.moveTo(Math.round(x) + .5, specH - 6);
       ctx.lineTo(Math.round(x) + .5, specH);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(2, 7, 10, .88)';
-      ctx.lineWidth = 3;
+      if (!thinLabels) {
+        ctx.strokeStyle = 'rgba(2, 7, 10, .88)';
+        ctx.lineWidth = 3;
+      }
     }
-    ctx.font = `600 ${dbSize}px "DejaVu Sans Mono", monospace`;
+    ctx.fillStyle = thinLabels ? '#b88a58' : '#ffb03a';
+    ctx.font = `${labelWeight} ${dbSize}px "DejaVu Sans Mono", monospace`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     for (let i = 0; i <= 4; i++) {
@@ -9364,7 +9493,7 @@
         ? dbTop + (i / 4) * (dbBottom - dbTop)
         : Math.min(specH - (desktopLabels ? 42 : 32), (i / 4) * specH + 6);
       const label = dbm + ' dB';
-      ctx.strokeText(label, 3, ly);
+      if (!thinLabels) ctx.strokeText(label, 3, ly);
       ctx.fillText(label, 3, ly);
     }
     ctx.lineWidth = 1;
@@ -10937,6 +11066,7 @@
     renderKnobs(S);
     renderKeys(S);
     renderPtt(S);
+    updateBeepRogerUi(S);
     renderScopeHud(S);
     renderBadges(S);
     renderFooter(S);
@@ -11446,14 +11576,13 @@
   // quelques centaines de millisecondes. Le PTT reste actif jusqu'à la fin.
   function startRogerBeep(source) {
     if (state.beepRoger.timer) return true;
-    const profile = beepRogerProfile();
-    if (profile === 'off') return false;
     const S = state.snapshot;
     const tx = state.txAudio;
     const api = window.ShackCoreBeepRoger;
     if (!S || !api?.schedule) return false;
-    if (!VOICE_MODES.has(String(S.radio?.mode || '').toUpperCase())) return false;
-    if (decoderWindowOpen()) return false;
+    if (!rogerBeepAllowed(S)) return false;
+    const profile = beepRogerProfile();
+    if (profile === 'off') return false;
     if (!tx?.active || !tx.ctx || !tx.source || !tx.inputGainNode) return false;
     const target = tx.remoteProcessor || tx.outputGainNode;
     if (!target) return false;
@@ -12539,6 +12668,7 @@
     setText('txCardAlc', Math.round((S.meter.alc || 0) * 100) + ' %');
     setText('txCardComp', Math.round((S.meter.comp || 0) * 100) + ' %');
     renderModeSmeter(S);
+    renderCwIntegratedMeters(S);
   }
 
   function paintMeterBar(fractions) {
@@ -13712,7 +13842,7 @@
     // Waterfall.
     drawScopeWaterfall(ctx, sc, W, waterTop, waterH);
 
-    drawSpectrumRail(ctx, W, specH, center, span, topDbm, bottomDbm, { desktopLabels });
+    drawSpectrumRail(ctx, W, specH, center, span, topDbm, bottomDbm, { desktopLabels, thinLabels: document.getElementById('screen')?.classList.contains('cw-integrated') });
     ctx.lineWidth = 1;
 
     // Curseur.
@@ -13909,6 +14039,8 @@
   let audioTestToken = 0;
   let audioRefreshSeq = 0;
   let audioRefreshTimer = null;
+  let audioBluetoothTried = new Set();
+  let audioBluetoothPending = false;
   // Mémoire des périphériques : les deviceId changent parfois d'une session à
   // l'autre (autorisation micro « une seule fois », appareil rebranché…), on
   // conserve donc aussi les libellés pour retrouver le choix précédent.
@@ -14058,8 +14190,92 @@
       if (res?.ok && res.unmuted) {
         toast('Sortie du PC activée (démutée) : ' + wanted, 'info', 3000);
       }
+      if (res?.bluetooth?.changed) {
+        const detail = res.bluetooth.results?.find((item) => item.changed)?.label || wanted;
+        toast('Micro Bluetooth activé : ' + detail, 'info', 4000);
+        // Le profil HFP recrée le nœud Bluetooth : on relit la liste pour
+        // afficher le microphone et réappliquer la sortie si elle a changé.
+        setTimeout(() => {
+          refreshAudioDevices().then(() => {
+            if (state.audio.active) applyOutputSink();
+          }).catch(() => {});
+        }, 350);
+      }
     } catch (_) {
       // Le serveur local n'a pas pu démuter la sortie (pactl absent, autre OS…).
+    }
+  }
+
+  function bluetoothOutputCandidates(inputs, outputs) {
+    const inputLabels = new Set((Array.isArray(inputs) ? inputs : [])
+      .map((device) => audioMemory.normalizeLabel(device?.label || '')).filter(Boolean));
+    const candidates = [];
+    const seen = new Set();
+    for (const device of Array.isArray(outputs) ? outputs : []) {
+      const label = typeof device?.label === 'string' ? device.label.trim() : '';
+      const key = audioMemory.normalizeLabel(label);
+      if (!key || seen.has(key) || inputLabels.has(key) || audioBluetoothTried.has(key)) continue;
+      if (!/headset|casque|écouteur|ecouteur|bluetooth|airpods|earbud|inrico|\bb0[12]\b|b0[12]ptt|b02ptt|\bptt\b/i.test(label)) continue;
+      seen.add(key);
+      candidates.push(label);
+      if (candidates.length >= 4) break;
+    }
+    return candidates;
+  }
+
+  async function prepareBluetoothInputs(inputs, outputs) {
+    if (state.remoteAudio || state.clientLocal === false || audioBluetoothPending) return;
+    const labels = bluetoothOutputCandidates(inputs, outputs);
+    if (!labels.length) return;
+    for (const label of labels) audioBluetoothTried.add(audioMemory.normalizeLabel(label));
+    audioBluetoothPending = true;
+    try {
+      const res = await api('/api/audio/bluetooth', { labels });
+      if (res?.changed) {
+        const detail = res.results?.find((item) => item.changed)?.label || labels[0];
+        toast('Micro Bluetooth activé : ' + detail, 'info', 4000);
+        // Le nœud Bluetooth est recréé en HFP : relire la liste pour faire
+        // apparaître le microphone (et le présélectionner), puis réappliquer
+        // la sortie si elle a changé d'identifiant.
+        setTimeout(() => {
+          refreshAudioDevices().then(() => {
+            if (state.audio.active) applyOutputSink();
+          }).catch(() => {});
+        }, 350);
+      }
+    } catch (_) {
+      // Poste distant, pactl absent ou aucun casque Bluetooth : le bouton
+      // manuel reste disponible pour réessayer à la demande.
+    } finally {
+      audioBluetoothPending = false;
+    }
+  }
+
+  async function activateBluetoothMicrophone() {
+    if (state.remoteAudio || state.clientLocal === false) return;
+    const labels = [];
+    const selected = $('#audioOutputDevice')?.selectedOptions?.[0]?.textContent?.trim();
+    if (selected) labels.push(selected);
+    for (const device of state.audio.devices?.outputs || []) {
+      const label = typeof device?.label === 'string' ? device.label.trim() : '';
+      if (label) labels.push(label);
+    }
+    const unique = [...new Set(labels)].slice(0, 8);
+    try {
+      const res = await api('/api/audio/bluetooth', { labels: unique, all: true });
+      if (res?.changed) {
+        const detail = res.results?.find((item) => item.changed)?.label || 'casque Bluetooth';
+        toast('Micro Bluetooth activé : ' + detail, 'info', 4000);
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        await refreshAudioDevices();
+        if (state.audio.active) await applyOutputSink();
+      } else if (res?.ok) {
+        toast('Le micro Bluetooth est déjà disponible.', 'info', 3500);
+      } else {
+        toast('Aucun casque Bluetooth détecté.', 'warn', 5000);
+      }
+    } catch (err) {
+      toast('Micro Bluetooth : ' + (err.message || ''), 'error', 5000);
     }
   }
 
@@ -14120,6 +14336,8 @@
     const remote = state.clientLocal === false;
     state.remoteAudio = remote;
     document.body.classList.toggle('remote-control', remote);
+    const bluetoothButton = $('#audioBluetoothMic');
+    if (bluetoothButton) bluetoothButton.hidden = remote;
     updateHeadlessAudioWarning();
     if (remote) refreshAudioDevices();
   }
@@ -14259,7 +14477,11 @@
     if (mon) mon.checked = a.monitor;
 
     renderPcVolume();
-    $('#audioRefresh')?.addEventListener('click', refreshAudioDevices);
+    $('#audioRefresh')?.addEventListener('click', () => {
+      audioBluetoothTried.clear();
+      refreshAudioDevices();
+    });
+    $('#audioBluetoothMic')?.addEventListener('click', activateBluetoothMicrophone);
     $('#audioGoTx')?.addEventListener('click', () => {
       $('#audioTxCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -14357,6 +14579,7 @@
 
     if (navigator.mediaDevices?.addEventListener) {
       navigator.mediaDevices.addEventListener('devicechange', () => {
+        audioBluetoothTried.clear();
         if (audioRefreshTimer) clearTimeout(audioRefreshTimer);
         audioRefreshTimer = setTimeout(() => {
           audioRefreshTimer = null;
@@ -14557,7 +14780,17 @@
           || (state.txAudio.micLabel && d.label === state.txAudio.micLabel));
         const currentMicLabel = currentMic?.label || state.txAudio.micLabel || '';
         const headsetMic = /headset|casque|écouteur|ecouteur|bluetooth|airpods|earbud/i.test(currentMicLabel);
-        const speakerphone = settingsPortrait()
+        // Un casque Bluetooth exposé en sortie sur un smartphone peut fournir
+        // le micro via le canal SCO alors que Chrome ne le liste pas. Ne pas
+        // forcer « Speakerphone » dans ce cas : le micro système par défaut
+        // laisse Android router la capture vers le casque.
+        const bluetoothOutput = generalOutputs.some((d) =>
+          /bluetooth|inrico|\bb0[12]\b|b0[12]ptt|b02ptt|\bptt\b/i.test(d.label || ''));
+        if (bluetoothOutput && /speakerphone|haut-parleur|\bspeaker\b/i.test(currentMicLabel)) {
+          state.txAudio.micId = '';
+          state.txAudio.micLabel = '';
+        }
+        const speakerphone = settingsPortrait() && !bluetoothOutput
           ? generalInputs.find((d) => /speakerphone|haut-parleur|\bspeaker\b/i.test(d.label || ''))
           : null;
         if (!headsetMic) {
@@ -14567,11 +14800,28 @@
           } else if (!state.txAudio.micId) {
             const pcMic = generalInputs.find((d) =>
               /micro|mic\b|headset/i.test(d.label || '') && !/family\s*17h|family\s*19h/i.test(d.label || ''))
-              || generalInputs.find((d) => !/default|communications/i.test(d.label || ''));
+              || generalInputs.find((d) => !/default|communications/i.test(d.label || '')
+                && !(bluetoothOutput && /speakerphone|haut-parleur|\bspeaker\b/i.test(d.label || '')));
             if (pcMic) {
               state.txAudio.micId = pcMic.deviceId;
               state.txAudio.micLabel = pcMic.label || '';
             }
+          }
+        }
+        // Un micro Bluetooth (INRICO B01, B02PTT, casque HFP) vient d'être
+        // exposé par le profil téléphonie : le préférer, en priorité celui
+        // qui porte le même nom que la sortie d'écoute sélectionnée.
+        if (!headsetMic) {
+          const pairedMic = state.audio.outputLabel
+            ? generalInputs.find((d) => audioMemory.normalizeLabel(d.label || '')
+              === audioMemory.normalizeLabel(state.audio.outputLabel))
+            : null;
+          const bluetoothMic = generalInputs.find((d) =>
+            /bluetooth|inrico|\bb0[12]\b|b0[12]ptt|b02ptt|\bptt\b|hfp|hsp|mains-libres/i.test(d.label || ''));
+          const namedMic = pairedMic || bluetoothMic;
+          if (namedMic) {
+            state.txAudio.micId = namedMic.deviceId;
+            state.txAudio.micLabel = namedMic.label || '';
           }
         }
       }
@@ -14590,7 +14840,7 @@
       if (visible && !state.audio.outputChosen && !state.audio.outputId) {
         const notCodec = (d) => !/usb audio|codec|uac|pcm2901/i.test(d.label || '')
           && !monitorOutputRe.test(d.label || '');
-        const pcOut = generalOutputs.find((d) => notCodec(d) && /casque|headset|écouteur|speaker|haut-parleur/i.test(d.label || ''))
+        const pcOut = generalOutputs.find((d) => notCodec(d) && /casque|headset|écouteur|speaker|haut-parleur|bluetooth|inrico|\bb0[12]\b|b0[12]ptt|b02ptt|\bptt\b/i.test(d.label || ''))
           || generalOutputs.find((d) => notCodec(d) && /analog|analogue|family|pci|hdmi|displayport/i.test(d.label || ''));
         if (pcOut) {
           state.audio.outputId = pcOut.deviceId;
@@ -14627,6 +14877,9 @@
         // Mémorise aussi les libellés côté station (stockage navigateur
         // volatile) pour retrouver la sortie audio à la prochaine session.
         if (!state.remoteAudio) saveAudioLabels();
+        // Un casque Bluetooth visible en sortie mais sans micro : basculer
+        // sa carte en HFP pour faire apparaître le microphone.
+        prepareBluetoothInputs(generalInputs, generalOutputs);
       }
 
       if (!visible) {
@@ -15236,8 +15489,9 @@
     try { localStorage.setItem(BEEP_ROGER_PROFILE_STORAGE, beepRogerProfile()); } catch (_) {}
   }
 
-  function updateBeepRogerUi() {
-    const profile = beepRogerProfile();
+  function updateBeepRogerUi(S = state.snapshot) {
+    const available = rogerBeepAllowed(S);
+    const profile = available ? beepRogerProfile() : 'off';
     const label = BEEP_ROGER_PROFILE_LABELS[profile] || BEEP_ROGER_PROFILE_LABELS.off;
     const el = $('#beepRogerLabel');
     if (el) {
@@ -15246,8 +15500,16 @@
     }
     const btn = $('#beepRogerBtn');
     if (btn) {
+      const guestLocked = btn.classList.contains('guest-disabled');
       btn.classList.toggle('profile-active', profile !== 'off');
+      btn.classList.toggle('mode-disabled', !available);
       btn.dataset.profile = profile;
+      btn.disabled = !available || guestLocked;
+      btn.title = available
+        ? i18nText('BEEP ROGER : cliquer pour changer de profil')
+        : i18nText('BEEP ROGER') + ' : ' + i18nText('DÉSACTIVÉ');
+      if (!available) btn.setAttribute('aria-disabled', 'true');
+      else if (!guestLocked) btn.removeAttribute('aria-disabled');
     }
   }
 
@@ -15258,6 +15520,7 @@
   }
 
   function cycleBeepRogerProfile() {
+    if (!rogerBeepAllowed()) return;
     const current = beepRogerProfile();
     const next = BEEP_ROGER_PROFILE_ORDER[(BEEP_ROGER_PROFILE_ORDER.indexOf(current) + 1) % BEEP_ROGER_PROFILE_ORDER.length];
     setBeepRogerProfile(next);
@@ -17129,7 +17392,7 @@
       }
     }
     if (state.txAudio.active) drawTxAudio(ts);
-    if (state.cw.open) drawCwSpectrum(ts);
+    if (state.cw.open && !state.cw.integrated) drawCwSpectrum(ts);
     if (state.rtty.open) drawRttySpectrum(ts);
     if (state.sstv.open) drawSstvSpectrum(ts);
     if (state.js8.open) drawJs8Spectrum(ts);

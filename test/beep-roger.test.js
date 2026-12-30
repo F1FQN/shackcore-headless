@@ -54,8 +54,7 @@ test('Le générateur produit un point CW ou la lettre K', () => {
 
 test('Le beep est injecté dans la sortie TX et programme un PTT différé', () => {
   assert.match(app, /function startRogerBeep\(source\)/);
-  assert.match(app, /VOICE_MODES\.has\(String\(S\.radio\?\.mode \|\| ''\)\.toUpperCase\(\)\)/);
-  assert.match(app, /if \(decoderWindowOpen\(\)\) return false;/);
+  assert.match(app, /if \(!rogerBeepAllowed\(S\)\) return false;/);
   assert.match(app, /const target = tx\.remoteProcessor \|\| tx\.outputGainNode;/);
   assert.match(app, /tx\.source\.disconnect\(tx\.inputGainNode\)/);
   assert.match(app, /api\.schedule\(tx\.ctx, target, profile\)/);
@@ -63,6 +62,22 @@ test('Le beep est injecté dans la sortie TX et programme un PTT différé', () 
   assert.match(app, /setPtt\(false, releaseSource, \{ skipRoger: true \}\)/);
   assert.match(app, /if \(immediate\) stopRogerBeep\(\);\s*\n\s*else if \(startRogerBeep\(source\)\) return;/);
   assert.match(app, /BEEP_ROGER_SAFETY_SOURCES = new Set\(\['blur', 'hidden', 'escape', 'shutdown'\]\)/);
+});
+
+test('Le Roger beep est désactivé hors des modes voix simples', () => {
+  // Seuls LSB, USB, AM et FM sont des modes voix simples ; les modes DATA
+  // (PKTUSB/PKTLSB/AM-D/FM-D) et toutes les fenêtres de décodage sont exclus.
+  assert.match(app, /const VOICE_MODES = new Set\(\['USB', 'LSB', 'AM', 'FM'\]\);/);
+  assert.match(app, /function rogerBeepAllowed\(S = state\.snapshot\)/);
+  assert.match(app, /VOICE_MODES\.has\(String\(S\?\.radio\?\.mode \|\| ''\)\.toUpperCase\(\)\) && !decoderWindowOpen\(\)/);
+  assert.match(app, /function updateBeepRogerUi\(S = state\.snapshot\)/);
+  assert.match(app, /const available = rogerBeepAllowed\(S\);/);
+  assert.match(app, /const profile = available \? beepRogerProfile\(\) : 'off';/);
+  assert.match(app, /btn\.classList\.toggle\('mode-disabled', !available\);/);
+  assert.match(app, /btn\.disabled = !available \|\| guestLocked;/);
+  assert.match(app, /if \(!rogerBeepAllowed\(\)\) return;/);
+  assert.match(app, /updateBeepRogerUi\(S\);/);
+  assert.match(css, /\.beep-key\.mode-disabled/);
 });
 
 test('Le bouton BEEP ROGER est neutralisé pour le profil SWL', () => {

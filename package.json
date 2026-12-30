@@ -1,6 +1,6 @@
 {
   "name": "shackcore-headless",
-  "version": "1.0.44",
+  "version": "1.0.45",
   "private": true,
   "description": "Serveur de pilotage CAT et audio pour émetteurs compatibles Hamlib",
   "main": "server.js",
@@ -8,8 +8,9 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "bt-ptt-client": "node tools/bluetooth-ptt-client.js",
     "test": "node --test test/",
-    "check": "node --check server.js && for f in lib/*.js; do node --check \"$f\" || exit 1; done && node --check public/audio-devices.js && node --check public/auth-i18n.js && node --check public/app.js && node --check public/voice-processor.js && node --check public/beep-roger.js && node --check public/rade-spectrum.js",
+    "check": "node --check server.js && for f in lib/*.js; do node --check \"$f\" || exit 1; done && node --check public/audio-devices.js && node --check public/auth-i18n.js && node --check public/app.js && node --check public/voice-processor.js && node --check public/beep-roger.js && node --check public/rade-spectrum.js && node --check tools/bluetooth-ptt-client.js && sh -n tools/run-bt-ptt-client.sh && sh -n tools/install-bt-ptt-client-autostart.sh",
     "upstream": "node tools/check-upstreams.js"
   },
   "engines": {

@@ -4,7 +4,7 @@
 
 Diseñado por **Patrick (F1FQN)** con la asistencia de la IA **DeepSeek Flash**.
 
-**Versión documentada: 1.0.44** · **Licencia: AGPL-3.0-only** · **Servidor: Linux x86_64 y Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
+**Versión documentada: 1.0.45** · **Licencia: AGPL-3.0-only** · **Servidor: Linux x86_64 y Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Presentación
 
@@ -12,7 +12,7 @@ ShackCore es un software cliente-servidor de control de transceptores. El servid
 
 El software permite el control local, el control remoto en la red local y el control a distancia por Internet. El acceso remoto está protegido con contraseña y el perfil SWL permite, opcionalmente, compartir la recepción en modo de solo escucha.
 
-## Novedades de la 1.0.44
+## Novedades de la 1.0.45
 
 - **Almacenamiento central de medios** en `~/ShackCore` (o `SHACKCORE_MEDIA_DIR` / `mediaRoot`): `SSTV/rx`, `SSTV/tx`, `CQ/tx`, `RECORDER/rx`, `DIFFUSION/tx`; migración automática de las antiguas carpetas SSTV/CQ y de los CQ de voz;
 - **Bibliotecas de medios integradas**: galería e imágenes SSTV TX, CQ, difusión y grabaciones, con importación por arrastrar y soltar; se abren dentro de la zona del modo que las lanza;
@@ -39,8 +39,10 @@ El software permite el control local, el control remoto en la red local y el con
 - alcance RF real del IC-7300, waterfall y autocalibración;
 - scope 3D en perspectiva, waterfall 2D, cursor y banda pasante sincronizados, colores alineados con el waterfall;
 - botón SCOPE 2D/3D, media dedicada del waterfall OFF/×2/×4/×8 y 60 m protegido del bloqueo mediante paso automático a CENTER;
-- AUDIO y MENÚ integrados en la pantalla principal, con perfiles de voz y BEEP ROGER;
-- ventanas de modo CW, RTTY, SSTV, JS8, Mercury y RADE integradas en la pantalla del transceptor, con herramientas LOG, MACROS y AYUDA flotantes;
+- AUDIO y MENÚ integrados en la pantalla principal, con perfiles de voz y BEEP ROGER; el BIP ROGER solo está activo en LSB, USB, AM y FM;
+- modo CW integrado en la pantalla principal con el scope RF original, decodificación y emisión en la misma vista;
+- ventanas de modo RTTY, SSTV, JS8, Mercury y RADE integradas en la pantalla del transceptor, con herramientas LOG, MACROS y AYUDA flotantes;
+- PTT y micrófono Bluetooth (INRICO B01/B02) mediante HFP/SPP o relé en el PC del navegador;
 - rejilla VFO de 100 Hz por defecto, paso fino de 10 Hz con RIT/XIT o tras autocalibración, e indicadores AGC F/M/S;
 - AYUDA de modos completa y traducida a cinco idiomas, con documentación de los botones;
 - subventanas flotantes JS8 Inbox y FreeDV Reporter; las bibliotecas de medios permanecen dentro de la zona del modo;
@@ -79,6 +81,7 @@ El software permite el control local, el control remoto en la red local y el con
 - navegador web reciente;
 - Hamlib 5 está incluido en el AppImage: no hace falta instalar Hamlib;
 - PulseAudio o PipeWire con `parec` y `pacat` para el puente de audio del servidor;
+- para el botón PTT Bluetooth (INRICO B01/B02): `bluez`, `python3`; la imagen Raspberry Pi concede `CAP_NET_RAW` al servicio para el monitor Bluetooth del kernel; sin esa capacidad, WirePlumber/PipeWire con el diario systemd (`wpctl`, `journalctl`); la vía SPP usa también `python3-dbus` y `python3-gi`;
 - usuario miembro del grupo `dialout` para acceder al puerto serie USB.
 
 ```bash
@@ -88,6 +91,18 @@ sudo usermod -aG dialout "$USER"
 Cierre y vuelva a abrir la sesión después de añadir el grupo `dialout`.
 
 Para el acceso remoto por Internet, el servidor debe ser accesible en el puerto HTTPS **7388**: redirección de puertos en el router o acceso mediante VPN.
+
+### Lado navegador remoto
+
+Cuando el B01/B02 está emparejado con el PC del navegador y ShackCore se ejecuta
+en otra máquina, el servidor no ve ese Bluetooth. En el PC del navegador, en la
+sesión gráfica, con Node.js y `xdotool`, ejecutar
+`node tools/bluetooth-ptt-client.js`. El relé escucha el HFP local y simula la
+barra espaciadora; mantener la pestaña de ShackCore en primer plano, sin un
+campo de texto activo. Si el servidor y el navegador están en el mismo PC, el relé se suspende automáticamente (si lo inicia el autostart). Para iniciarlo automáticamente en cada inicio de sesión:
+`tools/install-bt-ptt-client-autostart.sh` (retirar con `--remove`).
+
+El relé consulta `/api/health` en `127.0.0.1:7300` y `127.0.0.1:7388`: si detecta un servidor ShackCore local, se suspende automáticamente y reanuda en cuanto ese servidor desaparece. La entrada de autostart permanece instalada.
 
 ### Lado transceptor
 
@@ -117,14 +132,14 @@ Encienda el transceptor. Déjelo en espera o apagado según su procedimiento hab
 Desde una terminal:
 
 ```bash
-cd /ruta/a/ShackCore_Headless_1.0.44
-chmod +x ShackCore_Headless_1.0.44.AppImage
-./ShackCore_Headless_1.0.44.AppImage
+cd /ruta/a/ShackCore_Headless_1.0.45
+chmod +x ShackCore_Headless_1.0.45.AppImage
+./ShackCore_Headless_1.0.45.AppImage
 ```
 
 El AppImage también puede iniciarse desde el entorno gráfico. Al hacer doble clic se abre automáticamente una ventana de terminal.
 
-El paquete incluye además el lanzador portátil `ShackCore_Headless_1.0.44`, útil cuando FUSE no está disponible.
+El paquete incluye además el lanzador portátil `ShackCore_Headless_1.0.45`, útil cuando FUSE no está disponible.
 
 ### 3. Seguir el asistente interactivo
 

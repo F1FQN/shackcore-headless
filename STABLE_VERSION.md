@@ -1,5 +1,47 @@
 # Version de référence
 
+## Version préparée localement : 1.0.45 — 2026-12-31
+
+La version **1.0.45** est préparée localement. **Elle n’est pas publiée** sur le
+site `shackcore.eu` ni sur GitHub ; la version publiée reste la **1.0.44**.
+Aucun `git push`, aucune release GitHub et aucun déploiement du site n’ont été
+effectués.
+
+- branche : `main` (commit local)
+- tag local : `v1.0.45`
+- paquet PC : `dist/ShackCore_Headless_1.0.45.AppImage`
+- paquet complet : `dist/ShackCore_Headless_1.0.45.zip`
+- AppImages Raspberry Pi :
+  - `dist/ShackCore_Headless_1.0.45_arm64.AppImage`
+  - `dist/ShackCore_Headless_1.0.45_arm64-pi5.AppImage`
+- images SD BASE : inchangées pour cette version, base 1.0.36 ; elles
+  installeront l’AppImage ARM64 1.0.45 au démarrage après publication :
+  - `dist/ShackCore_RPi234_ARMv8_BASE.img.xz`
+  - `dist/ShackCore_RPi5_ARMv8_BASE.img.xz`
+- déploiement local : Raspberry Pi 4 mise à jour en 1.0.45 le 31 décembre
+  2026 depuis l’AppImage ARM64 locale ; site et GitHub non publiés ;
+- documentation : cinq manuels PDF (FR, EN, ES, IT, PT) et cinq fiches de
+  fonctionnement 1.0.45.
+- archive de sources : `dist/shackcore-1.0.45-source.tar.gz`.
+
+Cette version ajoute notamment :
+
+- le **Roger beep** limité aux modes voix simples LSB, USB, AM et FM ; il est
+  automatiquement OFF et neutralisé en CW, RTTY, SSTV, JS8, RADE, Mercury,
+  DATA et les autres modes ;
+- le **mode CW intégré à l’écran principal** : scope RF et waterfall d’origine
+  réduits, graduations fines, en-tête VFO/bargraphes S-mètre/PO/ALC, décodage
+  et émission dans la même vue, sans fenêtre dédiée ni second spectrographe ;
+- le **PTT et le micro Bluetooth** (INRICO B01/B02) : lecture HFP/SPP côté
+  serveur, micro HFP, relais du bouton PTT sur le PC du navigateur et
+  installation automatique de ce relais ;
+- les traductions du nouveau libellé de scope.
+
+Validation : **402 tests réussis** ; `npm run check` réussi ; AppImages x86_64,
+ARM64 et ARM64 Pi 5 construites ; vérification locale de l’interface CW et du
+Roger beep avec un rigctld factice ; Raspberry Pi 4 mise à jour localement en
+1.0.45. Aucune validation radio réelle n’a été effectuée dans ce lot.
+
 ## Version publiée : 1.0.44 — 2026-12-30
 
 La version **1.0.44** est publiée sur le site `shackcore.eu` et sur GitHub

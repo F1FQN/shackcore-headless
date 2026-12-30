@@ -22,11 +22,11 @@ ARM64 Trixie pour RPi234 et RPi5 et intègrent l’AppImage
 `ShackCore_Headless_1.0.36_arm64.AppImage` (ou la variante
 `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` pour l’image RPi5).
 
-## Mise à jour applicative 1.0.44
+## Mise à jour applicative 1.0.45
 
-Les images SD BASE n’ont pas été reconstruites pour 1.0.44. Elles restent
-basées sur l’AppImage 1.0.36 et installent automatiquement l’AppImage ARM64
-1.0.44 au démarrage via `shackcore-update`. Leurs dernières révisions
+Les images SD BASE n’ont pas été reconstruites pour 1.0.45. Elles restent
+basées sur l’AppImage 1.0.36 et installeront l’AppImage ARM64 1.0.45 au
+démarrage via `shackcore-update` après publication. Leurs dernières révisions
 (clavier pré-login et ordonnancement du redémarrage après mise à jour) datent
 du 23 décembre 2026. Pour une installation neuve, il suffit de graver l’image
 BASE actuelle puis de laisser la mise à jour s’effectuer.
@@ -191,16 +191,22 @@ partition de démarrage.
 - Avahi (`avahi-daemon`, `avahi-utils`, `libnss-mdns`) avec IPv4 uniquement ;
 - IPv6 désactivé au niveau du noyau et dans Avahi ;
 - PulseAudio en mode système, accessible par le groupe `pulse-access` ;
+- Python 3 (stdlib) pour les relais PTT Bluetooth (moniteur HCI et SPP) ;
 - AppImage ShackCore dans `/opt/shackcore/` ;
 - service `shackcore-headless.service` exécuté avec l’utilisateur
   `shackcore`, utilisant le runtime extrait par l’AppImage et un certificat
-  TLS stable ;
+  TLS stable, avec `CAP_NET_RAW` pour lire passivement le moniteur Bluetooth
+  du noyau (bouton PTT HFP des micros INRICO) ;
 - service `shackcore-update.service`, exécuté avant ShackCore pour vérifier
   l’AppImage et appliquer les mises à jour ARM64 ;
 - service `shackcore-hostname.service` qui applique le nom de la partition
   de démarrage ;
 - service `shackcore-pulseaudio-system.service` ;
 - zram-Swap DietPi et RAMlog conservés.
+
+La capabilité `CAP_NET_RAW` du service ShackCore est nécessaire au bouton PTT
+Bluetooth HFP (moniteur Bluetooth du noyau). Une image antérieure doit être
+régénérée ou son unité `shackcore-headless.service` complétée manuellement.
 
 ## Construire l’image
 

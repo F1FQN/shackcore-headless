@@ -24,3 +24,6 @@ desktop/runtime/
 
 # Dossiers de travail locaux
 var/
+
+__pycache__/
+*.pyc

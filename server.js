@@ -18,7 +18,8 @@ const { RigManager } = require('./lib/rig-manager');
 const { fetchManifest } = require('./lib/update-check');
 const { StationReporter } = require('./lib/station-report');
 const { BAND_PLAN, TUNE_STEPS } = require('./lib/radio');
-const { unmuteOutput } = require('./lib/system-audio');
+const { unmuteOutput, ensureBluetoothInputs } = require('./lib/system-audio');
+const { BluetoothPtt } = require('./lib/bluetooth-ptt');
 const { FreeDvReporter } = require('./lib/freedv-reporter');
 const { AudioBridge } = require('./lib/audio-bridge');
 const { MercuryBridge } = require('./lib/mercury-bridge');
@@ -131,6 +132,10 @@ const RECORDER_DIR = MEDIA_PATHS.recorderRx;
 const DIFFUSION_DIR = MEDIA_PATHS.diffusionTx;
 
 const manager = new RigManager(config);
+const bluetoothPtt = new BluetoothPtt({
+  log: (line) => console.log(line),
+  onPtt: (on) => manager.setPtt(on),
+});
 const modeProfiles = new ModeProfileManager(manager);
 const radioClock = new RigClockSync(manager, {
   getTimeZone: () => config.station?.timezone || '',
@@ -1681,7 +1686,10 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ok: true, sstv: sstvServerRx.status(), audio: audioBridge.audioStatus() });
   }
   if (req.method === 'GET' && p === '/api/audio/status') {
-    return json(res, 200, { ok: true, audio: audioBridge.audioStatus() });
+    return json(res, 200, {
+      ok: true,
+      audio: { ...audioBridge.audioStatus(), bluetoothPtt: bluetoothPtt.status() },
+    });
   }
   if (p === '/api/audio/prefs') {
     const session = sessionFromRequest(req, url);
@@ -1721,6 +1729,13 @@ async function handleApi(req, res, url) {
     if (!isLocalClient(req)) return json(res, 403, { ok: false, error: 'Sortie audio du serveur non pilotable à distance.' });
     const body = await readBody(req);
     const result = await unmuteOutput(body?.label);
+    return json(res, result.ok ? 200 : 503, result);
+  }
+  if (req.method === 'POST' && p === '/api/audio/bluetooth') {
+    if (!isLocalClient(req)) return json(res, 403, { ok: false, error: 'Micro Bluetooth du serveur non pilotable à distance.' });
+    const body = await readBody(req);
+    const labels = Array.isArray(body?.labels) ? body.labels : (body?.label ? [body.label] : []);
+    const result = await ensureBluetoothInputs(labels, { all: body?.all === true });
     return json(res, result.ok ? 200 : 503, result);
   }
   if (req.method === 'POST' && p === '/api/reconnect') {
@@ -2547,6 +2562,9 @@ server.listen(PORT, HOST, async () => {
     console.error('[CAT] démarrage impossible :', err.message);
     broadcast('status', { connected: false, error: err.message });
   });
+  bluetoothPtt.start().catch((err) => {
+    console.error('[BT-PTT] démarrage impossible :', err.message);
+  });
   if (config.ui?.sstvAutoSave === true) {
     sstvServerRx.setAutoSave(true);
     sstvServerRx.start();
@@ -2575,6 +2593,7 @@ async function shutdown(signal) {
   } catch (_) {}
   try { stationReporter.stop(); } catch (_) {}
   try { radioClock.stop(); } catch (_) {}
+  try { await bluetoothPtt.stop(); } catch (_) {}
   try { audioBridge.close(); } catch (_) {}
   try { await diffusion.stop(); } catch (_) {}
   try { await mercury.stop(); } catch (_) {}

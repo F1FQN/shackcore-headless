@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <title>CAT Control Desk · Hamlib</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b0f'/%3E%3Cpath d='M7 22V10h4l5 7v-7h4v12h-4l-5-7v7z' fill='%2357e6ff'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=1.0.44">
+<link rel="stylesheet" href="styles.css?v=1.0.45">
 </head>
 <body>
 <div class="auth-gate" id="authGate" hidden>
@@ -362,6 +362,25 @@
                 </button>
                 <button data-screen-action="hold">HOLD</button>
                 <button data-screen-action="meter">METER</button>
+              </div>
+
+              <div class="cw-integrated" id="cwIntegrated" role="region" aria-label="Mode CW intégré" hidden>
+                <header class="cw-int-head">
+                  <div class="cw-int-mode"><small>MODE</small><b>CW</b></div>
+                  <div class="cw-int-vfo"><span id="cwIntVfoLabel">VFO A</span><b id="cwIntFreq">14.074.00</b><small>MHz</small></div>
+                  <div class="cw-int-vfob"><span>VFO B</span><b id="cwIntVfoB">7.074.00</b></div>
+                  <div class="cw-int-bars" aria-label="VU-mètres">
+                    <div class="cw-int-bar-row"><span class="cw-int-bar-label">S-MÈTRE</span><div class="cw-int-bar" id="cwBarS"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="cwBarSVal">—</b></div>
+                    <div class="cw-int-bar-row"><span class="cw-int-bar-label">PO</span><div class="cw-int-bar" id="cwBarPO"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="cwBarPOVal">—</b></div>
+                    <div class="cw-int-bar-row"><span class="cw-int-bar-label">ALC</span><div class="cw-int-bar" id="cwBarALC"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="cwBarALCVal">—</b></div>
+                  </div>
+                  <span class="cw-int-state" id="cwIntState">DEEPCW</span>
+                  <button class="cw-int-close" id="cwIntClose" type="button" aria-label="Fermer la fenêtre CW" title="Fermer le mode CW">✕</button>
+                </header>
+                <div class="cw-int-scope-slot" id="cwIntScopeSlot"></div>
+                <div class="cw-int-softkeys-slot" id="cwIntSoftkeysSlot"><span class="cw-int-scope-label">SCOPE D’ORIGINE</span></div>
+                <div class="cw-int-controls" id="cwIntControls"></div>
+                <div class="cw-int-work" id="cwIntWork"></div>
               </div>
 
               <div class="screen-popover modes" id="modePopover" hidden>
@@ -886,6 +905,7 @@
             <div class="audio-tx-actions">
               <button class="btn primary" id="audioTxEnable">ACTIVER LE MICRO TX</button>
               <button class="btn" id="audioTxDisable">COUPER</button>
+              <button class="btn" id="audioBluetoothMic" type="button" title="Activer le micro d’un casque Bluetooth (profil HFP)">MICRO BLUETOOTH</button>
               <button class="btn tx-ptt" id="audioTxPtt" title="Maintenir pour émettre">PTT · MAINTENIR</button>
               <span class="tx-hint">L'audio n'est envoyé au poste qu'en émission (PTT maintenu).</span>
             </div>
@@ -2357,6 +2377,6 @@
 <script src="i18n.it.js"></script>
 <script src="i18n.pt.js"></script>
 <script src="auth-i18n.js"></script>
-<script src="app.js?v=1.0.44"></script>
+<script src="app.js?v=1.0.45"></script>
 </body>
 </html>

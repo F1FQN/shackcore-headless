@@ -10,6 +10,10 @@ Type=simple
 User=shackcore
 Group=shackcore
 SupplementaryGroups=audio dialout plugdev pulse-access
+# Lecture passive des commandes HFP (bouton PTT Bluetooth) via le moniteur
+# HCI du noyau, comme btmon. Capacité réduite à CAP_NET_RAW.
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
 WorkingDirectory=/home/shackcore/.local/share/shackcore-headless/runtime/app
 Environment=HOME=/home/shackcore
 Environment=PULSE_SERVER=unix:/run/pulse/native

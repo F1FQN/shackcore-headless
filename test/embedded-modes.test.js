@@ -16,7 +16,7 @@ function block(source, startMarker) {
   return source.slice(start, source.indexOf('\n  function ', start + startMarker.length));
 }
 
-test('Tous les modes de décodage utilisent le défilement intégré à l’écran', () => {
+test('Les modes à fenêtre utilisent le défilement intégré ; la CW s’affiche dans l’écran principal', () => {
   for (const marker of [
     'function openRttyWindow()',
     'function closeRttyWindow(',
@@ -33,8 +33,10 @@ test('Tous les modes de décodage utilisent le défilement intégré à l’écr
   ]) {
     assert.ok(app.includes(marker), marker);
   }
-  assert.equal((app.match(/^    embedModeOverlay\(overlay\);/gm) || []).length, 6);
-  assert.equal((app.match(/^    releaseModeOverlay\(overlay\);/gm) || []).length, 6);
+  assert.equal((app.match(/^    embedModeOverlay\(overlay\);/gm) || []).length, 5);
+  assert.equal((app.match(/^    releaseModeOverlay\(overlay\);/gm) || []).length, 5);
+  assert.match(index, /id="cwIntegrated"/);
+  assert.match(app, /enterCwIntegrated\(\)/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay:not\(\[hidden\]\)/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.cw-window \{[\s\S]*?overflow-y: auto;/);
   assert.match(css, /body\.desktop-shell \.screen\.mode-embedded > \.cw-overlay \.cw-window/);

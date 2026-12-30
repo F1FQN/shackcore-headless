@@ -127,6 +127,7 @@ chroot "$ROOT" env DEBIAN_FRONTEND=noninteractive apt-get update
 chroot "$ROOT" env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   avahi-daemon avahi-utils libnss-mdns \
   pulseaudio pulseaudio-utils \
+  python3 \
   ffmpeg \
   fuse3 fuse \
   libatomic1 libasound2t64 libpulse0 libhidapi-hidraw0 libusb-1.0-0 \
