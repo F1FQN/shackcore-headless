@@ -20,8 +20,9 @@ Fréquences balayées : 14,100, 18,110 et 21,150 MHz en CW.
   `EU` sur le signal fort à ~745 Hz.
 - 18,110 MHz : ton fort à 615 Hz (filtre 50 Hz, confiance > 19) ; décodage
   réel partiel `Y` pendant le créneau NCDXF de YV5B.
-- 18,110 MHz, créneau OH2B : tonalités 480 et 615 Hz décodées séparément,
-  aucun texte.
+- 18,110 MHz, créneau OH2B : tonalités 480, 615 et 695 Hz décodées
+  séparément, aucun texte ; le ton le plus fort de la fenêtre était à
+  1 080 Hz.
 - Contre-épreuve synthétique : DeepCW décode `OH2B` à 22 WPM et 615 Hz, donc
   la vitesse des beacons NCDXF n’est pas la cause du décodage partiel.
 
