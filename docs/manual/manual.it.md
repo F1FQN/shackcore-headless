@@ -408,7 +408,7 @@ La schermata include:
 - colonna di sinistra: alimentazione, filtri, memorie, livelli;
 - centro: VFO, frequenza, S-meter, mirino, cascata, tasti;
 - colonna destra: RIT/XIT, volante, modalità, bande, TUNE/PTT;
-- banner inferiore: stato e scorciatoie.
+- banner inferiore: stato e scorciatoie; solo per il proprietario, carico CPU, memoria RAM e spazio libero del supporto multimediale (SD, USB o disco).
 - sotto lo scope: tasti schermo SCOPE, SPECTRUM, AUTO TUNE, SPAN, HOLD e METER;
 
 

@@ -4135,6 +4135,57 @@ body.setup-open { overflow: hidden; }
 
 .rig-foot #footerAppVersion .footer-app-author { color: #8fa7b0; font-weight: 400; }
 
+
+/* Métriques serveur : groupe centré entre CAT et la version du logiciel. */
+.rig-foot { column-gap: 0; }
+.rig-foot #footerCat { max-width: 240px; }
+.rig-foot .status-left {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0;
+}
+.status-cat { display: flex; align-items: center; gap: 9px; min-width: 0; white-space: nowrap; }
+.status-resources {
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.status-resources[hidden] { display: none !important; }
+.res-metric { display: inline-flex; align-items: center; gap: 4px; }
+.res-label {
+  font-family: Inter, 'DejaVu Sans', sans-serif;
+  font-weight: 500;
+  font-size: 7.5px;
+  letter-spacing: .1em;
+  color: #8b98a6;
+}
+.res-value {
+  font-family: 'DejaVu Sans Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 0;
+  color: #c0ccd7;
+  font-variant-numeric: tabular-nums;
+}
+.res-bar {
+  display: inline-block;
+  width: 22px;
+  height: 4px;
+  border-radius: 1px;
+  background: #16323b;
+  overflow: hidden;
+}
+.res-bar i { display: block; width: 0; height: 100%; background: var(--cyan); transition: width .25s ease; }
+.res-bar-free i { background: var(--green); }
+.res-metric.warn .res-bar i { background: var(--amber); }
+.res-metric.crit .res-bar i { background: var(--red); }
+.res-metric.warn .res-value { color: var(--amber); }
+.res-metric.crit .res-value { color: var(--red); }
+.res-sep { width: 1px; height: 11px; background: #22303a; }
+
 /* Bouton de bascule RADEV1 <-> RADEV2 : orange avec halo. */
 #radeSwitch {
   color: #ffb03a;
@@ -4250,6 +4301,11 @@ body.setup-open { overflow: hidden; }
   .rig-foot .status-left { flex: 1 1 100%; order: 2; justify-content: center; overflow: visible; }
   .rig-foot #footerAppVersion { flex: 1 1 100%; order: 1; justify-content: center; font-size: 20px; }
   .rig-foot .status-right { flex: 1 1 100%; order: 3; justify-content: center; flex-wrap: wrap; gap: 6px; }
+  .rig-foot .status-left { display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; }
+  .rig-foot .status-cat { flex: 0 1 auto; min-width: 0; }
+  .rig-foot .status-resources { flex: 0 0 auto; justify-self: auto; justify-content: center; gap: 5px; }
+  .rig-foot .res-sep { display: none; }
+  .rig-foot .res-metric { gap: 3px; }
 }
 
 @media (orientation: portrait) and (max-width: 520px), (max-aspect-ratio: 1/1) and (max-width: 520px) {

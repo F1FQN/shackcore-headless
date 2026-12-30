@@ -494,8 +494,29 @@
 
         <div class="rig-foot" aria-label="État de la station">
           <div class="status-left">
-            <span class="status-dot" id="footerDot"></span>
-            <span id="footerCat">CAT : initialisation…</span>
+            <span class="status-cat">
+              <span class="status-dot" id="footerDot"></span>
+              <span id="footerCat">CAT : initialisation…</span>
+            </span>
+            <div class="status-resources" id="footerResources" hidden aria-label="Ressources du serveur">
+              <span class="res-metric" id="resCpuMetric">
+                <span class="res-label">CPU</span>
+                <span class="res-value" id="resCpuValue">—</span>
+                <span class="res-bar"><i id="resCpuBar"></i></span>
+              </span>
+              <span class="res-sep" aria-hidden="true"></span>
+              <span class="res-metric" id="resRamMetric">
+                <span class="res-label">RAM</span>
+                <span class="res-value" id="resRamValue">—</span>
+                <span class="res-bar"><i id="resRamBar"></i></span>
+              </span>
+              <span class="res-sep" aria-hidden="true"></span>
+              <span class="res-metric" id="resDiskMetric">
+                <span class="res-label" id="resDiskLabel">SD</span>
+                <span class="res-value"><span id="resDiskValue">—</span> <span class="res-disk-unit" id="resDiskUnit">Go libres</span></span>
+                <span class="res-bar res-bar-free"><i id="resDiskBar"></i></span>
+              </span>
+            </div>
           </div>
           <span id="footerAppVersion"><span class="footer-app-name">ShackCore</span> <span class="footer-app-release" id="footerAppRelease">—</span> <span class="footer-app-author" id="footerAppAuthor"></span></span>
           <div class="status-right">

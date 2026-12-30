@@ -352,6 +352,7 @@
       popupCountdown: null,
       guestExpiresAt: 0,
     },
+    system: { timer: null, inFlight: false, data: null },
     settingsOpen: false,
     settingsEmbedded: false,
     settingsMenuOpen: false,
@@ -9083,6 +9084,7 @@
     }
     document.body.classList.toggle('guest-mode', state.auth.role === 'guest');
     document.body.classList.toggle('owner-remote', state.auth.role === 'owner' && !canManageAuth());
+    syncSystemMetrics();
   }
 
   function updateSwlCountdown() {
@@ -9120,6 +9122,119 @@
     }
     applyGuestIdentity();
     applySecurityTranslations();
+  }
+
+  // ------------------------------------------------------- ressources serveur
+  const SYSTEM_GB = 1024 ** 3;
+
+  function systemLocale() {
+    const language = state.auth.language || state.config?.language || 'fr';
+    return ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', pt: 'pt-PT' })[language] || 'fr-FR';
+  }
+
+  function systemNumber(value, digits = 1) {
+    return new Intl.NumberFormat(systemLocale(), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(Number(value) || 0);
+  }
+
+  function setMetricTone(element, warn, critical) {
+    if (!element) return;
+    element.classList.toggle('warn', !!warn && !critical);
+    element.classList.toggle('crit', !!critical);
+  }
+
+  function stopSystemMetrics() {
+    if (state.system.timer) {
+      clearInterval(state.system.timer);
+      state.system.timer = null;
+    }
+  }
+
+  function syncSystemMetrics() {
+    const visible = state.auth.role === 'owner' && !state.auth.pending;
+    const resources = $('#footerResources');
+    if (resources) resources.hidden = !visible;
+    if (!visible) {
+      stopSystemMetrics();
+      return;
+    }
+    if (!state.system.timer) {
+      void refreshSystemMetrics();
+      state.system.timer = setInterval(refreshSystemMetrics, 2000);
+    }
+  }
+
+  function renderSystemMetrics(data) {
+    const cpu = Number.isFinite(Number(data.cpuPercent)) ? Number(data.cpuPercent) : null;
+    const ram = Number.isFinite(Number(data.ramPercent)) ? Number(data.ramPercent) : null;
+    const cpuBar = $('#resCpuBar');
+    const ramBar = $('#resRamBar');
+    const diskBar = $('#resDiskBar');
+    if (cpuBar) cpuBar.style.width = `${Math.max(0, Math.min(100, cpu || 0))}%`;
+    if (ramBar) ramBar.style.width = `${Math.max(0, Math.min(100, ram || 0))}%`;
+    setText('resCpuValue', cpu == null ? '—' : `${Math.round(cpu)} %`);
+    setText('resRamValue', ram == null ? '—' : `${Math.round(ram)} %`);
+    setMetricTone($('#resCpuMetric'), cpu != null && cpu >= 75, cpu != null && cpu >= 90);
+    setMetricTone($('#resRamMetric'), ram != null && ram >= 75, ram != null && ram >= 90);
+
+    const load = Array.isArray(data.loadAvg) ? data.loadAvg.slice(0, 3).map((value) => systemNumber(value, 2)).join(' / ') : '';
+    const cpuMetric = $('#resCpuMetric');
+    if (cpuMetric) cpuMetric.title = `CPU ${cpu == null ? '—' : `${Math.round(cpu)} %`}${load ? ` · ${load}` : ''}`;
+    const ramMetric = $('#resRamMetric');
+    if (ramMetric && data.ramTotalBytes) {
+      const used = data.ramUsedBytes / SYSTEM_GB;
+      const total = data.ramTotalBytes / SYSTEM_GB;
+      ramMetric.title = `RAM ${systemNumber(used, 1)} / ${systemNumber(total, 1)} Go`;
+    }
+
+    const kind = data.mediaKind === 'sd' ? 'SD' : data.mediaKind === 'usb' ? 'USB' : 'DISK';
+    setText('resDiskLabel', kind);
+    const diskMetric = $('#resDiskMetric');
+    const unit = $('#resDiskUnit');
+    const hasDisk = Number.isFinite(Number(data.diskFreeBytes));
+    if (unit) unit.hidden = !hasDisk;
+    if (hasDisk) {
+      setText('resDiskValue', systemNumber(Number(data.diskFreeBytes) / SYSTEM_GB, 1));
+      const freePercent = Number.isFinite(Number(data.diskFreePercent))
+        ? Number(data.diskFreePercent)
+        : (data.diskTotalBytes ? (data.diskFreeBytes / data.diskTotalBytes) * 100 : 0);
+      if (diskBar) diskBar.style.width = `${Math.max(0, Math.min(100, freePercent))}%`;
+      const totalGo = data.diskTotalBytes ? systemNumber(Number(data.diskTotalBytes) / SYSTEM_GB, 1) : null;
+      const freeGo = systemNumber(Number(data.diskFreeBytes) / SYSTEM_GB, 1);
+      if (diskMetric) diskMetric.title = `${kind} · ${freeGo}${totalGo ? ` / ${totalGo}` : ''} Go${data.mediaRoot ? ` · ${data.mediaRoot}` : ''}`;
+      setMetricTone(diskMetric, freePercent <= 15, freePercent <= 5);
+    } else {
+      setText('resDiskValue', '—');
+      if (diskBar) diskBar.style.width = '0%';
+      setMetricTone(diskMetric, false, false);
+      if (diskMetric) diskMetric.title = kind;
+    }
+  }
+
+  async function refreshSystemMetrics() {
+    if (state.auth.role !== 'owner' || state.auth.pending || document.hidden || state.system.inFlight) return;
+    state.system.inFlight = true;
+    try {
+      const data = await api('/api/system');
+      if (!data?.ok) throw new Error(data?.error || 'metrics');
+      if (state.auth.role !== 'owner' || state.auth.pending) return;
+      state.system.data = data;
+      renderSystemMetrics(data);
+    } catch (_) {
+      if (!state.system.data) {
+        setText('resCpuValue', '—');
+        setText('resRamValue', '—');
+        setText('resDiskValue', '—');
+        for (const id of ['resCpuBar', 'resRamBar', 'resDiskBar']) {
+          const bar = $('#' + id);
+          if (bar) bar.style.width = '0%';
+        }
+      }
+    } finally {
+      state.system.inFlight = false;
+    }
   }
 
   function applyGuestIdentity() {
@@ -10361,6 +10476,8 @@
         setText('footerCat', 'CAT : en attente…');
       }
     }
+    const footerCatLabel = $('#footerCat');
+    if (footerCatLabel) footerCatLabel.title = footerCatLabel.textContent || '';
     setText('footerPtt', S.radio.ptt ? 'PTT : ÉMISSION' : 'PTT : RÉCEPTION');
     const footerPtt = $('#footerPtt');
     if (footerPtt) footerPtt.classList.toggle('tx', !!S.radio.ptt);

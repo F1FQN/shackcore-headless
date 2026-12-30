@@ -408,7 +408,7 @@ La pantalla incluye:
 - columna izquierda: fuente de alimentación, filtros, memorias, niveles;
 - centro: VFO, frecuencia, S-metro, SCOPE, cascada, teclas;
 - columna derecha: RIT/XIT, volante, modos, bandas, TUNE/PTT;
-- banner inferior: estado y accesos directos.
+- banner inferior: estado y accesos directos; solo para el propietario, carga de CPU, uso de memoria RAM y espacio libre del soporte de medios (SD, USB o disco).
 - bajo el SCOPE: teclas de pantalla SCOPE, SPECTRUM, AUTO TUNE, SPAN, HOLD y METER;
 
 

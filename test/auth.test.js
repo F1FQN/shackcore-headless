@@ -165,6 +165,14 @@ test('serveur : LAN automatique, onglet unique, SWL, cooldown et snapshot propri
   const stateOwner = await request(base, '/api/state', { tab: 'lan-1', cookie: lanCookie });
   assert.equal(stateOwner.status, 200);
 
+  const systemOwner = await request(base, '/api/system', { tab: 'lan-1', cookie: lanCookie });
+  assert.equal(systemOwner.status, 200);
+  assert.equal(systemOwner.data.ok, true);
+  assert.ok(systemOwner.data.ramTotalBytes > 0);
+  assert.ok(systemOwner.data.diskTotalBytes > 0);
+  assert.ok(['sd', 'usb', 'disk'].includes(systemOwner.data.mediaKind));
+  assert.ok(systemOwner.data.cpuPercent == null || (systemOwner.data.cpuPercent >= 0 && systemOwner.data.cpuPercent <= 100));
+
   const second = await request(base, '/api/auth/session', { tab: 'lan-2', body: {} });
   assert.equal(second.status, 409);
   assert.equal(second.data.error, 'owner_present');
@@ -210,6 +218,12 @@ test('serveur : LAN automatique, onglet unique, SWL, cooldown et snapshot propri
 
     // Le même cookie SWL peut être partagé par plusieurs onglets du même
     // navigateur (iframe de démonstration + nouvel onglet).
+    const guestSystem = await request(remoteBase, '/api/system', {
+      tab: 'remote-1', cookie: guest.cookie,
+    });
+    assert.equal(guestSystem.status, 403);
+    assert.equal(guestSystem.data.error, 'guest_forbidden');
+
     const guestSameBrowser = await request(remoteBase, '/api/auth/session', {
       tab: 'remote-2', cookie: guest.cookie, body: {},
     });

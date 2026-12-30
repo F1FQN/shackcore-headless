@@ -408,7 +408,7 @@ L’écran comporte :
 - colonne gauche : alimentation, filtres, mémoires, niveaux ;
 - centre : VFO, fréquence, S-mètre, scope, waterfall, touches ;
 - colonne droite : RIT/XIT, volant, modes, bandes, TUNE/PTT ;
-- bandeau inférieur : état et raccourcis.
+- bandeau inférieur : état et raccourcis ; pour le propriétaire uniquement, charge CPU, mémoire RAM et espace libre du support média (SD, USB ou disque).
 - sous le scope : touches écran SCOPE, SPECTRUM, AUTO TUNE, SPAN, HOLD et METER ;
 
 

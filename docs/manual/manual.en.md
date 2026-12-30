@@ -408,7 +408,7 @@ The screen includes:
 - left column: power supply, filters, memories, levels;
 - center: VFO, frequency, S-meter, scope, waterfall, keys;
 - right column: RIT/XIT, steering wheel, modes, bands, TUNE/PTT;
-- lower banner: status and shortcuts.
+- lower banner: status and shortcuts; for the owner only, CPU load, RAM usage and free space on the media volume (SD, USB or disk).
 - under the scope: screen softkeys SCOPE, SPECTRUM, AUTO TUNE, SPAN, HOLD and METER;
 
 

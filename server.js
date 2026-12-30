@@ -36,6 +36,7 @@ const {
   listAudioFiles, listImageFiles, deleteMediaFile, resolveMediaFile, writeUniqueMediaFile,
   IMAGE_RE, imageMimeType,
 } = require('./lib/media-store');
+const { getSystemMetrics } = require('./lib/system-metrics');
 const { CwServerRx } = require('./lib/cw-server-rx');
 const { buildSwlReturnSnapshot, buildSwlStartSnapshot } = require('./lib/swl-return');
 const { applyRadioSnapshot, captureRadioSnapshot } = require('./lib/radio-snapshot');
@@ -1416,6 +1417,14 @@ async function handleApi(req, res, url) {
   const p = url.pathname;
   if (req.method === 'GET' && p === '/api/update') {
     return json(res, 200, { ...updateState, launchId: LAUNCH_ID });
+  }
+  if (req.method === 'GET' && p === '/api/system') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    try {
+      return json(res, 200, { ok: true, ...(await getSystemMetrics({ mediaRoot: MEDIA_ROOT })) });
+    } catch (err) {
+      return json(res, 200, { ok: false, error: err.message });
+    }
   }
   if (req.method === 'POST' && p === '/api/privacy') {
     if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });

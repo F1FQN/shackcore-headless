@@ -408,7 +408,7 @@ O ecrã inclui:
 - coluna da esquerda: fonte de alimentação, filtros, memórias, níveis;
 - centro: VFO, frequência, medidor S, mira, cascata, interruptores;
 - coluna direita: RIT/XIT, volante, modos, bandas, TUNE/PTT;
-- banner inferior: estado e atalhos.
+- banner inferior: estado e atalhos; apenas para o proprietário, carga de CPU, memória RAM e espaço livre do suporte de média (SD, USB ou disco).
 - sob o scope: teclas de ecrã SCOPE, SPECTRUM, AUTO TUNE, SPAN, HOLD e METER;
 
 
