@@ -1,6 +1,6 @@
 # Liste des chantiers — ShackCore
 
-Dernière mise à jour : 30 décembre 2026. Version stable de référence : 1.0.43 ; travail en cours vers 1.0.44.
+Dernière mise à jour : 30 décembre 2026. Version stable de référence : 1.0.44 ; prochains chantiers ci-dessous.
 
 Cette liste regroupe les projets fonctionnels reportés ou à planifier. Elle ne
 constitue pas un engagement de version. Les plans de mode (`docs/js8-plan.md`,
@@ -180,6 +180,16 @@ principaux :
 - Manuel IC-7300 : bande passante TX SSB WIDE 100–2900 Hz, COMP, ALC.
 
 ## 6. Points déjà clos — ne pas replanifier
+
+### Livré en 1.0.44
+
+- **Stockage unifié des médias** : racine `~/ShackCore` (ou `SHACKCORE_MEDIA_DIR` / `mediaRoot`), migration des anciens dossiers SSTV/CQ et des CQ vocaux, mode portable USB, import par glisser-déposer.
+- **Bibliothèques média** : galerie SSTV, images SSTV TX, CQ, diffusion et enregistreur ; fenêtres contenues dans la zone du mode.
+- **RADE** : keyer CQ vocal enregistrable (45 s max), bibliothèque CQ côté serveur.
+- **SWL** : état d’écoute par défaut à chaque session, VFO A, restauration des réglages et périphériques audio du propriétaire.
+- **SSTV** : galerie des images reçues et bibliothèque TX.
+- **RTTY** : bauds de 45,45 à 300 Bd et shifts de 170 à 850 Hz.
+
 
 - **Cohérence des modes** : RTTY 60 m en USB, Mercury en DATA au changement de
   bande, voyants LSB/USB/DATA et filtres RTTY en DATA. Couvert par

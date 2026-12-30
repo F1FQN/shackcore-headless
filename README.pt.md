@@ -4,7 +4,7 @@
 
 Concebido por **Patrick (F1FQN)** com a assistência da IA **DeepSeek Flash**.
 
-**Versão documentada: 1.0.43** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
+**Versão documentada: 1.0.44** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Apresentação
 
@@ -12,20 +12,15 @@ O ShackCore é um software cliente-servidor de controlo de transcetor. O servido
 
 O software permite o controlo local, o controlo remoto na rede local e o controlo remoto através da Internet. O acesso remoto está protegido por palavra-passe e o perfil SWL permite, opcionalmente, partilhar a receção em modo de escuta apenas.
 
-## Novidades da 1.0.43
+## Novidades da 1.0.44
 
-- **Scope 3D**: superfície em perspetiva, waterfall 2D conservado, cursor e banda passante idênticos ao 2D, cores e graduações coerentes com o waterfall;
-- **Botão SCOPE** de dois estados 2D/3D, grelha base e linhas de fuga legíveis, graduações laranja;
-- **60 m**: o scope passa automaticamente para CENTER para evitar o bloqueio e repõe o modo memorizado ao sair da banda;
-- **Waterfall**: renderização à resolução do ecrã, suavização bilinear, média dedicada OFF/×2/×4/×8, velocidade 1–8 e contraste/paleta revistos;
-- **Fluidez**: interpolação mais rápida em modo Fluido, marcador VFO estabilizado e zoom por pinça em retrato;
-- **AUDIO e MENU** integrados no ecrã principal; softkey AUDIO duplicado removido e seis botões ocupam toda a linha; tipografia de MÉMOIRES harmonizada;
-- **Áudio**: preferências guardadas no servidor, entradas de monitorização ocultas e ganho de reprodução do PC ×3;
-- **Voz e fim de emissão**: perfis NORMAL / STUDIO / DX e BEEP ROGER DESATIVADO / BEEP / K;
-- **RADE**: waterfall removido, painéis RX/micro ampliados;
-- **RTTY**: frequência fora de banda preservada e AUTO/AFC fiabilizados em DATA.
-
-![Scope 3D com waterfall 2D](docs/manual/img-pt/scope3d.png)
+- **Armazenamento central de média** em `~/ShackCore` (ou `SHACKCORE_MEDIA_DIR` / `mediaRoot`): `SSTV/rx`, `SSTV/tx`, `CQ/tx`, `RECORDER/rx`, `DIFFUSION/tx`; migração automática das antigas pastas SSTV/CQ e dos CQs de voz;
+- **Bibliotecas de média integradas**: galeria e imagens SSTV TX, CQ, difusão e gravações, com importação por arrastar e largar; abrem-se dentro da área do modo que as inicia;
+- **RADE**: keyer CQ de voz gravável (45 s máximo), biblioteca CQ no servidor, estado de escuta SWL predefinido em cada sessão e restauro das definições/dispositivos de áudio do proprietário;
+- **RTTY**: velocidades estendidas de 45,45 a 300 Bd e shifts de 170 a 850 Hz;
+- **SSTV**: galeria das imagens recebidas com pré-visualização, navegação, transferência e eliminação pelo proprietário;
+- **Gravador**: gravação direta em `RECORDER/rx`, lista, reprodução e transferência em **Definições → MÉDIA**;
+- **Difusão**: biblioteca `DIFFUSION/tx` e reprodução direta a partir do servidor.
 
 ## Funcionalidades
 
@@ -37,7 +32,8 @@ O software permite o controlo local, o controlo remoto na rede local e o control
 - livro de registo QSO local com pré-preenchimento, importação/exportação ADIF e macros por modo;
 - RTTY: perfis de demodulação, segundo descodificador, AFC contínuo, velocidades de 45,45 a 300 Bd e shifts de 170 a 850 Hz;
 - SSTV: gravação automática no servidor, galeria das imagens recebidas, correção automática de inclinação e preferência persistente;
-- armazenamento central de média em `~/ShackCore` (SSTV, CQ, gravações MP3, difusão), com migração das antigas pastas e modo USB portátil;
+- armazenamento central de média em `~/ShackCore` e bibliotecas integradas (SSTV RX/TX, CQ, difusão, gravações), com migração das antigas pastas, importação por arrastar e largar e modo USB portátil;
+- RADE: keyer CQ de voz gravável (45 s máximo), biblioteca CQ e estado de escuta SWL predefinido;
 - JS8: receção simultânea no servidor dos cinco submodos;
 - RADE V2 em USB em todas as bandas, registo QSO a partir do FreeDV Reporter e filtros/pré-amplificador/atenuador por CI-V direto;
 - scope RF real do IC-7300, waterfall e auto-alinhamento;
@@ -47,7 +43,7 @@ O software permite o controlo local, o controlo remoto na rede local e o control
 - janelas de modo CW, RTTY, SSTV, JS8, Mercury e RADE integradas no ecrã do transceptor, com ferramentas LOG, MACROS e AJUDA flutuantes;
 - grelha VFO de 100 Hz por defeito, passo fino de 10 Hz com RIT/XIT ou após auto-alinhamento, e indicadores AGC F/M/S;
 - AJUDA dos modos completa e traduzida em cinco línguas, com documentação dos botões;
-- subjanelas JS8 Inbox, RADE CQ e FreeDV Reporter flutuantes e não bloqueantes;
+- subjanelas flutuantes JS8 Inbox e FreeDV Reporter; as bibliotecas de média ficam dentro da área do modo;
 - faders horizontais de precisão e regulação **GANHO ÁUDIO USB** (USB_AF);
 - restauração do contexto de voz ao reconectar após um modo DATA;
 - dois VU-metros analógicos S/PC em receção e POTÊNCIA/ROE ou ALC/COMP em transmissão, com comutação automática e botão **METER**;
@@ -121,14 +117,14 @@ Ligue o transcetor. Deixe-o em espera ou desligado conforme o procedimento habit
 Num terminal:
 
 ```bash
-cd /caminho/para/ShackCore_Headless_1.0.43
-chmod +x ShackCore_Headless_1.0.43.AppImage
-./ShackCore_Headless_1.0.43.AppImage
+cd /caminho/para/ShackCore_Headless_1.0.44
+chmod +x ShackCore_Headless_1.0.44.AppImage
+./ShackCore_Headless_1.0.44.AppImage
 ```
 
 O AppImage também pode ser iniciado a partir do ambiente gráfico. Um duplo clique abre automaticamente uma janela de terminal.
 
-O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.43`, útil quando o FUSE não está disponível.
+O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.44`, útil quando o FUSE não está disponível.
 
 ### 3. Seguir o assistente interativo
 

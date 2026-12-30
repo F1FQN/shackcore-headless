@@ -1,5 +1,39 @@
 # Version de référence
 
+## Version publiée : 1.0.44 — 2026-12-30
+
+La version **1.0.44** est publiée sur le site `shackcore.eu` et sur GitHub
+(release `v1.0.44`).
+
+- branche : `main`
+- tag : `v1.0.44`
+- paquet PC : `dist/ShackCore_Headless_1.0.44.AppImage`
+- paquet complet : `dist/ShackCore_Headless_1.0.44.zip`
+- AppImages Raspberry Pi :
+  - `dist/ShackCore_Headless_1.0.44_arm64.AppImage`
+  - `dist/ShackCore_Headless_1.0.44_arm64-pi5.AppImage`
+- images SD BASE : inchangées pour cette version, base 1.0.36, mises à jour
+  automatiquement vers la version ARM64 publiée au démarrage :
+  - `dist/ShackCore_RPi234_ARMv8_BASE.img.xz`
+  - `dist/ShackCore_RPi5_ARMv8_BASE.img.xz`
+- documentation : cinq manuels PDF (FR, EN, ES, IT, PT) et cinq fiches de
+  fonctionnement en version 1.0.44.
+- archive de sources : `dist/shackcore-1.0.44-source.tar.gz`.
+
+Cette version ajoute notamment :
+
+- le stockage central des médias dans `~/ShackCore`, la migration des anciens
+  dossiers et le mode USB portable ;
+- les bibliothèques média SSTV, CQ, diffusion et enregistreur, avec import par
+  glisser-déposer et fenêtres contenues dans la zone du mode ;
+- le keyer CQ vocal RADE et la bibliothèque CQ côté serveur ;
+- les bauds RTTY étendus de 45,45 à 300 Bd et les shifts de 170 à 850 Hz ;
+- la galerie des images SSTV reçues ;
+- l’état d’écoute SWL par défaut et la restauration des réglages/périphériques
+  audio du propriétaire.
+
+Validation : **356 tests réussis**.
+
 ## Version publiée : 1.0.43 — 2026-12-29
 
 La version **1.0.43** est publiée sur le site `shackcore.eu` et sur GitHub

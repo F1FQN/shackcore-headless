@@ -2,11 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>ShackCore — Manual de usuario 1.0.43</title>
+<title>ShackCore — Manual de usuario 1.0.44</title>
 <meta name="author" content="F1FQN">
-<meta name="description" content="ShackCore 1.0.43 complete manual">
+<meta name="description" content="ShackCore 1.0.44 complete manual">
 <link rel="stylesheet" href="manual.css">
-<style>@page { @bottom-left { content: "ShackCore 1.0.43 — PC Linux / Raspberry Pi — Manual de usuario"; } }</style>
+<style>@page { @bottom-left { content: "ShackCore 1.0.44 — PC Linux / Raspberry Pi — Manual de usuario"; } }</style>
 </head>
 <body>
 <div class="cover">
@@ -18,11 +18,11 @@
   <h1>Pilotar la estación<br>con ShackCore</h1>
   <p class="lead">Instalación, configuración por terminal, enlace CAT/USB, HTTPS y audio seguro, interfaz web, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, frecuencias de llamada y resolución de problemas.</p>
   <div class="warning"><b>Transmisión real.</b> ShackCore controla un transmisor. Verifique la antena, la frecuencia, la potencia y la presencia de un operador antes de transmitir.</div>
-  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versión <b>1.0.43</b></span><span>Edición <b>diciembre de 2026</b></span><span><b>F1FQN</b></span></div>
+  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versión <b>1.0.44</b></span><span>Edición <b>diciembre de 2026</b></span><span><b>F1FQN</b></span></div>
 </div>
 <main class="manual">
 <h1 id="acerca-de-este-manual">Acerca de este manual</h1>
-<p>Este manual describe <strong>ShackCore 1.0.43</strong>, software de control remoto para transceptores compatibles con el protocolo CAT / CI-V de ICOM. El servidor funciona en Linux (PC x86_64 o Raspberry Pi); las versiones de Windows y macOS están en desarrollo. La configuración inicial se realiza en la terminal y el uso en un navegador.</p>
+<p>Este manual describe <strong>ShackCore 1.0.44</strong>, software de control remoto para transceptores compatibles con el protocolo CAT / CI-V de ICOM. El servidor funciona en Linux (PC x86_64 o Raspberry Pi); las versiones de Windows y macOS están en desarrollo. La configuración inicial se realiza en la terminal y el uso en un navegador.</p>
 <p><strong>Diseño: Patrick F1FQN</strong><br />
 <strong>Asistencia IA: DeepSeek Flash</strong><br />
 <strong>Errores y sugerencias: radio.f1fqn@gmail.com</strong><br />
@@ -86,7 +86,7 @@
 <li>AUDIO y MENÚ integrados en la pantalla principal, con perfiles de voz y BEEP ROGER;</li>
 <li>graduaciones de los espectros CW, RTTY, SSTV, JS8 y RADE alineadas con el espectro principal;</li>
 <li>ventanas de modo integradas en la pantalla y barras de herramientas LOG / MACROS / AYUDA;</li>
-<li>subventanas flotantes y no bloqueantes JS8 Inbox, RADE CQ y FreeDV Reporter;</li>
+<li>subventanas flotantes JS8 Inbox y FreeDV Reporter; la ventana CQ de RADE permanece dentro de la zona RADE;</li>
 <li>bloque AJUSTES con faders horizontales de precisión, incluidos GANANCIA MICRO USB (MICGAIN) y POTENCIA TX;</li>
 <li>ajuste GANANCIA AUDIO USB (USB_AF) en MENÚ → EMISIÓN;</li>
 <li>16 recuerdos persistentes;</li>
@@ -159,7 +159,7 @@
 <h2 id="21-requisitos-previos">2.1 Requisitos previos</h2>
 <ul>
 <li>PC Linux x86_64 o Raspberry Pi (véase el anexo);</li>
-<li>Hamlib 5 con soporte multicast, incluido en la AppImage 1.0.43;</li>
+<li>Hamlib 5 con soporte multicast, incluido en la AppImage 1.0.44;</li>
 <li><code>ffmpeg</code> para grabadora MP3;</li>
 <li>cable USB de buena calidad, preferiblemente blindado, con ferritas de clip posibles en cada extremo;</li>
 <li>PulseAudio o PipeWire con <code>parec</code> y <code>pacat</code> para el puente de audio;</li>
@@ -178,14 +178,14 @@ ls -l /dev/ttyUSB* /dev/ttyACM* 2&gt;/dev/null
 arecord -l
 </code></pre>
 <h2 id="22-instalacion">2.2 Instalación</h2>
-<pre><code class="language-bash">unzip ShackCore_Headless_1.0.43.zip
-cd ShackCore_Headless_1.0.43
-chmod +x ShackCore_Headless_1.0.43 ShackCore_Headless_1.0.43.AppImage
-./ShackCore_Headless_1.0.43
+<pre><code class="language-bash">unzip ShackCore_Headless_1.0.44.zip
+cd ShackCore_Headless_1.0.44
+chmod +x ShackCore_Headless_1.0.44 ShackCore_Headless_1.0.44.AppImage
+./ShackCore_Headless_1.0.44
 </code></pre>
-<p>El lanzador <code>ShackCore_Headless_1.0.43</code> fuerza la operación sin FUSE. Arranca en todas las distribuciones de Linux x86_64, incluso si <code>libfuse2</code> no está instalado. AppImage sigue estando disponible para su lanzamiento directo en sistemas equipados con FUSE.</p>
+<p>El lanzador <code>ShackCore_Headless_1.0.44</code> fuerza la operación sin FUSE. Arranca en todas las distribuciones de Linux x86_64, incluso si <code>libfuse2</code> no está instalado. AppImage sigue estando disponible para su lanzamiento directo en sistemas equipados con FUSE.</p>
 <p>Lanzamiento directo de emergencia:</p>
-<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.43.AppImage
+<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.44.AppImage
 </code></pre>
 <p>El tiempo de ejecución de Node.js está incluido: Node no es necesario en el sistema.</p>
 <p>Al hacer doble clic en AppImage se abre automáticamente una ventana de terminal.
@@ -439,7 +439,7 @@ digitales: <code>output:iec958-stereo+input:analog-stereo</code>.</p>
 <p>El CODEC USB no se ofrece como salida de escucha: está reservado para la transmisión.</p>
 <h2 id="55-audio-remoto-y-navegador">5.5 Audio remoto y navegador</h2>
 <p>El audio de la radio se captura en el lado del servidor. Desde otro PC, el navegador utiliza sus propios periféricos (auriculares, micrófono y altavoz internos, Android). El CODEC de radio permanece conectado al PC servidor: ShackCore transporta el audio de la radio a través de un servidor WebSocket ↔ puente navegador, con <code>parec</code>/<code>pacat</code>. Seleccione auriculares o parlantes locales en <strong>AUDIO</strong>; PTT y el audio funcionan de forma remota. El servidor debe tener <code>parec</code> y <code>pacat</code> (PipeWire/PulseAudio) y USB CODEC como fuente/salida de audio.</p>
-<p>Las selecciones de micrófono y salida de un smartphone o un PC remoto se guardan en el navegador de ese cliente, no en el servidor. Las etiquetas del PC servidor no se aplican a esos dispositivos. En vertical, el micrófono <strong>Speakerphone</strong> se preselecciona si existe; una elección manual (auriculares, micrófono USB, etc.) tiene prioridad. Para escuchar el sonido por el altavoz del teléfono, mantenga <strong>Iniciar audio y micrófono automáticamente</strong> marcado o active el micrófono TX; si no, seleccione <strong>Speakerphone</strong> en <strong>Micrófono (PC)</strong>. Borrar los datos del sitio elimina estas configuraciones locales.</p>
+<p>Las selecciones de micrófono y salida de un smartphone o un PC remoto se guardan en el navegador de ese cliente. Para el propietario, también se conserva una copia de seguridad en el servidor, por dirección IP, que se restaura si el almacenamiento local está vacío. Una sesión SWL utiliza su propio almacenamiento local y no puede modificar estos ajustes. Las etiquetas del PC servidor no se aplican a esos dispositivos. En vertical, el micrófono <strong>Speakerphone</strong> se preselecciona si existe; una elección manual (auriculares, micrófono USB, etc.) tiene prioridad. Para escuchar el sonido por el altavoz del teléfono, mantenga <strong>Iniciar audio y micrófono automáticamente</strong> marcado o active el micrófono TX; si no, seleccione <strong>Speakerphone</strong> en <strong>Micrófono (PC)</strong>. Borrar los datos del sitio elimina estas configuraciones locales.</p>
 <h1 id="interface-navigateur">6. Interfaz del navegador</h1>
 <h2 id="61-pantalla-principal">6.1 Pantalla principal</h2>
 <p>La pantalla incluye:</p>
@@ -508,19 +508,20 @@ El MENÚ permanece accesible en la parte superior derecha.</p>
 <ul>
 <li><strong>primer clic</strong>: comienza a grabar el audio actual;</li>
 <li>el punto rojo parpadea durante la grabación;</li>
-<li><strong>segundo clic</strong>: detiene la grabación y sugiere una carpeta/archivo;</li>
+<li><strong>segundo clic</strong>: detiene la grabación y la escribe en el servidor en <code>RECORDER/rx</code>;</li>
 <li>el archivo es <strong>mono MP3</strong>, 22,05 kHz, 32 kbit/s;</li>
 <li>la grabación sigue el volumen de escucha y también captura la voz decodificada
   cuando <strong>RADE</strong> está activo;</li>
-<li>si el navegador no le permite elegir una carpeta, el archivo es
-  descargado a la carpeta de descargas.</li>
+<li>las grabaciones se consultan y descargan en <strong>Ajustes → MEDIOS</strong>;
+  solo si falla el guardado en el servidor, el navegador descarga un archivo de reserva.</li>
 </ul>
 <p>La grabación requiere que el audio RX esté activo. La conversión de MP3 es
 realizado por <code>ffmpeg</code> en el servidor.</p>
 <h2 id="69-transmision-de-audio">6.9 Transmisión de audio</h2>
-<p>El botón <strong>BROADCAST</strong> abre el selector de archivos del navegador y acepta
-un archivo <strong>WAV</strong> o <strong>MP3</strong>. El archivo se envía al servidor, decodificado por
-<code>ffmpeg</code>, luego transmisión al USB CODEC con el PTT CAT.</p>
+<p>El botón <strong>BROADCAST</strong> abre la biblioteca de archivos almacenados en
+<code>DIFFUSION/tx</code>; <strong>AÑADIR DESDE PC</strong> copia un archivo <strong>WAV</strong> o <strong>MP3</strong>
+local en esa carpeta. El archivo se lee desde el servidor, se decodifica con
+<code>ffmpeg</code> y se transmite al CODEC USB con el PTT CAT.</p>
 <ul>
 <li>el botón <strong>STOP</strong> deja de transmitir y libera el PTT;</li>
 <li>la transmisión es independiente del modo de escucha actual;</li>
@@ -533,6 +534,19 @@ idéntico en la parte inferior derecha.</p>
 <blockquote>
 <p><strong>Perfiles automáticos por modo.</strong> Al abrir CW, RTTY, SSTV, JS8, RADE o Mercury, ShackCore aplica AGC rápida, desconecta el compresor, ajusta el ancho y limita la potencia TX según el modo. Los valores anteriores se restauran al cerrar, sin sobrescribir un ajuste modificado manualmente. La opción se desactiva en <strong>Recepción → Perfiles automáticos por modo</strong>. El RF gain sigue siendo manual. En SSTV, el indicativo se incrusta en la imagen y el watchdog PTT se amplía a la duración del modo. La corrección de inclinación se ajusta manualmente en la ventana SSTV y se puede añadir un ID CW después de la imagen.</p>
 </blockquote>
+<h3 id="almacenamiento-de-medios">Almacenamiento de medios</h3>
+<p>Los medios dinámicos se agrupan bajo una raíz única, <code>~/ShackCore</code> por defecto (o <code>SHACKCORE_MEDIA_DIR</code>, o <code>mediaRoot</code> en la configuración):</p>
+<ul>
+<li><code>SSTV/rx</code>: imágenes SSTV recibidas, autoguardado, guardado manual y galería;</li>
+<li><code>SSTV/tx</code>: imágenes preparadas para la emisión;</li>
+<li><code>RADE/rx</code> y <code>RADE/tx</code>: reservados para medios RADE;</li>
+<li><code>CQ/tx</code>: biblioteca CQ MP3/WAV y mensajes CQ de voz grabados;</li>
+<li><code>RECORDER/rx</code>: grabaciones MP3 recibidas;</li>
+<li><code>DIFFUSION/tx</code>: archivos de audio preparados para la difusión.</li>
+</ul>
+<p>El botón <strong>GALERÍA SSTV</strong> lee <code>SSTV/rx</code>. La pestaña <strong>MEDIOS</strong> de los ajustes muestra estas rutas y permite importar archivos antiguos, especialmente los MP3 guardados por el navegador. Las antiguas carpetas <code>~/Images/ShackCore-SSTV</code> (o <code>~/Pictures/...</code>) y <code>public/cq</code> se copian una vez en la nueva raíz al primer arranque. Un CQ de voz aún almacenado en el navegador se migra a <code>CQ/tx</code> la primera vez que el propietario inicia sesión.</p>
+<p>En un servidor headless, la raíz se guarda en el servidor, por defecto en el directorio personal de la cuenta de servicio; se puede elegir un disco externo con <code>SHACKCORE_MEDIA_DIR</code> (por ejemplo <code>/mnt/radio/ShackCore</code>). En modo USB, coloque la AppImage en una carpeta llamada <code>ShackCore</code> (o un archivo <code>ShackCore.portable</code> junto a la AppImage): los medios y la configuración serán portables, y la configuración anterior se copiará en el primer arranque.</p>
+<p>Las bibliotecas de medios se abren dentro de la zona del modo que las lanza (o de la pantalla del transceptor para la difusión), no como una superposición a pantalla completa.</p>
 <h1 id="modes">7. Modos de trabajo</h1>
 <p>En acceso remoto, CW, RTTY, SSTV, JS8 y RADE utilizan el puente de audio del servidor para transmitir; el CODEC USB permanece en la PC del servidor.</p>
 <p>Las ventanas de modo están <strong>integradas en la pantalla del transceptor</strong>: ya no se abren como modal a pantalla completa. Su contenido se desplaza en su interior y la interfaz principal sigue siendo accesible. Las acciones <strong>LOG</strong>, <strong>MACROS</strong> y <strong>AYUDA</strong> están en la barra de herramientas del modo; AYUDA siempre está presente, MACROS solo para CW, RTTY, JS8 y Mercury.</p>
@@ -551,16 +565,16 @@ idéntico en la parte inferior derecha.</p>
 <h2 id="72-rtty">7.2 RTTY</h2>
 <p><img alt="RTTY modo" src="img-es/rtty.png" /></p>
 <ul>
-<li>AFSK 45,45 baudios;</li>
-<li>desplazamiento 170 Hz;</li>
-<li>tonos 2125/2295 Hz;</li>
+<li>AFSK 45,45 baudios estándar, velocidades extendidas de 45,45 a 300 Bd;</li>
+<li>desplazamiento de 170 Hz estándar, ajustable de 170 a 850 Hz;</li>
+<li>tonos mark/space calculados alrededor del centro de audio;</li>
 <li>Baudot/ITA2 5 bits;</li>
-<li>decodificador clásico y DeepRTTY opcional;</li>
+<li>decodificador clásico, DeepRTTY opcional limitado a 45,45 Bd / 170 Hz;</li>
 <li>perfiles <strong>FLAT</strong>, <strong>FLUTTER</strong>, <strong>SELECTIVE</strong>, <strong>SPREAD</strong> y <strong>AUTO</strong>;</li>
 <li>segundo decodificador mostrado bajo el decodificador principal;</li>
 <li><strong>AFC</strong> continuo y autocentrado puntual <strong>AUTO</strong>;</li>
 <li>indicativo detectado y alerta <strong>CALL</strong> opcional;</li>
-<li>FIL1 (500 Hz) por defecto;</li>
+<li>FIL1 (500 Hz estándar, ampliado automáticamente para desplazamientos extendidos) por defecto;</li>
 <li>selector USB/LSB e inversión;</li>
 <li><strong>DATA por defecto</strong>: LSB-D por debajo de 10 MHz, USB-D por encima, <strong>USB-D en 60 m</strong>; el botón DATA permite volver a LSB/USB;</li>
 <li>NR, NB, muesca y COMP desactivados en DATA y restaurados al salir;</li>
@@ -573,8 +587,11 @@ idéntico en la parte inferior derecha.</p>
 <li>18 modos: Scottie, Martin, Robot, Wraase, Pasokon, PD;</li>
 <li>recepción y demodulación VIS 1200/1500/2300 Hz;</li>
 <li>transmisión de imágenes;</li>
+<li><strong>ELEGIR IMAGEN</strong> abre la biblioteca <code>SSTV/tx</code>; <strong>AÑADIR DESDE PC</strong> copia una imagen PNG, JPEG o WebP local en esa carpeta;</li>
+<li>el selector de importación se abre en su última carpeta y no puede apuntar a una carpeta del servidor; la biblioteca <code>SSTV/tx</code> y arrastrar y soltar son los métodos normales de selección;</li>
 <li>botón GUARDAR en PNG;</li>
 <li><strong>AUTOGUARDADO</strong> de las imágenes recibidas, en el servidor;</li>
+<li><strong>GALERÍA SSTV</strong>: miniaturas, vista previa, navegación, descarga y eliminación del propietario; el SWL solo ve su sesión;</li>
 <li>corrección automática de inclinación;</li>
 <li><strong>DATA por defecto</strong>: LSB-D por debajo de 10 MHz (USB-D en 60 m), USB-D por encima; conmutación DATA/SSB;</li>
 <li>FIL1 (2400 Hz) por defecto;</li>
@@ -585,7 +602,7 @@ idéntico en la parte inferior derecha.</p>
 <p>El botón <strong>AUTO-SAVE: OFF/ON</strong> activa la escritura automática de cada imagen
 recibida por el servidor.</p>
 <ul>
-<li>carpeta predeterminada: <code>~/Images/ShackCore-SSTV</code>;</li>
+<li>carpeta predeterminada: <code>~/ShackCore/SSTV/rx</code>;</li>
 <li>creación automática de la carpeta;</li>
 <li>archivo PNG con marca de tiempo, nombrado con el modo SSTV;</li>
 <li>sin cuadro de diálogo: el servidor decodifica y escribe directamente la imagen;</li>
@@ -597,6 +614,8 @@ recibida por el servidor.</p>
 o el navegador mientras el servidor siga funcionando. Si el autoguardado está
 activo, el servidor reinicia la recepción SSTV al arrancar. El ajuste manual de
 la inclinación sigue disponible; el valor automático se muestra en la ventana.</p>
+<h3 id="galeria-sstv">Galería SSTV</h3>
+<p>El botón <strong>GALERÍA SSTV</strong> abre las imágenes PNG guardadas en la carpeta SSTV del servidor. Las miniaturas se cargan a demanda; al hacer clic se abre la vista previa con navegación anterior/siguiente, descarga y, para el propietario, eliminación. El SWL solo ve las imágenes recibidas desde la apertura de su sesión y no puede eliminarlas.</p>
 <h2 id="74-js8">7.4 JS8</h2>
 <p><img alt="JS8 Modo" src="img-es/js8.png" /></p>
 <ul>
@@ -645,6 +664,7 @@ versión Mercury compatible.</p>
 <li>escucha analógica;</li>
 <li>espectros micro TX y banda recibida RX;</li>
 <li>mensaje FreeDV vacío por defecto;</li>
+<li>keyer CQ de voz grabable (45 s máximo), importación MP3/WAV y biblioteca <code>CQ/tx</code>;</li>
 <li><strong>RX ONLY</strong> bloquea PTT, espacio, CQ y mensajes;</li>
 <li>barra de herramientas <strong>LOG / AYUDA</strong>.</li>
 </ul>
@@ -662,7 +682,7 @@ RADE V2 utiliza <strong>DATA USB-D</strong> en todas las bandas.</p>
 <li>botón <strong>LOG</strong> para abrir el registro QSO con los campos prerrellenados.</li>
 </ul>
 <p>Cuando el módem está activo, la estación se registra con:</p>
-<pre><code class="language-text">ShackCore 1.0.43 by &lt;indicatif&gt;
+<pre><code class="language-text">ShackCore 1.0.44 by &lt;indicatif&gt;
 </code></pre>
 <h2 id="78-registro-qso-y-macros">7.8 Registro QSO y macros</h2>
 <h3 id="registro-qso">Registro QSO</h3>
@@ -678,6 +698,7 @@ RADE V2 utiliza <strong>DATA USB-D</strong> en todas las bandas.</p>
 <li>macros configurables para CW, RTTY, JS8 y Mercury;</li>
 <li>variables <code>{CALL}</code>, <code>{TO}</code>, <code>{QRA}</code>, <code>{GRID}</code>, <code>{FREQ}</code>, <code>{MODE}</code>, <code>{UTC}</code>, <code>{DATE}</code>, <code>{NAME}</code> y <code>{SERIAL}</code>;</li>
 <li>barra de macros en las ventanas CW, RTTY, JS8 y Mercury; el botón <strong>MACROS</strong> de la barra de herramientas abre el editor en una ventana flotante.</li>
+<li>almacenadas en el servidor en <code>config.json</code>, clave <code>macros</code>; compartidas por todos los navegadores. SSTV y RADE no tienen macros de texto; el mensaje RADE permanece en <code>config.json</code>.</li>
 </ul>
 <h2 id="79-ventanas-de-modo-y-herramientas">7.9 Ventanas de modo y herramientas</h2>
 <p>Las ventanas CW, RTTY, SSTV, JS8, Mercury y RADE están integradas en la pantalla del transceptor. Su contenido se desplaza en el panel y la cruz de la cabecera cierra la ventana. En orientación vertical, la ventana del modo ocupa toda la pantalla, oculta los controles principales y mantiene la cruz de cierre accesible en el encabezado fijo. Las ventanas LOG, MACROS y AYUDA son flotantes, desplazables y no bloquean la interfaz.</p>
@@ -685,7 +706,7 @@ RADE V2 utiliza <strong>DATA USB-D</strong> en todas las bandas.</p>
 <li><strong>LOG</strong> abre el registro QSO sin salir del modo;</li>
 <li><strong>MACROS</strong> abre el editor de macros del modo (CW, RTTY, JS8 y Mercury);</li>
 <li><strong>AYUDA</strong> abre la guía del modo; la guía de RADE es específica;</li>
-<li><strong>Subventanas</strong>: JS8 Inbox, RADE CQ y FreeDV Reporter se abren en ventanas flotantes, desplazables y no bloqueantes; Escape o su cruz las cierran.</li>
+<li><strong>Subventanas</strong>: JS8 Inbox y FreeDV Reporter se abren en ventanas flotantes, desplazables y no bloqueantes; la ventana CQ de RADE se abre dentro de la zona RADE. Escape o su cruz las cierran.</li>
 <li><strong>Cerrar</strong> (✕) cierra el modo y restaura el contexto anterior.</li>
 <li><strong>BORRAR</strong> borra los datos recibidos y reinicia el decodificador en CW, RTTY y Mercury.</li>
 </ul>
@@ -1004,6 +1025,15 @@ RADE V2 utiliza <strong>DATA USB-D</strong> en todas las bandas.</p>
 ├── .versión
 ├── nodo
 └── aplicación/
+
+~/ShackCore/              medios (raíz por defecto)
+├── SSTV/rx
+├── SSTV/tx
+├── RADE/rx
+├── RADE/tx
+├── CQ/tx
+├── RECORDER/rx
+└── DIFFUSION/tx
 </code></pre>
 <h2 id="102-configuracion">10.2 Configuración</h2>
 <p><code>config.json</code> contiene:</p>
@@ -1014,11 +1044,12 @@ RADE V2 utiliza <strong>DATA USB-D</strong> en todas las bandas.</p>
 <li>filtros;</li>
 <li>SCOPE;</li>
 <li>dispositivos de audio almacenados;</li>
-<li>Mensaje FreeDV.</li>
+<li>Mensaje FreeDV;</li>
+<li>raíz de medios (<code>mediaRoot</code>, vacía por defecto).</li>
 </ul>
 <p>No se incluyen archivos personales en AppImage.</p>
 <h2 id="103-apagar">10.3 Apagar</h2>
-<pre><code class="language-bash">./ShackCore_Headless_1.0.43.AppImage --stop
+<pre><code class="language-bash">./ShackCore_Headless_1.0.44.AppImage --stop
 </code></pre>
 <h2 id="actualizacion-104">Actualización 10.4</h2>
 <p>Reemplace AppImage y reinicie. El lanzador:</p>
@@ -1124,16 +1155,19 @@ tail -50 ~/.config/shackcore-headless/server.log
 <li>la pantalla de conexión muestra la cuenta atrás;</li>
 <li>el propietario nunca queda bloqueado por este plazo.</li>
 </ul>
-<h2 id="125-prioridad-del-propietario-y-restauracion-de-ajustes">12.5 Prioridad del propietario y restauración de ajustes</h2>
-<p>Al desconectarse la última pestaña del propietario, ShackCore memoriza:</p>
+<h2 id="125-prioridad-del-propietario-y-retorno-swl-por-defecto">12.5 Prioridad del propietario y retorno SWL por defecto</h2>
+<p>Al desconectarse la última pestaña del propietario, ShackCore memoriza su contexto completo: frecuencias VFO A y VFO B, VFO activo, modo, filtro, anchura, AF, RF, SQL, potencia TX, ganancia de micrófono, preamplificador, atenuador, AGC, PBT, NB/NR/notch, RIT/XIT, split, paso de sintonía y modo del bargrafo.</p>
+<p>Al abrir cada sesión SWL, ShackCore vuelve a aplicar el siguiente estado de escucha por defecto; el SWL nunca comienza con los ajustes dejados por el propietario ni por la sesión anterior. El mismo estado se aplica al final de cada sesión SWL —vencimiento de los 15 minutos, cierre voluntario, desconexión o expulsión por el propietario—:</p>
 <ul>
-<li>frecuencias VFO A y VFO B;</li>
-<li>modo, filtro y anchura;</li>
-<li>RIT/XIT, split, paso de sintonía y modo del bargrafo;</li>
-<li>AF, RF, SQL, ganancia de micrófono y potencia TX.</li>
+<li>frecuencia: <strong>7.100 MHz</strong> en el VFO A;</li>
+<li>modo: <strong>LSB</strong> (voz), anchura <strong>2400 Hz</strong>;</li>
+<li>filtro: <strong>FIL1</strong>;</li>
+<li><strong>P.AMP OFF</strong> y <strong>ATT OFF</strong>;</li>
+<li><strong>NB, NR y notch OFF</strong>, PBT recentrado.</li>
 </ul>
-<p>Estos ajustes se restauran al final de cada sesión SWL: vencimiento de los 15 minutos, cierre voluntario, desconexión o expulsión por el propietario. Si no existe un estado de propietario guardado, se utiliza como respaldo el estado presente al iniciar el servidor.</p>
-<p>Un reinicio durante una sesión SWL restaura el estado del propietario e inicia el bloqueo de 5 minutos. El perfil SWL nunca puede dejar la estación en un estado incoherente ni impedir que el propietario recupere el control. El límite de una sola pestaña se aplica al perfil del propietario; la sesión SWL puede compartirse entre pestañas del mismo navegador.</p>
+<p>Mientras el propietario no recupere el control, estos ajustes permanecen en el estado por defecto anterior. Cuando el propietario se reconecta tras una sesión SWL, ShackCore restaura todos los ajustes que había dejado al final de su sesión, incluidos los modificados por el SWL. Si no existe un estado del propietario guardado, se usa como respaldo el estado presente al iniciar el servidor.</p>
+<p>Un reinicio durante una sesión SWL aplica el retorno por defecto y conserva el contexto del propietario para su próxima conexión. Un reinicio después de la sesión SWL conserva ese mismo estado por defecto y la restauración diferida. El bloqueo de 5 minutos se aplica en ambos casos. El perfil SWL nunca puede dejar la estación en un estado incoherente ni impedir que el propietario recupere el control. El límite de una sola pestaña se aplica al perfil del propietario; la sesión SWL puede compartirse entre pestañas del mismo navegador.</p>
+<p>Los dispositivos de audio del propietario (entrada RX, salida de escucha, micrófono TX y salida TX) se memorizan por separado: en su navegador y, como respaldo, en el servidor por dirección IP del propietario. No son modificados por una sesión SWL y se restauran al reconectarse.</p>
 <h2 id="126-registro-de-conexiones">12.6 Registro de conexiones</h2>
 <p>El registro se conserva 30 días en <code>connections.log</code>. Cada línea es un objeto JSON Lines con:</p>
 <ul>
@@ -1270,12 +1304,12 @@ Errores y sugerencias: <strong>radio.f1fqn@gmail.com</strong></p>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibles</td>
 <td><code>ShackCore_RPi234_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.43_arm64.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.44_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
 <td><code>ShackCore_RPi5_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.43_arm64-pi5.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.44_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>
