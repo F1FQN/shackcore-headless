@@ -954,18 +954,21 @@ Lorsqu’il est désactivé, aucune session SWL ne peut être ouverte ; le bouto
 - l’écran de connexion affiche le compte à rebours ;
 - le propriétaire n’est jamais bloqué par ce délai.
 
-## 12.5 Priorité du propriétaire et restauration des réglages
+## 12.5 Priorité du propriétaire et retour SWL par défaut
 
-Au moment de la déconnexion du dernier onglet propriétaire, ShackCore mémorise :
+Au moment de la déconnexion du dernier onglet propriétaire, ShackCore mémorise son contexte : AF, RF, SQL, puissance TX, gain microphone, RIT/XIT, split, pas d’accord, mode du bargraphe et fréquence du VFO B.
 
-- fréquences VFO A et VFO B ;
-- mode, filtre et largeur ;
-- RIT/XIT, split, pas d’accord et mode du bargraphe ;
-- AF, RF, SQL, gain microphone et puissance TX.
+À la fin de chaque session SWL — expiration des 15 minutes, fermeture volontaire, déconnexion ou expulsion par le propriétaire — ShackCore applique l’état d’écoute par défaut suivant :
 
-Ces réglages sont restaurés à la fin de chaque session SWL : expiration des 15 minutes, fermeture volontaire, déconnexion ou expulsion par le propriétaire. En l’absence d’état propriétaire enregistré, l’état présent au démarrage du serveur sert de repli.
+- fréquence : **7.100 MHz** sur le VFO A ;
+- mode : **LSB** (voix), largeur **2400 Hz** ;
+- filtre : **FIL1** ;
+- **P.AMP OFF** et **ATT OFF** ;
+- **NB, NR, notch et APF OFF**, PBT recentré.
 
-Un redémarrage pendant une session SWL restaure l’état du propriétaire et démarre le blocage de 5 minutes. Le profil SWL ne peut donc jamais laisser la station dans un état incohérent ni empêcher le propriétaire de reprendre la main. La limitation à un seul onglet s’applique au profil propriétaire ; la session SWL peut être partagée entre les onglets d’un même navigateur.
+Les niveaux et le contexte du propriétaire (AF, RF, SQL, puissance TX, gain microphone, RIT/XIT, split, pas d’accord, bargraphe, VFO B) sont restaurés lorsqu’ils sont disponibles. En l’absence d’état propriétaire, l’état présent au démarrage du serveur sert de repli pour ces niveaux ; s’il manque, les valeurs par défaut du poste s’appliquent.
+
+Un redémarrage pendant une session SWL applique le même retour par défaut et démarre le blocage de 5 minutes. Le profil SWL ne peut donc jamais laisser la station dans un état incohérent ni empêcher le propriétaire de reprendre la main. La limitation à un seul onglet s’applique au profil propriétaire ; la session SWL peut être partagée entre les onglets d’un même navigateur.
 
 ## 12.6 Journal des connexions
 

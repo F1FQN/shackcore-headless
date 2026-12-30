@@ -954,18 +954,21 @@ When disabled, no SWL session can be opened; the **SWL connection** button remai
 - the login screen displays the countdown;
 - the owner is never blocked by this delay.
 
-## 12.5 Owner priority and settings restoration
+## 12.5 Owner priority and default SWL return
 
-When the last owner tab disconnects, ShackCore records:
+When the last owner tab disconnects, ShackCore records the owner's context: AF, RF, SQL, TX power, microphone gain, RIT/XIT, split, tuning step, meter mode and VFO B frequency.
 
-- VFO A and VFO B frequencies;
-- mode, filter and width;
-- RIT/XIT, split, tuning step and meter mode;
-- AF, RF, SQL, microphone gain and TX power.
+At the end of every SWL session — 15-minute expiry, voluntary close, logout or owner eviction — ShackCore applies the following default listening state:
 
-These settings are restored at the end of every SWL session: 15-minute expiry, voluntary close, logout or owner eviction. If no owner state has been saved, the state at server startup is used as a fallback.
+- frequency: **7.100 MHz** on VFO A;
+- mode: **LSB** (voice), width **2400 Hz**;
+- filter: **FIL1**;
+- **P.AMP OFF** and **ATT OFF**;
+- **NB, NR, notch and APF OFF**, PBT recentred.
 
-A restart during an SWL session restores the owner state and starts the 5-minute block. The SWL profile can therefore never leave the station in an inconsistent state or prevent the owner from taking over. The one-tab limit applies to the owner profile; the SWL session can be shared between tabs of the same browser.
+The owner's levels and context (AF, RF, SQL, TX power, microphone gain, RIT/XIT, split, tuning step, meter mode, VFO B) are restored when available. If no owner state has been saved, the state at server startup is used as a fallback for these levels; if it is missing, the radio defaults apply.
+
+A restart during an SWL session applies the same default return and starts the 5-minute block. The SWL profile can therefore never leave the station in an inconsistent state or prevent the owner from taking over. The one-tab limit applies to the owner profile; the SWL session can be shared between tabs of the same browser.
 
 ## 12.6 Connection log
 

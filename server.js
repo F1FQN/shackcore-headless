@@ -31,6 +31,8 @@ const { Js8Inbox } = require('./lib/js8-inbox');
 const { QsoLog } = require('./lib/qso-log');
 const { RttyServerRx } = require('./lib/rtty-server-rx');
 const { CwServerRx } = require('./lib/cw-server-rx');
+const { buildSwlReturnSnapshot } = require('./lib/swl-return');
+const { applyRadioSnapshot } = require('./lib/radio-snapshot');
 const {
   validatePassword, hashPassword, verifyPassword, passwordConfigured,
   primaryLanInfo, isLanRequest, clientIp,
@@ -234,11 +236,11 @@ function saveAuthState() {
 
 let authState = loadAuthState();
 if (authState.guestActive) {
-  // Une session SWL ne survit pas au redémarrage du serveur. On restaure
-  // l'état du propriétaire et on démarre le blocage de 5 minutes.
+  // Une session SWL ne survit pas au redémarrage du serveur. On revient à
+  // l'état d'écoute par défaut et on démarre le blocage de 5 minutes.
   authState.guestActive = false;
   authState.guestCooldownUntil = Math.max(authState.guestCooldownUntil || 0, Date.now() + GUEST_COOLDOWN_MS);
-  pendingRestoreSnapshot = authState.ownerState || authState.startupState || null;
+  pendingRestoreSnapshot = buildSwlReturnSnapshot(authState.ownerState || authState.startupState || null);
   saveAuthState();
   appendConnectionLog('swl_restart', { profile: 'SWL', detail: 'server_restart' });
 }
@@ -345,58 +347,12 @@ function captureOwnerSnapshot(reason = 'owner_disconnect') {
   return snap;
 }
 
-async function applyRadioSnapshot(snap) {
-  if (!snap) return false;
-  let connected = false;
-  try { connected = manager.getState()?.server?.connected === true; } catch (_) {}
-  if (!connected) return false;
-  const cmd = async (action, payload) => {
-    try {
-      const res = await manager.command(action, payload);
-      return res?.ok !== false;
-    } catch (_) {
-      return false;
-    }
-  };
-  const freqA = Number(snap.freqA);
-  const freqB = Number(snap.freqB);
-  // RIT/XIT avant les fréquences : le pas de 10 Hz est autorisé pour la
-  // restauration si l'un des deux était actif.
-  if (Number.isFinite(Number(snap.rit))) await cmd('setRit', { value: Number(snap.rit) });
-  await cmd('setFunc', { name: 'RIT', value: snap.ritOn === true });
-  if (Number.isFinite(Number(snap.xit))) await cmd('setXit', { value: Number(snap.xit) });
-  await cmd('setFunc', { name: 'XIT', value: snap.xitOn === true });
-  if (Number.isFinite(freqA)) {
-    await cmd('setVfo', { value: 'A' });
-    await cmd('setFreq', { value: freqA, autoSideband: false });
-  }
-  if (Number.isFinite(freqB)) {
-    await cmd('setVfo', { value: 'B' });
-    await cmd('setFreq', { value: freqB, autoSideband: false });
-  }
-  await cmd('setVfo', { value: snap.vfo === 'B' ? 'B' : 'A' });
-  if (snap.mode) await cmd('setMode', { value: snap.mode, width: snap.width });
-  if (Number.isFinite(Number(snap.filter))) await cmd('setFilter', { value: Number(snap.filter) });
-  if (Number.isFinite(Number(snap.width))) await cmd('setWidth', { value: Number(snap.width) });
-  await cmd('setSplit', { value: snap.split === true });
-  const levels = [
-    ['AF', snap.af], ['RF', snap.rf], ['SQL', snap.sql],
-    ['RFPOWER', snap.power], ['MICGAIN', snap.micGain],
-  ];
-  for (const [name, value] of levels) {
-    if (Number.isFinite(Number(value))) await cmd('setLevel', { name, value: Number(value) });
-  }
-  if (Number.isFinite(Number(snap.tuneStep))) await cmd('setTuneStep', { value: Number(snap.tuneStep) });
-  if (snap.meterMode) await cmd('meterMode', { value: snap.meterMode });
-  return true;
-}
-
 async function retryPendingRestore() {
   if (!pendingRestoreSnapshot) return;
   if (!manager.getState()?.server?.connected) return;
   const snap = pendingRestoreSnapshot;
   pendingRestoreSnapshot = null;
-  const ok = await applyRadioSnapshot(snap);
+  const ok = await applyRadioSnapshot(manager, snap);
   if (!ok) pendingRestoreSnapshot = snap;
 }
 
@@ -634,7 +590,7 @@ function endGuestSession(reason, options = {}) {
     profile: 'SWL',
     detail: '300s',
   });
-  const snapshot = authState.ownerState || authState.startupState || null;
+  const snapshot = buildSwlReturnSnapshot(authState.ownerState || authState.startupState || null);
   pendingRestoreSnapshot = snapshot;
   restoreAndActivate();
 }
@@ -642,7 +598,7 @@ function endGuestSession(reason, options = {}) {
 async function restoreAndActivate() {
   const snap = pendingRestoreSnapshot;
   if (snap) {
-    const ok = await applyRadioSnapshot(snap);
+    const ok = await applyRadioSnapshot(manager, snap);
     if (ok) pendingRestoreSnapshot = null;
   }
   if (ownerSession?.pending) activateOwnerSession();
