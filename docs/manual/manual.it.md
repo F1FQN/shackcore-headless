@@ -965,7 +965,7 @@ Al termine di ogni sessione SWL — scadenza dei 15 minuti, chiusura volontaria,
 - modo: **LSB** (voce), larghezza **2400 Hz**;
 - filtro: **FIL1**;
 - **P.AMP OFF** e **ATT OFF**;
-- **NB, NR, notch e APF OFF**, PBT ricentrato.
+- **NB, NR e notch OFF**, PBT ricentrato.
 
 I livelli e il contesto del proprietario (AF, RF, SQL, potenza TX, guadagno microfono, RIT/XIT, split, passo di sintonia, bargrafo, VFO B) vengono ripristinati quando disponibili. Se non esiste uno stato del proprietario salvato, si usa come ripiego lo stato presente all’avvio del server per questi livelli; se manca, si applicano i valori predefiniti del ricetrasmettitore.
 

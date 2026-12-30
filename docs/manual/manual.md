@@ -964,7 +964,7 @@ Au moment de la déconnexion du dernier onglet propriétaire, ShackCore mémoris
 - mode : **LSB** (voix), largeur **2400 Hz** ;
 - filtre : **FIL1** ;
 - **P.AMP OFF** et **ATT OFF** ;
-- **NB, NR, notch et APF OFF**, PBT recentré.
+- **NB, NR et notch OFF**, PBT recentré.
 
 Les niveaux et le contexte du propriétaire (AF, RF, SQL, puissance TX, gain microphone, RIT/XIT, split, pas d’accord, bargraphe, VFO B) sont restaurés lorsqu’ils sont disponibles. En l’absence d’état propriétaire, l’état présent au démarrage du serveur sert de repli pour ces niveaux ; s’il manque, les valeurs par défaut du poste s’appliquent.
 

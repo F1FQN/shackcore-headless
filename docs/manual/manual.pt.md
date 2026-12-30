@@ -964,7 +964,7 @@ No fim de cada sessão SWL — expiração dos 15 minutos, fecho voluntário, de
 - modo: **LSB** (voz), largura **2400 Hz**;
 - filtro: **FIL1**;
 - **P.AMP OFF** e **ATT OFF**;
-- **NB, NR, notch e APF OFF**, PBT recentrado.
+- **NB, NR e notch OFF**, PBT recentrado.
 
 Os níveis e o contexto do proprietário (AF, RF, SQL, potência TX, ganho de microfone, RIT/XIT, split, passo de sintonia, bargrafo, VFO B) são restaurados quando disponíveis. Se não existir um estado do proprietário guardado, é usado como alternativa o estado presente no arranque do servidor para esses níveis; se faltar, aplicam-se os valores predefinidos do transceptor.
 

@@ -964,7 +964,7 @@ At the end of every SWL session — 15-minute expiry, voluntary close, logout or
 - mode: **LSB** (voice), width **2400 Hz**;
 - filter: **FIL1**;
 - **P.AMP OFF** and **ATT OFF**;
-- **NB, NR, notch and APF OFF**, PBT recentred.
+- **NB, NR and notch OFF**, PBT recentred.
 
 The owner's levels and context (AF, RF, SQL, TX power, microphone gain, RIT/XIT, split, tuning step, meter mode, VFO B) are restored when available. If no owner state has been saved, the state at server startup is used as a fallback for these levels; if it is missing, the radio defaults apply.
 

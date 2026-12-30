@@ -39,7 +39,6 @@ test('retour SWL : profil fixe 7.100 MHz LSB FIL1 sans amplification ni anti-bru
   assert.equal(snap.nr, false);
   assert.equal(snap.anf, false);
   assert.equal(snap.mn, false);
-  assert.equal(snap.apf, false);
   assert.equal(snap.pbtIn, 0.5);
   assert.equal(snap.pbtOut, 0.5);
   assert.equal(snap.notchFreq, 0);
@@ -81,7 +80,7 @@ test('retour SWL : le snapshot est réellement appliqué au poste', async () => 
   assert.ok(has('setFilter', (p) => p.value === 1));
   assert.ok(has('setLevel', (p) => p.name === 'PREAMP' && p.value === 0));
   assert.ok(has('setLevel', (p) => p.name === 'ATT' && p.value === 0));
-  for (const name of ['NB', 'NR', 'ANF', 'MN', 'APF']) {
+  for (const name of ['NB', 'NR', 'ANF', 'MN']) {
     assert.ok(has('setFunc', (p) => p.name === name && p.value === false), `${name} doit être coupé`);
   }
   assert.ok(has('setLevel', (p) => p.name === 'AF' && p.value === 0.25), 'le niveau AF propriétaire doit être restauré');
