@@ -488,6 +488,8 @@
       tx: { active: false, ctx: null, source: null, sink: null, mediaDest: null, timer: null },
       autoSave: false, autoSaveDir: '', autoSaveBusy: false, autoSaveSaved: 0, lastSavedSeq: 0, slantPx: 0, rxOriginal: null, cwId: true,
       serverRx: false, serverTimer: null, serverSeq: 0, serverRows: 0, saveNoticeUntil: 0,
+      galleryOpen: false, galleryImages: [], galleryTotal: 0, galleryRole: '', galleryCanDelete: false,
+      gallerySessionOnly: false, galleryDir: '', galleryIndex: -1, galleryLoading: false,
     },
     lastVoice: null,
     digitalReturnChecked: false,
@@ -589,6 +591,21 @@
     $('#sstvClose')?.addEventListener('click', () => closeSstvWindow());
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSstvWindow(); });
     document.addEventListener('keydown', (e) => {
+      if (state.sstv.galleryOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if (state.sstv.galleryIndex >= 0) closeSstvPreview();
+          else closeSstvGallery();
+          return;
+        }
+        if (state.sstv.galleryIndex >= 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          moveSstvPreview(e.key === 'ArrowLeft' ? -1 : 1);
+          return;
+        }
+      }
       if (e.key === 'Escape' && state.sstv.open) closeSstvWindow();
     });
     $('#sstvMode')?.addEventListener('change', (e) => {
@@ -609,6 +626,28 @@
     $('#sstvSend')?.addEventListener('click', () => sendSstv());
     $('#sstvStop')?.addEventListener('click', () => stopSstvTx());
     $('#sstvAutoSave')?.addEventListener('click', () => setSstvAutoSave(!state.sstv.autoSave));
+    $('#sstvGalleryBtn')?.addEventListener('click', openSstvGallery);
+    $('#sstvGalleryClose')?.addEventListener('click', closeSstvGallery);
+    $('#sstvGalleryRefresh')?.addEventListener('click', () => void refreshSstvGallery());
+    $('#sstvGalleryOverlay')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSstvGallery(); });
+    $('#sstvGalleryGrid')?.addEventListener('click', (e) => {
+      const remove = e.target.closest?.('[data-gallery-delete]');
+      if (remove) {
+        e.preventDefault();
+        void deleteSstvGalleryImage(Number(remove.dataset.galleryDelete));
+        return;
+      }
+      const open = e.target.closest?.('[data-gallery-open]');
+      if (open) {
+        e.preventDefault();
+        openSstvPreview(Number(open.dataset.galleryOpen));
+      }
+    });
+    $('#sstvPreviewClose')?.addEventListener('click', closeSstvPreview);
+    $('#sstvPreviewOverlay')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSstvPreview(); });
+    $('#sstvPreviewPrev')?.addEventListener('click', () => moveSstvPreview(-1));
+    $('#sstvPreviewNext')?.addEventListener('click', () => moveSstvPreview(1));
+    $('#sstvPreviewDelete')?.addEventListener('click', () => void deleteSstvGalleryImage(Number(state.sstv.galleryIndex)));
     try { state.sstv.cwId = localStorage.getItem('shackcore.sstvCwId') !== '0'; } catch (_) {}
     const cwId = $('#sstvCwId');
     if (cwId) {
@@ -835,6 +874,7 @@
     if (!state.sstv.open) return;
     const ctx = state.sstv.returnCtx;
     const restore = options.restore !== false;
+    closeSstvGallery();
     stopSstvTx();
     state.sstv.open = false;
     const overlay = $('#sstvOverlay');
@@ -1431,6 +1471,198 @@
       if (btn) btn.textContent = 'ÉCHEC SAUVEGARDE';
       setTimeout(restore, 4000);
       toast('Sauvegarde SSTV impossible : ' + err.message, 'error', 4500);
+    }
+  }
+
+  function sstvGalleryFileUrl(name, download = false) {
+    const query = new URLSearchParams({ name: String(name || ''), tab: authTabId() });
+    if (download) query.set('download', '1');
+    return `/api/sstv/gallery/file?${query.toString()}`;
+  }
+
+  function sstvGalleryDate(value) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(date.getTime())) return '—';
+    const tz = stationTimezone();
+    return `${fmtDateLocal(date, tz)} ${fmtTimeLocal(date, tz)}`;
+  }
+
+  function sstvGallerySize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} Mo`;
+    if (n >= 1024) return `${Math.round(n / 1024)} Ko`;
+    return `${n} o`;
+  }
+
+  function updateSstvGalleryHeader() {
+    const total = Number(state.sstv.galleryTotal) || 0;
+    const loaded = (state.sstv.galleryImages || []).length;
+    setText('sstvGalleryCount', loaded && loaded < total
+      ? `${loaded} / ${total} images`
+      : `${total} image${total > 1 ? 's' : ''}`);
+    const info = $('#sstvGalleryInfo');
+    if (!info) return;
+    if (state.sstv.gallerySessionOnly) info.textContent = 'Images reçues pendant cette session SWL';
+    else if (state.sstv.galleryDir) info.textContent = `Dossier : ${state.sstv.galleryDir}`;
+    else info.textContent = '';
+  }
+
+  function renderSstvGalleryEmpty(message, detail) {
+    const grid = $('#sstvGalleryGrid');
+    if (!grid) return;
+    grid.innerHTML = `<div class="sstv-gallery-empty"><b>${esc(message)}</b>${esc(detail)}</div>`;
+  }
+
+  function renderSstvGallery() {
+    const grid = $('#sstvGalleryGrid');
+    if (!grid) return;
+    const images = state.sstv.galleryImages || [];
+    updateSstvGalleryHeader();
+    if (!images.length) {
+      if (state.sstv.gallerySessionOnly) {
+        renderSstvGalleryEmpty('AUCUNE IMAGE SUR CETTE SESSION', 'Les images reçues pendant cette session SWL apparaîtront ici.');
+      } else {
+        renderSstvGalleryEmpty('AUCUNE IMAGE ENREGISTRÉE', 'Activez l’auto-sauvegarde ou enregistrez une image reçue.');
+      }
+      return;
+    }
+    grid.innerHTML = images.map((img, index) => {
+      const name = esc(img.name);
+      const date = esc(sstvGalleryDate(img.mtime));
+      const dimensions = img.width && img.height ? `${img.width}×${img.height}` : '—';
+      const src = sstvGalleryFileUrl(img.name);
+      const download = sstvGalleryFileUrl(img.name, true);
+      return `<article class="sstv-gallery-card">
+        <button class="sstv-gallery-thumb" type="button" data-gallery-open="${index}" title="Ouvrir ${name}">
+          <img src="${esc(src)}" alt="${name}" loading="lazy" decoding="async">
+        </button>
+        <div class="sstv-gallery-meta">
+          <span class="sstv-gallery-name" title="${name}">${name}</span>
+          <span class="sstv-gallery-date">${date} · ${dimensions} · ${sstvGallerySize(img.size)}</span>
+        </div>
+        <div class="sstv-gallery-actions">
+          <button class="cw-mini" type="button" data-gallery-open="${index}">VOIR</button>
+          <a class="cw-mini" href="${esc(download)}" download="${name}">TÉLÉCHARGER</a>
+          ${state.sstv.galleryCanDelete ? `<button class="cw-mini sstv-gallery-delete" type="button" data-gallery-delete="${index}">SUPPRIMER</button>` : ''}
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  function closeSstvPreview() {
+    state.sstv.galleryIndex = -1;
+    const overlay = $('#sstvPreviewOverlay');
+    if (overlay) overlay.hidden = true;
+    const image = $('#sstvPreviewImage');
+    if (image) image.src = '';
+  }
+
+  function updateSstvGalleryPreview() {
+    const images = state.sstv.galleryImages || [];
+    const index = Number(state.sstv.galleryIndex);
+    const img = images[index];
+    const overlay = $('#sstvPreviewOverlay');
+    if (!img || !overlay) { closeSstvPreview(); return; }
+    const image = $('#sstvPreviewImage');
+    if (image) {
+      image.src = sstvGalleryFileUrl(img.name);
+      image.alt = `Image SSTV ${img.name}`;
+    }
+    setText('sstvPreviewTitle', 'APERÇU');
+    setText('sstvPreviewPosition', `${index + 1} / ${images.length}`);
+    const meta = $('#sstvPreviewMeta');
+    if (meta) {
+      const dims = img.width && img.height ? `${img.width}×${img.height}` : 'dimensions inconnues';
+      meta.textContent = `${img.name} · ${sstvGalleryDate(img.mtime)} · ${dims} · ${sstvGallerySize(img.size)}`;
+    }
+    const download = $('#sstvPreviewDownload');
+    if (download) {
+      download.href = sstvGalleryFileUrl(img.name, true);
+      download.setAttribute('download', img.name);
+    }
+    const del = $('#sstvPreviewDelete');
+    if (del) del.hidden = !state.sstv.galleryCanDelete;
+    const prev = $('#sstvPreviewPrev');
+    const next = $('#sstvPreviewNext');
+    if (prev) prev.disabled = images.length < 2;
+    if (next) next.disabled = images.length < 2;
+    overlay.hidden = false;
+  }
+
+  function openSstvPreview(index) {
+    const images = state.sstv.galleryImages || [];
+    if (!Number.isInteger(index) || index < 0 || index >= images.length) return;
+    state.sstv.galleryIndex = index;
+    updateSstvGalleryPreview();
+  }
+
+  function moveSstvPreview(delta) {
+    const images = state.sstv.galleryImages || [];
+    if (!images.length) return;
+    const current = Number(state.sstv.galleryIndex);
+    if (current < 0) return;
+    const next = (current + delta + images.length) % images.length;
+    openSstvPreview(next);
+  }
+
+  async function refreshSstvGallery() {
+    if (state.sstv.galleryLoading) return;
+    state.sstv.galleryLoading = true;
+    const button = $('#sstvGalleryRefresh');
+    if (button) button.disabled = true;
+    try {
+      const data = await api('/api/sstv/gallery');
+      state.sstv.galleryImages = Array.isArray(data?.images) ? data.images : [];
+      state.sstv.galleryTotal = Number(data?.total) || state.sstv.galleryImages.length;
+      state.sstv.galleryRole = String(data?.role || '');
+      state.sstv.galleryCanDelete = data?.canDelete === true;
+      state.sstv.gallerySessionOnly = data?.sessionOnly === true;
+      state.sstv.galleryDir = String(data?.dir || state.sstv.autoSaveDir || '');
+      state.sstv.galleryIndex = -1;
+      closeSstvPreview();
+      renderSstvGallery();
+    } catch (err) {
+      state.sstv.galleryImages = [];
+      state.sstv.galleryTotal = 0;
+      updateSstvGalleryHeader();
+      renderSstvGalleryEmpty('GALERIE INDISPONIBLE', err.message || 'Erreur de lecture.');
+      setText('sstvGalleryInfo', '—');
+    } finally {
+      state.sstv.galleryLoading = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+  function openSstvGallery() {
+    if (!state.sstv.open) return;
+    const overlay = $('#sstvGalleryOverlay');
+    if (!overlay) return;
+    state.sstv.galleryOpen = true;
+    closeSstvPreview();
+    overlay.hidden = false;
+    renderSstvGallery();
+    void refreshSstvGallery();
+  }
+
+  function closeSstvGallery() {
+    state.sstv.galleryOpen = false;
+    closeSstvPreview();
+    const overlay = $('#sstvGalleryOverlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  async function deleteSstvGalleryImage(index) {
+    if (!state.sstv.galleryCanDelete) return;
+    const image = state.sstv.galleryImages[index];
+    if (!image) return;
+    if (!window.confirm(`Supprimer définitivement l’image « ${image.name} » ?`)) return;
+    try {
+      await api('/api/sstv/gallery/delete', { name: image.name });
+      toast('Image SSTV supprimée', 'info', 2200);
+      closeSstvPreview();
+      await refreshSstvGallery();
+    } catch (err) {
+      toast('Suppression SSTV impossible : ' + err.message, 'error', 4000);
     }
   }
 
@@ -4789,12 +5021,13 @@
           <dt>FIL1 / FIL2 / FIL3</dt><dd>Filtres du poste ; FIL1 est le plus large et adapté à la SSTV.</dd>
           <dt>SLANT</dt><dd>Corrige l’inclinaison horizontale de l’image reçue.</dd>
           <dt>AUTO-SAUVEGARDE</dt><dd>Enregistre automatiquement les images reçues sur le serveur ; l’état ON/OFF est mémorisé.</dd>
+          <dt>GALERIE SSTV</dt><dd>Ouvre les images PNG enregistrées sur le serveur : vignettes, aperçu, navigation précédent/suivant et téléchargement. Le propriétaire peut les supprimer ; le SWL ne voit que les images reçues pendant sa session.</dd>
           <dt>ID CW après image</dt><dd>Émet l’indicatif en CW à la fin de l’image transmise.</dd>
           <dt>Spectre RF</dt><dd>Affiche le signal reçu et aide à accorder le VFO.</dd>
           <dt>Image reçue</dt><dd>La progression, le mode détecté et l’état audio sont affichés pendant la réception.</dd>
           <dt>CHOISIR IMAGE / MIRE</dt><dd>Charge une image locale ou génère une mire de test avant l’émission.</dd>
           <dt>ENVOYER / STOP</dt><dd>Transmet l’image dans le mode choisi ; STOP interrompt l’émission.</dd>
-          <dt>ENREGISTRER L’IMAGE REÇUE</dt><dd>Télécharge l’image décodée.</dd>
+          <dt>ENREGISTRER L’IMAGE REÇUE</dt><dd>Enregistre l’image décodée sur le serveur ; elle apparaît ensuite dans la galerie.</dd>
         </dl></section>
         <section><h3>Exploitation</h3><ol>
           <li>Accorder le signal, puis attendre le début d’une image pour identifier le mode.</li>

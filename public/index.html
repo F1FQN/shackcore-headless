@@ -1408,6 +1408,7 @@
         <button id="sstvSave" class="cw-mini sstv-save" type="button">ENREGISTRER L’IMAGE REÇUE</button>
         <button class="cw-mini sstv-autosave" id="sstvAutoSave" type="button" aria-pressed="false">AUTO-SAUVEGARDE : OFF</button>
         <div class="sstv-autosave-info" id="sstvAutoSaveInfo">Dossier : —</div>
+        <button class="cw-mini sstv-gallery-open" id="sstvGalleryBtn" type="button" title="Ouvrir la galerie des images SSTV enregistrées">GALERIE SSTV</button>
       </section>
 
       <section class="cw-tx-card sstv-tx-card">
@@ -1446,6 +1447,51 @@
       <span>Martin · Robot · PD · VIS automatique</span>
       <span>LSB &lt; 10 MHz · USB ≥ 10 MHz</span>
     </footer>
+  </section>
+</div>
+
+<div class="cw-overlay floating-layer" id="sstvGalleryOverlay" hidden>
+  <section class="cw-window sstv-gallery-window floating-window" role="dialog" aria-modal="false" aria-labelledby="sstvGalleryTitle">
+    <header class="cw-head" data-floating-drag>
+      <div class="cw-head-title">
+        <span class="cw-kicker">IMAGES REÇUES · SERVEUR</span>
+        <h2 id="sstvGalleryTitle">GALERIE SSTV</h2>
+      </div>
+      <div class="sstv-gallery-count" id="sstvGalleryCount">0 image</div>
+      <button class="cw-close" id="sstvGalleryClose" aria-label="Fermer la galerie SSTV">✕</button>
+    </header>
+    <div class="sstv-gallery-toolbar">
+      <button class="cw-mini" id="sstvGalleryRefresh" type="button" title="Relire le dossier SSTV">RAFRAÎCHIR</button>
+      <span id="sstvGalleryInfo">Chargement…</span>
+    </div>
+    <div class="sstv-gallery-grid" id="sstvGalleryGrid"></div>
+    <footer class="cw-foot"><span>Cliquer une image pour l’ouvrir</span><span>Fermer : ✕ ou Échap</span></footer>
+  </section>
+</div>
+
+<div class="cw-overlay floating-layer" id="sstvPreviewOverlay" hidden>
+  <section class="cw-window sstv-preview-window floating-window" role="dialog" aria-modal="false" aria-labelledby="sstvPreviewTitle">
+    <header class="cw-head" data-floating-drag>
+      <div class="cw-head-title">
+        <span class="cw-kicker">IMAGE SSTV</span>
+        <h2 id="sstvPreviewTitle">APERÇU</h2>
+      </div>
+      <div class="sstv-preview-nav">
+        <button class="cw-mini" id="sstvPreviewPrev" type="button" aria-label="Image précédente" title="Image précédente">◀</button>
+        <span id="sstvPreviewPosition">—</span>
+        <button class="cw-mini" id="sstvPreviewNext" type="button" aria-label="Image suivante" title="Image suivante">▶</button>
+      </div>
+      <button class="cw-close" id="sstvPreviewClose" aria-label="Fermer l’aperçu">✕</button>
+    </header>
+    <div class="sstv-preview-body">
+      <img id="sstvPreviewImage" alt="Image SSTV reçue">
+      <div class="sstv-preview-meta" id="sstvPreviewMeta">—</div>
+      <div class="sstv-preview-actions">
+        <a class="cw-mini" id="sstvPreviewDownload" href="#" download>TÉLÉCHARGER</a>
+        <button class="cw-mini sstv-gallery-delete" id="sstvPreviewDelete" type="button" hidden>SUPPRIMER</button>
+      </div>
+    </div>
+    <footer class="cw-foot"><span>Navigation : ◀ ▶ ou flèches du clavier</span><span>Fermer : ✕ ou Échap</span></footer>
   </section>
 </div>
 

@@ -11,9 +11,9 @@ fait foi pour l’état du backlog.
 ## 1. Ordre de marche
 
 - **Prochain nouveau mode : FT8.**
-- **Proposition pour l’avant-FT8** : solder d’abord les finitions courtes
-  restantes (SSTV galerie), puis la validation transverse et la mise à jour
-  des plans. Le voice keyer RADE et les bauds/shifts RTTY sont livrés.
+- **Proposition pour l’avant-FT8** : la galerie SSTV, le voice keyer RADE et les
+  bauds/shifts RTTY sont livrés. Poursuivre par la validation transverse et la
+  mise à jour des plans ; la validation réelle de DeepRTTY reste à faire.
 - Les chantiers lourds — Mercury 1.9.29 + broadcast/fichiers, JS8
   groupes/relais/APRS, SSTV gabarits/éditeur d’image, CW multi-signaux — ne
   sont pas des prérequis techniques de FT8. Ils peuvent être planifiés comme
@@ -57,14 +57,14 @@ regroupement multi-trames comme manquants : à mettre à jour.
 
 Poids indicatif : moyen.
 
-- [ ] **Galerie** des images reçues (navigation et gestion des images
+- [x] **Galerie** des images reçues (navigation et gestion des images
       auto-sauvegardées).
 - [ ] **Gabarits TX** plus riches, au-delà de l’incrustation d’indicatif déjà
       présente.
 - [ ] **Retouche d’image** avant émission (recadrage, rotation, texte, etc.).
 
 Déjà en place : correction du slant, ID CW après image, incrustation de
-l’indicatif et auto-sauvegarde. Le plan `docs/sstv-plan.md` doit être actualisé
+l’indicatif, auto-sauvegarde et galerie. Le plan `docs/sstv-plan.md` est à jour
 sur ces points.
 
 ### CW

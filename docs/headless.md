@@ -23,7 +23,7 @@ ShackCore est un serveur autonome : l’AppImage démarre le serveur, la configu
 - fenêtres de mode intégrées à l’écran, grille VFO 100 Hz (10 Hz avec RIT/XIT), voyants AGC F/M/S et AIDE complète en cinq langues ;
 - enregistreur audio MP3 mono, y compris le décodage RADE ;
 - diffusion d’un fichier WAV ou MP3 en émission, avec bouton STOP ;
-- sauvegarde automatique des images SSTV reçues dans un dossier serveur ;
+- sauvegarde automatique et galerie des images SSTV reçues dans un dossier serveur ;
 - configuration terminal entièrement en anglais ;
 - interface en cinq langues (FR, EN, ES, IT, PT), choisie à la première installation ou dans les réglages ;
 - validation USB/CAT avant démarrage, avec libération forcée du port série ;
@@ -228,7 +228,7 @@ Au redémarrage suivant, le lanceur :
 |---|---|
 | **CW** | Décodage DeepCW, jauge d’accord, AUTO, keyer IC-7300. |
 | **RTTY** | AFSK 45,45 à 300 Bd, shifts 170 à 850 Hz, Baudot/ITA2, DeepRTTY standard 45,45 Bd / 170 Hz. |
-| **SSTV** | 18 modes, VIS, réception et émission d’images. |
+| **SSTV** | 18 modes, VIS, réception et émission d’images, auto-sauvegarde et galerie. |
 | **JS8** | Codec JS8Call, sous-modes Normal/Fast/JS8 40/Slow/JS8 60. |
 | **FreeDV RADE V1** | 30 porteuses OFDM, environ 2,1 kHz. |
 | **FreeDV RADE V2** | 14 porteuses, environ 820 Hz. |

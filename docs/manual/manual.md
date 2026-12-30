@@ -563,6 +563,7 @@ Les fenêtres de mode sont **intégrées à l’écran du transceiver** : elles 
 - émission d’images ;
 - bouton ENREGISTRER en PNG ;
 - **AUTO-SAUVEGARDE** des images reçues, côté serveur ;
+- **GALERIE SSTV** : vignettes, aperçu, navigation, téléchargement et suppression propriétaire ; le SWL ne voit que sa session ;
 - correction automatique du slant ;
 - **DATA par défaut** : LSB-D sous 10 MHz (USB-D sur 60 m), USB-D au-dessus ; bascule DATA/SSB ;
 - FIL1 (2400 Hz) par défaut ;
@@ -586,6 +587,10 @@ La réception serveur et la sauvegarde continuent après fermeture de la fenêtr
 ou du navigateur tant que le serveur tourne. Si l’auto-sauvegarde est active,
 le serveur redémarre la réception SSTV au démarrage. Le réglage manuel du slant
 reste disponible ; la valeur automatique est reportée dans la fenêtre.
+
+### Galerie SSTV
+
+Le bouton **GALERIE SSTV** ouvre les images PNG enregistrées dans le dossier SSTV du serveur. Les vignettes sont chargées à la demande ; un clic ouvre l’aperçu avec navigation précédent/suivant, téléchargement et, pour le propriétaire, suppression. Le SWL ne voit que les images reçues depuis l’ouverture de sa session et ne peut pas les supprimer.
 
 ## 7.4 JS8
 

@@ -563,6 +563,7 @@ Le finestre di modalità sono **integrate nello schermo del ricetrasmettitore**:
 - trasmissione di immagini;
 - pulsante SALVA in PNG;
 - **SALVATAGGIO AUTOMATICO** delle immagini ricevute, sul server;
+- **GALLERIA SSTV**: miniature, anteprima, navigazione, download e cancellazione del proprietario; il SWL vede solo la propria sessione;
 - correzione automatica dello slant;
 - **DATA per impostazione predefinita**: LSB-D sotto 10 MHz (USB-D su 60 m), USB-D sopra; commutazione DATA/SSB;
 - FIL1 (2400 Hz) per impostazione predefinita;
@@ -587,6 +588,10 @@ finestra o del browser finché il server resta in esecuzione. Se il salvataggio
 automatico è attivo, il server riavvia la ricezione SSTV all’avvio. La
 regolazione manuale dello slant resta disponibile; il valore automatico viene
 mostrato nella finestra.
+
+### Galleria SSTV
+
+Il pulsante **GALLERIA SSTV** apre le immagini PNG salvate nella cartella SSTV del server. Le miniature vengono caricate su richiesta; un clic apre l’anteprima con navigazione precedente/successiva, download e, per il proprietario, eliminazione. Il SWL vede solo le immagini ricevute dall’apertura della propria sessione e non può eliminarle.
 
 ## 7.4 JS8
 

@@ -563,6 +563,7 @@ The mode windows are **embedded in the transceiver screen**: they no longer open
 - transmission of images;
 - SAVE button in PNG;
 - **AUTO-SAVE** of received images, server-side;
+- **SSTV GALLERY**: thumbnails, preview, navigation, download and owner deletion; the SWL only sees their session;
 - automatic slant correction;
 - **DATA by default**: LSB-D below 10 MHz (USB-D on 60 m), USB-D above; DATA/SSB toggle;
 - FIL1 (2400 Hz) by default;
@@ -586,6 +587,10 @@ Server reception and saving continue after the window or browser is closed as
 long as the server runs. When auto-save is enabled, the server restarts SSTV
 reception at boot. Manual slant adjustment remains available; the automatic
 value is shown in the window.
+
+### SSTV gallery
+
+The **SSTV GALLERY** button opens the PNG images stored in the server’s SSTV folder. Thumbnails are loaded on demand; clicking one opens the preview with previous/next navigation, download and, for the owner, deletion. The SWL only sees images received since their session opened and cannot delete them.
 
 ## 7.4 JS8
 

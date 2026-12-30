@@ -563,6 +563,7 @@ As janelas de modo estão **integradas no ecrã da estação**: já não abrem c
 - transmissão de imagens;
 - botão GUARDAR em PNG;
 - **GRAVAÇÃO AUTOMÁTICA** das imagens recebidas, no servidor;
+- **GALERIA SSTV**: miniaturas, pré-visualização, navegação, transferência e eliminação pelo proprietário; o SWL só vê a sua sessão;
 - correção automática de inclinação;
 - **DATA por predefinição**: LSB-D abaixo de 10 MHz (USB-D em 60 m), USB-D acima; alternância DATA/SSB;
 - FIL1 (2400 Hz) por predefinição;
@@ -586,6 +587,10 @@ A receção no servidor e a gravação continuam após o fecho da janela ou do
 navegador enquanto o servidor estiver em execução. Se a gravação automática
 estiver ativa, o servidor reinicia a receção SSTV no arranque. O ajuste manual
 da inclinação continua disponível; o valor automático é mostrado na janela.
+
+### Galeria SSTV
+
+O botão **GALERIA SSTV** abre as imagens PNG guardadas na pasta SSTV do servidor. As miniaturas são carregadas a pedido; um clique abre a pré-visualização com navegação anterior/seguinte, transferência e, para o proprietário, eliminação. O SWL só vê as imagens recebidas desde a abertura da sua sessão e não as pode eliminar.
 
 ## 7.4 JS8
 

@@ -30,6 +30,7 @@ const { Js8ServerRx } = require('./lib/js8-server-rx');
 const { Js8Inbox } = require('./lib/js8-inbox');
 const { QsoLog } = require('./lib/qso-log');
 const { RttyServerRx } = require('./lib/rtty-server-rx');
+const { listGalleryImages, galleryImage, writeGalleryImage, deleteGalleryImage } = require('./lib/sstv-gallery');
 const { CwServerRx } = require('./lib/cw-server-rx');
 const { buildSwlReturnSnapshot, buildSwlStartSnapshot } = require('./lib/swl-return');
 const { applyRadioSnapshot, captureRadioSnapshot } = require('./lib/radio-snapshot');
@@ -1357,7 +1358,7 @@ function guestApiAllowed(req, url) {
       '/api/mode-profile', '/api/cw/rx/status', '/api/rtty/rx/status',
       '/api/js8/rx/status', '/api/sstv/rx/status', '/api/audio/status',
       '/api/config', '/api/rade/message', '/api/cq/files', '/api/weather',
-      '/api/reporter/stations', '/api/sstv/dir', '/api/diffusion/status',
+      '/api/reporter/stations', '/api/sstv/dir', '/api/sstv/gallery', '/api/sstv/gallery/file', '/api/diffusion/status',
       '/api/mercury/status',
     ].includes(p);
   }
@@ -1896,6 +1897,57 @@ async function handleApi(req, res, url) {
     res.end(qsoLog.toAdif());
     return;
   }
+  if (req.method === 'GET' && p === '/api/sstv/gallery') {
+    const role = req.shackAccess?.role;
+    const session = req.shackAccess?.session;
+    const since = role === 'guest' ? Number(session?.createdAt) || 0 : 0;
+    const limit = Math.max(1, Math.min(500, Number(url.searchParams.get('limit')) || 200));
+    try {
+      const result = await listGalleryImages(SSTV_DIR, { since, limit });
+      return json(res, 200, {
+        ok: true,
+        images: result.images,
+        total: result.total,
+        role,
+        canDelete: role === 'owner',
+        sessionOnly: role === 'guest',
+        dir: role === 'owner' ? SSTV_DIR : undefined,
+      });
+    } catch (err) {
+      return json(res, 500, { ok: false, error: 'Lecture de la galerie SSTV impossible : ' + err.message });
+    }
+  }
+  if (req.method === 'GET' && p === '/api/sstv/gallery/file') {
+    const role = req.shackAccess?.role;
+    const session = req.shackAccess?.session;
+    const since = role === 'guest' ? Number(session?.createdAt) || 0 : 0;
+    const name = url.searchParams.get('name') || '';
+    const file = await galleryImage(SSTV_DIR, name, { since });
+    if (!file) return json(res, 404, { ok: false, error: 'image_not_found' });
+    const headers = {
+      'Content-Type': 'image/png',
+      'Content-Length': file.stat.size,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    if (url.searchParams.get('download') === '1') {
+      const ascii = name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+      headers['Content-Disposition'] = `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+    }
+    res.writeHead(200, headers);
+    const stream = fs.createReadStream(file.path);
+    stream.on('error', () => { try { res.destroy(); } catch (_) {} });
+    stream.pipe(res);
+    return;
+  }
+  if (req.method === 'POST' && p === '/api/sstv/gallery/delete') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    let body = {};
+    try { body = await readBody(req); } catch (_) {}
+    const deleted = await deleteGalleryImage(SSTV_DIR, body?.name);
+    if (!deleted) return json(res, 404, { ok: false, error: 'image_not_found' });
+    return json(res, 200, { ok: true, name: deleted.name });
+  }
   if (req.method === 'GET' && p === '/api/sstv/dir') {
     return json(res, 200, { ok: true, dir: SSTV_DIR });
   }
@@ -1914,10 +1966,10 @@ async function handleApi(req, res, url) {
     if (!/\.png$/i.test(name)) name += '.png';
     try {
       fs.mkdirSync(SSTV_DIR, { recursive: true });
-      const target = path.join(SSTV_DIR, name);
-      fs.writeFileSync(target, image);
-      console.log(`[SSTV] image sauvegardée : ${target}`);
-      return json(res, 200, { ok: true, dir: SSTV_DIR, name, path: target });
+      const saved = await writeGalleryImage(SSTV_DIR, name, image);
+      if (!saved) throw new Error('Nom de fichier SSTV invalide.');
+      console.log(`[SSTV] image sauvegardée : ${saved.path}`);
+      return json(res, 200, { ok: true, dir: SSTV_DIR, name: saved.name, path: saved.path });
     } catch (err) {
       return json(res, 500, { ok: false, error: 'Écriture SSTV impossible : ' + err.message });
     }

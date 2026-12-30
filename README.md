@@ -36,7 +36,7 @@ Le logiciel permet le contrôle local, le contrôle déporté sur le réseau loc
 - décodage des modes CW, RTTY, SSTV, JS8, RADE V1, RADE V2 et MERCURY, ainsi que consultation de FreeDV Reporter (d’autres modes seront ajoutés) ;
 - journal QSO local avec préremplissage, export/import ADIF et macros par mode ;
 - RTTY : profils de démodulation, double décodeur, AFC continu, bauds de 45,45 à 300 Bd et shifts de 170 à 850 Hz ;
-- SSTV : auto-sauvegarde côté serveur, correction automatique du slant et préférence persistante ;
+- SSTV : auto-sauvegarde côté serveur, galerie des images reçues, correction automatique du slant et préférence persistante ;
 - JS8 : réception serveur simultanée des cinq sous-modes ;
 - RADE V2 en USB sur toutes les bandes, journal QSO depuis FreeDV Reporter et filtres/préampli/atténuateur pilotés par CI-V direct ;
 - scope RF réel de l’IC-7300, waterfall et auto-calage ;

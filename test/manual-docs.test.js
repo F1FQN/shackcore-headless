@@ -24,6 +24,7 @@ test('Manuels : les nouveaux outils et règles sont présents dans les cinq lang
     assert.match(text, /P\.AMP OFF/, `${name} : retour SWL sans préampli manquant`);
     assert.match(text, /300 Bd/, `${name} : vitesse RTTY étendue manquante`);
     assert.match(text, /850 Hz/, `${name} : shift RTTY étendu manquant`);
+    assert.match(text, /GALERIE SSTV|SSTV GALLERY|GALERÍA SSTV|GALLERIA SSTV|GALERIA SSTV/, `${name} : galerie SSTV manquante`);
     assert.doesNotMatch(text, /bouton \*\*QSO\*\* du bandeau|QSO\*\* button in the top bar|botón \*\*QSO\*\* de la barra superior|pulsante \*\*QSO\*\* della barra superiore|botão \*\*QSO\*\* da barra superior/, `${name} : ancien bouton QSO encore présent`);
   }
 });

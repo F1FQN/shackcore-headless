@@ -563,6 +563,7 @@ Las ventanas de modo están **integradas en la pantalla del transceptor**: ya no
 - transmisión de imágenes;
 - botón GUARDAR en PNG;
 - **AUTOGUARDADO** de las imágenes recibidas, en el servidor;
+- **GALERÍA SSTV**: miniaturas, vista previa, navegación, descarga y eliminación del propietario; el SWL solo ve su sesión;
 - corrección automática de inclinación;
 - **DATA por defecto**: LSB-D por debajo de 10 MHz (USB-D en 60 m), USB-D por encima; conmutación DATA/SSB;
 - FIL1 (2400 Hz) por defecto;
@@ -586,6 +587,10 @@ La recepción en el servidor y el guardado continúan después de cerrar la vent
 o el navegador mientras el servidor siga funcionando. Si el autoguardado está
 activo, el servidor reinicia la recepción SSTV al arrancar. El ajuste manual de
 la inclinación sigue disponible; el valor automático se muestra en la ventana.
+
+### Galería SSTV
+
+El botón **GALERÍA SSTV** abre las imágenes PNG guardadas en la carpeta SSTV del servidor. Las miniaturas se cargan a demanda; al hacer clic se abre la vista previa con navegación anterior/siguiente, descarga y, para el propietario, eliminación. El SWL solo ve las imágenes recibidas desde la apertura de su sesión y no puede eliminarlas.
 
 ## 7.4 JS8
 
