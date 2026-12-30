@@ -5310,7 +5310,7 @@
           <dt>Fenêtres de mode</dt><dd>Le panneau du mode s’affiche dans l’écran du transceiver, avec son propre défilement. L’interface principale reste utilisable ; les fenêtres LOG, MACROS et AIDE sont flottantes et déplaçables.</dd>
           <dt>LOG / MACROS / AIDE</dt><dd>LOG ouvre le journal QSO. MACROS ouvre l’éditeur de macros du mode lorsqu’il en dispose. AIDE ouvre ce guide. Ces actions sont placées dans la barre d’outils du mode.</dd>
           <dt>Macros du mode</dt><dd>Les boutons de la rangée de macros insèrent le texte configuré dans la zone d’émission du mode. Ils n’apparaissent que si des macros sont définies.</dd>
-          <dt>Sous-fenêtres</dt><dd>JS8 Inbox, RADE CQ et FreeDV Reporter s’ouvrent en fenêtres flottantes, déplaçables et non bloquantes. Elles se ferment avec leur croix ou la touche Échap.</dd>
+          <dt>Sous-fenêtres</dt><dd>JS8 Inbox et FreeDV Reporter s’ouvrent en fenêtres flottantes, déplaçables et non bloquantes ; la fenêtre CQ de RADE reste dans la zone RADE. Elles se ferment avec leur croix ou la touche Échap.</dd>
           <dt>Fermer</dt><dd>La croix de l’en-tête ferme la fenêtre du mode et restaure le contexte précédent.</dd>
         </dl></section>`;
 
