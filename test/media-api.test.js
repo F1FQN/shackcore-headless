@@ -178,4 +178,31 @@ test('API médias : migration SSTV, CQ serveur et enregistrements MP3', async (t
   assert.equal(txDelete.status, 200);
   assert.equal(txDelete.data.name, 'sstv-import-test.jpg');
   assert.equal(fs.existsSync(path.join(mediaRoot, 'SSTV', 'tx', 'sstv-import-test.jpg')), false);
+
+  const recList = await request(base, '/api/recorder/files', { tab: 'owner-media', cookie });
+  assert.equal(recList.status, 200);
+  assert.ok(recList.data.files.some((file) => file.name === rec1.data.name));
+  const recFile = await request(base, '/api/recorder/file?name=' + encodeURIComponent(rec1.data.name), { tab: 'owner-media', cookie, binary: true });
+  assert.equal(recFile.status, 200);
+  assert.equal(recFile.headers.get('content-type'), 'audio/mpeg');
+  const recDelete = await request(base, '/api/recorder/delete', { tab: 'owner-media', cookie, body: { name: rec2.data.name } });
+  assert.equal(recDelete.status, 200);
+  assert.equal(fs.existsSync(path.join(mediaRoot, 'RECORDER', 'rx', rec2.data.name)), false);
+
+  const diffImport = await request(base, '/api/media/import?target=diffusion', {
+    tab: 'owner-media', cookie, fileName: 'diffusion-import-test.mp3', contentType: 'audio/mpeg', body: Buffer.alloc(300, 0x46),
+  });
+  assert.equal(diffImport.status, 200);
+  assert.equal(diffImport.data.name, 'diffusion-import-test.mp3');
+  const diffList = await request(base, '/api/diffusion/files', { tab: 'owner-media', cookie });
+  assert.equal(diffList.status, 200);
+  assert.ok(diffList.data.files.some((file) => file.name === 'diffusion-import-test.mp3'));
+  const diffFile = await request(base, '/api/diffusion/file?name=diffusion-import-test.mp3', { tab: 'owner-media', cookie, binary: true });
+  assert.equal(diffFile.status, 200);
+  assert.equal(diffFile.headers.get('content-type'), 'audio/mpeg');
+  const diffDelete = await request(base, '/api/diffusion/delete', { tab: 'owner-media', cookie, body: { name: 'diffusion-import-test.mp3' } });
+  assert.equal(diffDelete.status, 200);
+  assert.equal(fs.existsSync(path.join(mediaRoot, 'DIFFUSION', 'tx', 'diffusion-import-test.mp3')), false);
+  const startMissing = await request(base, '/api/diffusion/start-file', { tab: 'owner-media', cookie, body: { name: 'missing.wav' } });
+  assert.equal(startMissing.status, 404);
 });

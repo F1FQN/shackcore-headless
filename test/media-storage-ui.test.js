@@ -20,6 +20,12 @@ test('médias : onglet de stockage, import et migration navigateur', () => {
   assert.match(html, /id="sstvTxOverlay"/);
   assert.match(html, /id="sstvTxGrid"/);
   assert.match(html, /id="sstvTxImport"/);
+  assert.match(html, /id="diffusionOverlay"/);
+  assert.match(html, /id="diffusionGrid"/);
+  assert.match(html, /id="mediaRecordingsList"/);
+  assert.match(html, /id="cqFolderHint">CQ\/tx</);
+  assert.doesNotMatch(html, /public\/cq/);
+  assert.doesNotMatch(app, /showOpenFilePicker|showSaveFilePicker/);
   for (const target of ['recorder', 'cq', 'sstv', 'sstv-tx', 'diffusion']) {
     assert.match(html, new RegExp(`data-media-import="${target}"`), target);
   }
@@ -37,6 +43,15 @@ test('médias : onglet de stockage, import et migration navigateur', () => {
   assert.match(app, /\/api\/sstv\/tx\/file/);
   assert.match(server, /\/api\/sstv\/tx\/files/);
   assert.match(server, /\/api\/sstv\/tx\/file/);
+  assert.match(app, /function openDiffusionLibrary/);
+  assert.match(app, /function startDiffusionStored/);
+  assert.match(app, /function refreshMediaRecordings/);
+  assert.match(app, /\/api\/diffusion\/files/);
+  assert.match(app, /\/api\/recorder\/files/);
+  assert.match(server, /\/api\/diffusion\/files/);
+  assert.match(server, /\/api\/recorder\/files/);
+  assert.match(app, /state\.config\?\.macros/);
+  assert.match(app, /\/api\/config/);
   assert.match(css, /\.media-storage-card\s*\{/);
   assert.match(server, /\/api\/media\/info/);
   assert.match(server, /\/api\/media\/import/);

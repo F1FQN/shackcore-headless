@@ -487,21 +487,22 @@ Il MENU rimane accessibile in alto a destra.
 
 - **primo clic**: avvia la registrazione dell'audio corrente;
 - il punto rosso lampeggia durante la registrazione;
-- **secondo clic**: interrompe la registrazione e suggerisce una cartella/file;
+- **secondo clic**: interrompe la registrazione e la scrive sul server in `RECORDER/rx`;
 - il file è un **MP3 mono**, 22,05 kHz, 32 kbit/s;
 - la registrazione segue il volume di ascolto e cattura anche la voce decodificata
   quando **RADE** è attivo;
-- se il browser non consente di scegliere una cartella, il file lo è
-  scaricato nella cartella dei download.
+- le registrazioni si consultano e si scaricano in **Impostazioni → MEDIA**;
+  solo se il salvataggio sul server fallisce, il browser scarica un file di riserva.
 
 La registrazione richiede che l'audio RX sia attivo. La conversione MP3 è
 eseguito da `ffmpeg` sul server.
 
 ## 6.9 Streaming audio
 
-Il pulsante **BROADCAST** apre il selettore file del browser e accetta
-un file **WAV** o **MP3**. Il file viene inviato al server, decodificato da
-`ffmpeg`, quindi trasmissione al CODEC USB con PTT CAT.
+Il pulsante **BROADCAST** apre la libreria dei file memorizzati in
+`DIFFUSION/tx`; **IMPORTA AUDIO** copia un file **WAV** o **MP3** locale
+in quella cartella. Il file viene letto dal server, decodificato da
+`ffmpeg` e poi trasmesso al CODEC USB con il PTT CAT.
 
 - il pulsante **STOP** interrompe la trasmissione e rilascia PTT;
 - la trasmissione è indipendente dalla modalità di ascolto corrente;
@@ -703,6 +704,7 @@ ShackCore 1.0.43 by <indicatif>
 - macro configurabili per CW, RTTY, JS8 e Mercury;
 - variabili `{CALL}`, `{TO}`, `{QRA}`, `{GRID}`, `{FREQ}`, `{MODE}`, `{UTC}`, `{DATE}`, `{NAME}` e `{SERIAL}`;
 - barra di macro nelle finestre CW, RTTY, JS8 e Mercury; il pulsante **MACROS** della barra degli strumenti apre l'editor in una finestra flottante.
+- memorizzate sul server in `config.json`, chiave `macros`; condivise da tutti i browser. SSTV e RADE non hanno macro di testo; il messaggio RADE resta in `config.json`.
 
 ## 7.9 Finestre di modalità e strumenti
 

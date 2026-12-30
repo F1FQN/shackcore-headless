@@ -487,20 +487,21 @@ Le MENU reste accessible en haut à droite.
 
 - **premier clic** : démarre l’enregistrement de l’audio en cours ;
 - le point rouge clignote pendant l’enregistrement ;
-- **second clic** : arrête l’enregistrement et propose un dossier/fichier ;
+- **second clic** : arrête l’enregistrement et l’écrit sur le serveur dans `RECORDER/rx` ;
 - le fichier est un **MP3 mono**, 22,05 kHz, 32 kbit/s ;
 - l’enregistrement suit le volume d’écoute et capture aussi la voix décodée
   lorsque **RADE** est actif ;
-- si le navigateur ne permet pas de choisir un dossier, le fichier est
-  téléchargé dans le dossier de téléchargements.
+- les enregistrements se consultent et se téléchargent dans **Réglages → MÉDIAS** ;
+  en cas d’échec serveur seulement, le navigateur télécharge un fichier de secours.
 
 L’enregistrement nécessite que l’audio RX soit actif. La conversion MP3 est
 effectuée par `ffmpeg` sur le serveur.
 
 ## 6.9 Diffusion audio
 
-Le bouton **DIFFUSION** ouvre le sélecteur de fichiers du navigateur et accepte
-un fichier **WAV** ou **MP3**. Le fichier est envoyé au serveur, décodé par
+Le bouton **DIFFUSION** ouvre la bibliothèque des fichiers stockés dans
+`DIFFUSION/tx` ; **IMPORTER UN AUDIO** copie un fichier **WAV** ou **MP3**
+local dans ce dossier. Le fichier est lu depuis le serveur, décodé par
 `ffmpeg`, puis diffusé en émission vers le CODEC USB avec le PTT CAT.
 
 - le bouton **STOP** arrête la diffusion et relâche le PTT ;
@@ -702,6 +703,7 @@ ShackCore 1.0.43 by <indicatif>
 - macros configurables pour CW, RTTY, JS8 et Mercury ;
 - variables `{CALL}`, `{TO}`, `{QRA}`, `{GRID}`, `{FREQ}`, `{MODE}`, `{UTC}`, `{DATE}`, `{NAME}` et `{SERIAL}` ;
 - barre de macros dans les fenêtres CW, RTTY, JS8 et Mercury ; le bouton **MACROS** de la barre d’outils ouvre l’éditeur dans une fenêtre flottante.
+- stockage dans `config.json`, clé `macros`, côté serveur ; commun à tous les navigateurs. Les modes SSTV et RADE n’ont pas de macros texte ; le message RADE reste dans `config.json`.
 
 ## 7.9 Fenêtres de mode et outils
 

@@ -487,21 +487,22 @@ O MENU permanece acessível no canto superior direito.
 
 - **primeiro clique**: inicia a gravação do áudio atual;
 - o ponto vermelho pisca durante a gravação;
-- **segundo clique**: pára a gravação e sugere uma pasta/ficheiro;
+- **segundo clique**: pára a gravação e grava-a no servidor em `RECORDER/rx`;
 - o ficheiro é um **MP3 mono**, 22,05 kHz, 32 kbit/s;
 - a gravação segue o volume de audição e também capta a voz descodificada
   quando **RADE** está ativo;
-- se o browser não permitir a escolha de uma pasta, o ficheiro será
-  descarregado para a pasta de downloads.
+- as gravações consultam-se e descarregam-se em **Definições → MÉDIA**;
+  só se a gravação no servidor falhar é que o browser descarrega um ficheiro de reserva.
 
 A gravação requer que o áudio RX esteja ativo. A conversão de MP3 é
 realizado por `ffmpeg` no servidor.
 
 ## 6.9 Transmissão de áudio
 
-O botão **BROADCAST** abre o seletor de ficheiros do browser e aceita
-um ficheiro **WAV** ou **MP3**. O ficheiro é enviado para o servidor, descodificado por
-`ffmpeg`, depois transmissão para o CODEC USB com o PTT CAT.
+O botão **BROADCAST** abre a biblioteca de ficheiros guardados em
+`DIFFUSION/tx`; **IMPORTAR ÁUDIO** copia um ficheiro **WAV** ou **MP3**
+local para essa pasta. O ficheiro é lido do servidor, descodificado por
+`ffmpeg` e depois transmitido para o CODEC USB com o PTT CAT.
 
 - o botão **STOP** interrompe a transmissão e liberta o PTT;
 - a transmissão é independente do modo de audição atual;
@@ -702,6 +703,7 @@ ShackCore 1.0.43 by <indicatif>
 - macros configuráveis para CW, RTTY, JS8 e Mercury;
 - variáveis `{CALL}`, `{TO}`, `{QRA}`, `{GRID}`, `{FREQ}`, `{MODE}`, `{UTC}`, `{DATE}`, `{NAME}` e `{SERIAL}`;
 - barra de macros nas janelas CW, RTTY, JS8 e Mercury; o botão **MACROS** da barra de ferramentas abre o editor numa janela flutuante.
+- armazenadas no servidor em `config.json`, chave `macros`; partilhadas por todos os navegadores. SSTV e RADE não têm macros de texto; a mensagem RADE permanece em `config.json`.
 
 ## 7.9 Janelas de modo e ferramentas
 

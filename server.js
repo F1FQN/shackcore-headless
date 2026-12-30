@@ -1896,6 +1896,48 @@ async function handleApi(req, res, url) {
     if (reporterClient) reporterClient.reportMessage(String(body.message || '').slice(0, 200));
     return json(res, 200, { ok: true });
   }
+  if (req.method === 'GET' && p === '/api/recorder/files') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    try {
+      const result = await listAudioFiles(RECORDER_DIR);
+      const files = result.files.map((file) => ({
+        ...file,
+        url: '/api/recorder/file?name=' + encodeURIComponent(file.name),
+      }));
+      return json(res, 200, { ok: true, files, total: files.length, dir: RECORDER_DIR });
+    } catch (err) {
+      return json(res, 500, { ok: false, error: 'Lecture des enregistrements impossible : ' + err.message });
+    }
+  }
+  if (req.method === 'GET' && p === '/api/recorder/file') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    const file = await resolveMediaFile(RECORDER_DIR, url.searchParams.get('name') || '');
+    if (!file) return json(res, 404, { ok: false, error: 'recording_not_found' });
+    const ext = path.extname(file.name).toLowerCase();
+    const headers = {
+      'Content-Type': ext === '.wav' ? 'audio/wav' : 'audio/mpeg',
+      'Content-Length': file.stat.size,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    if (url.searchParams.get('download') === '1') {
+      const ascii = file.name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+      headers['Content-Disposition'] = `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.name)}`;
+    }
+    res.writeHead(200, headers);
+    const stream = fs.createReadStream(file.path);
+    stream.on('error', () => { try { res.destroy(); } catch (_) {} });
+    stream.pipe(res);
+    return;
+  }
+  if (req.method === 'POST' && p === '/api/recorder/delete') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    let body = {};
+    try { body = await readBody(req); } catch (_) {}
+    const deleted = await deleteMediaFile(RECORDER_DIR, body?.name);
+    if (!deleted) return json(res, 404, { ok: false, error: 'recording_not_found' });
+    return json(res, 200, { ok: true, name: deleted.name });
+  }
   if (req.method === 'POST' && p === '/api/recorder/save') {
     if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
     let input;
@@ -2111,6 +2153,48 @@ async function handleApi(req, res, url) {
       return json(res, 500, { ok: false, error: 'Écriture SSTV impossible : ' + err.message });
     }
   }
+  if (req.method === 'GET' && p === '/api/diffusion/files') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    try {
+      const result = await listAudioFiles(DIFFUSION_DIR);
+      const files = result.files.map((file) => ({
+        ...file,
+        url: '/api/diffusion/file?name=' + encodeURIComponent(file.name),
+      }));
+      return json(res, 200, { ok: true, files, total: files.length, dir: DIFFUSION_DIR });
+    } catch (err) {
+      return json(res, 500, { ok: false, error: 'Lecture des fichiers de diffusion impossible : ' + err.message });
+    }
+  }
+  if (req.method === 'GET' && p === '/api/diffusion/file') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    const file = await resolveMediaFile(DIFFUSION_DIR, url.searchParams.get('name') || '');
+    if (!file) return json(res, 404, { ok: false, error: 'diffusion_file_not_found' });
+    const ext = path.extname(file.name).toLowerCase();
+    const headers = {
+      'Content-Type': ext === '.wav' ? 'audio/wav' : 'audio/mpeg',
+      'Content-Length': file.stat.size,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    if (url.searchParams.get('download') === '1') {
+      const ascii = file.name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+      headers['Content-Disposition'] = `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.name)}`;
+    }
+    res.writeHead(200, headers);
+    const stream = fs.createReadStream(file.path);
+    stream.on('error', () => { try { res.destroy(); } catch (_) {} });
+    stream.pipe(res);
+    return;
+  }
+  if (req.method === 'POST' && p === '/api/diffusion/delete') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    let body = {};
+    try { body = await readBody(req); } catch (_) {}
+    const deleted = await deleteMediaFile(DIFFUSION_DIR, body?.name);
+    if (!deleted) return json(res, 404, { ok: false, error: 'diffusion_file_not_found' });
+    return json(res, 200, { ok: true, name: deleted.name });
+  }
   if (req.method === 'GET' && p === '/api/diffusion/status') {
     return json(res, 200, { ok: true, diffusion: diffusion.status() });
   }
@@ -2121,6 +2205,24 @@ async function handleApi(req, res, url) {
       const state = await diffusion.start(req, rawName);
       return json(res, 200, { ok: true, diffusion: state });
     } catch (err) {
+      return json(res, 409, { ok: false, error: err.message, diffusion: diffusion.status() });
+    }
+  }
+  if (req.method === 'POST' && p === '/api/diffusion/start-file') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    if (IS_WINDOWS) return json(res, 501, { ok: false, error: 'La diffusion audio serveur n’est pas disponible sur cette plateforme.' });
+    let body = {};
+    try { body = await readBody(req); } catch (err) {
+      return json(res, 400, { ok: false, error: err.message });
+    }
+    const file = await resolveMediaFile(DIFFUSION_DIR, body?.name || '');
+    if (!file) return json(res, 404, { ok: false, error: 'diffusion_file_not_found' });
+    const stream = fs.createReadStream(file.path);
+    try {
+      const state = await diffusion.start(stream, file.name);
+      return json(res, 200, { ok: true, diffusion: state });
+    } catch (err) {
+      try { stream.destroy(); } catch (_) {}
       return json(res, 409, { ok: false, error: err.message, diffusion: diffusion.status() });
     }
   }

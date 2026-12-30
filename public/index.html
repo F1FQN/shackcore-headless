@@ -484,7 +484,7 @@
                 <button class="key beep-key" id="beepRogerBtn" type="button" title="BEEP ROGER : cliquer pour changer de profil" aria-label="BEEP ROGER"><span class="beep-label">BEEP ROGER</span><span class="beep-profile" id="beepRogerLabel" aria-live="polite">DÉSACTIVÉ</span></button>
                 <button class="key voice-key" id="voiceProfileBtn" type="button" title="Traitement de la voix : cliquer pour changer de profil" aria-label="VOIX"><span class="voice-label">VOIX</span><span class="voice-profile" id="voiceProfileLabel" aria-live="polite">NORMAL</span></button>
                 <button class="key recorder-key" id="recorderBtn" type="button" title="Enregistrer l'audio en cours" aria-pressed="false"><span class="rec-dot" aria-hidden="true"></span><span class="rec-label">ENREGISTREUR</span></button>
-                <button class="key diffusion-key" id="diffusionBtn" type="button" title="Diffuser un fichier WAV ou MP3 en émission">DIFFUSION</button>
+                <button class="key diffusion-key" id="diffusionBtn" type="button" title="Ouvrir la bibliothèque de diffusion (DIFFUSION/tx)">DIFFUSION</button>
                 <button class="key diffusion-stop" id="diffusionStop" type="button" title="Arrêter la diffusion" disabled>STOP</button>
               </div>
               <input type="file" id="diffusionFile" accept=".wav,.mp3,audio/wav,audio/mpeg" hidden>
@@ -894,6 +894,13 @@
             </div>
             <input type="file" id="mediaImportFile" hidden multiple>
             <div class="media-import-status" id="mediaImportStatus" role="status"></div>
+            <div class="media-library-block">
+              <div class="media-library-head">
+                <h4>ENREGISTREMENTS MP3 · RECORDER/RX</h4>
+                <button class="btn small" id="mediaRecordingsRefresh" type="button">RAFRAÎCHIR</button>
+              </div>
+              <div class="media-file-list" id="mediaRecordingsList"></div>
+            </div>
           </div>
         </section>
 
@@ -1510,6 +1517,26 @@
   </section>
 </div>
 
+<div class="cw-overlay floating-layer" id="diffusionOverlay" hidden>
+  <section class="cw-window sstv-gallery-window diffusion-library-window" role="dialog" aria-modal="false" aria-labelledby="diffusionTitle">
+    <header class="cw-head" data-floating-drag>
+      <div class="cw-head-title">
+        <span class="cw-kicker">FICHIERS À DIFFUSER · DIFFUSION/TX</span>
+        <h2 id="diffusionTitle">BIBLIOTHÈQUE DIFFUSION</h2>
+      </div>
+      <div class="sstv-gallery-count" id="diffusionCount">0 fichier</div>
+      <button class="cw-close" id="diffusionClose" aria-label="Fermer la bibliothèque de diffusion">✕</button>
+    </header>
+    <div class="sstv-gallery-toolbar">
+      <button class="cw-mini" id="diffusionRefresh" type="button" title="Relire DIFFUSION/tx">RAFRAÎCHIR</button>
+      <button class="cw-mini" id="diffusionImport" type="button" title="Copier un audio local dans DIFFUSION/tx">IMPORTER UN AUDIO</button>
+      <span id="diffusionInfo">Chargement…</span>
+    </div>
+    <div class="sstv-gallery-grid" id="diffusionGrid"></div>
+    <footer class="cw-foot"><span>Cliquer UTILISER pour diffuser</span><span>WAV · MP3</span></footer>
+  </section>
+</div>
+
 <div class="cw-overlay floating-layer" id="sstvPreviewOverlay" hidden>
   <section class="cw-window sstv-preview-window floating-window" role="dialog" aria-modal="false" aria-labelledby="sstvPreviewTitle">
     <header class="cw-head" data-floating-drag>
@@ -1906,8 +1933,8 @@
     <div class="cq-toolbar">
       <button class="btn small primary recorder-key" id="cqRecordCq" type="button" aria-pressed="false" title="Enregistrer un CQ au microphone (45 s max)"><span class="rec-dot" aria-hidden="true"></span><span id="cqRecordLabel">ENREGISTRER CQ</span></button>
       <span class="cq-record-state" id="cqRecordState"></span>
-      <button class="btn small primary" id="cqLocalFile">FICHIER LOCAL…</button>
-      <span id="cqFolderHint">public/cq</span>
+      <button class="btn small primary" id="cqLocalFile" title="Copier un MP3 ou WAV local dans CQ/tx">FICHIER LOCAL…</button>
+      <span id="cqFolderHint">CQ/tx</span>
       <button class="cw-mini" id="cqRefresh">RAFRAÎCHIR</button>
     </div>
     <div class="cq-loaded" id="cqLoaded" hidden>
@@ -1922,7 +1949,7 @@
       <div class="cq-empty">Chargement des fichiers CQ…</div>
     </div>
     <footer class="cw-foot">
-      <span>Déposez vos MP3 ou WAV dans public/cq</span>
+      <span>Déposez vos MP3 ou WAV dans CQ/tx</span>
       <span>Durée maximale : 45 secondes</span>
     </footer>
     <input type="file" id="radeCqFile" accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,.mp3,.wav" hidden>

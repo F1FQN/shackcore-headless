@@ -487,21 +487,22 @@ El MENÚ permanece accesible en la parte superior derecha.
 
 - **primer clic**: comienza a grabar el audio actual;
 - el punto rojo parpadea durante la grabación;
-- **segundo clic**: detiene la grabación y sugiere una carpeta/archivo;
+- **segundo clic**: detiene la grabación y la escribe en el servidor en `RECORDER/rx`;
 - el archivo es **mono MP3**, 22,05 kHz, 32 kbit/s;
 - la grabación sigue el volumen de escucha y también captura la voz decodificada
   cuando **RADE** está activo;
-- si el navegador no le permite elegir una carpeta, el archivo es
-  descargado a la carpeta de descargas.
+- las grabaciones se consultan y descargan en **Ajustes → MEDIOS**;
+  solo si falla el guardado en el servidor, el navegador descarga un archivo de reserva.
 
 La grabación requiere que el audio RX esté activo. La conversión de MP3 es
 realizado por `ffmpeg` en el servidor.
 
 ## 6.9 Transmisión de audio
 
-El botón **BROADCAST** abre el selector de archivos del navegador y acepta
-un archivo **WAV** o **MP3**. El archivo se envía al servidor, decodificado por
-`ffmpeg`, luego transmisión al USB CODEC con el PTT CAT.
+El botón **BROADCAST** abre la biblioteca de archivos almacenados en
+`DIFFUSION/tx`; **IMPORTAR AUDIO** copia un archivo **WAV** o **MP3**
+local en esa carpeta. El archivo se lee desde el servidor, se decodifica con
+`ffmpeg` y se transmite al CODEC USB con el PTT CAT.
 
 - el botón **STOP** deja de transmitir y libera el PTT;
 - la transmisión es independiente del modo de escucha actual;
@@ -702,6 +703,7 @@ ShackCore 1.0.43 by <indicatif>
 - macros configurables para CW, RTTY, JS8 y Mercury;
 - variables `{CALL}`, `{TO}`, `{QRA}`, `{GRID}`, `{FREQ}`, `{MODE}`, `{UTC}`, `{DATE}`, `{NAME}` y `{SERIAL}`;
 - barra de macros en las ventanas CW, RTTY, JS8 y Mercury; el botón **MACROS** de la barra de herramientas abre el editor en una ventana flotante.
+- almacenadas en el servidor en `config.json`, clave `macros`; compartidas por todos los navegadores. SSTV y RADE no tienen macros de texto; el mensaje RADE permanece en `config.json`.
 
 ## 7.9 Ventanas de modo y herramientas
 

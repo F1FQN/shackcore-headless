@@ -487,21 +487,22 @@ The MENU remains accessible at the top right.
 
 - **first click**: starts recording the current audio;
 - the red dot flashes during recording;
-- **second click**: stops recording and suggests a folder/file;
+- **second click**: stops recording and writes it on the server to `RECORDER/rx`;
 - the file is a **mono MP3**, 22.05 kHz, 32 kbit/s;
 - recording follows the listening volume and also captures the decoded voice
   when **RADE** is active;
-- if the browser does not allow you to choose a folder, the file is
-  downloaded to the downloads folder.
+- recordings can be viewed and downloaded from **Settings → MEDIA**;
+  only if the server save fails does the browser download a fallback file.
 
 Recording requires RX audio to be active. MP3 conversion is
 performed by `ffmpeg` on the server.
 
 ## 6.9 Audio streaming
 
-The **BROADCAST** button opens the browser file chooser and accepts
-a **WAV** or **MP3** file. The file is sent to the server, decoded by
-`ffmpeg`, then transmission to the USB CODEC with the PTT CAT.
+The **BROADCAST** button opens the library of files stored in
+`DIFFUSION/tx`; **IMPORT AUDIO** copies a local **WAV** or **MP3** file
+into that folder. The file is read from the server, decoded by
+`ffmpeg`, then transmitted to the USB CODEC with the PTT CAT.
 
 - the **STOP** button stops transmitting and releases the PTT;
 - transmitting is independent of the current listening mode;
@@ -702,6 +703,7 @@ ShackCore 1.0.43 by <indicatif>
 - configurable macros for CW, RTTY, JS8 and Mercury;
 - variables `{CALL}`, `{TO}`, `{QRA}`, `{GRID}`, `{FREQ}`, `{MODE}`, `{UTC}`, `{DATE}`, `{NAME}` and `{SERIAL}`;
 - macro bar in the CW, RTTY, JS8 and Mercury windows; the **MACROS** button in the toolbar opens the editor in a floating window.
+- stored on the server in `config.json` under `macros`; shared by all browsers. SSTV and RADE have no text macros; the RADE message remains in `config.json`.
 
 ## 7.9 Mode Windows and Tools
 

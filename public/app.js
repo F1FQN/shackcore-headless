@@ -357,7 +357,7 @@
     settingsMenuOpen: false,
     scopeTouchMoved: false,
     settingsTab: 'conn',
-    media: { info: null, importTarget: '', importing: false },
+    media: { info: null, importTarget: '', importing: false, recordings: [], recordingsTotal: 0, recordingsDir: '', recordingsLoading: false },
     catOpen: false,
     displayFreq: null,
     lastTuneAt: 0,
@@ -451,9 +451,9 @@
     },
     mercury: { open: false, timer: null, status: null, busy: false, error: '', started: false, rxEpoch: 0 },
     qso: { open: false, entries: [], editingId: '', search: '', loaded: false, loading: false, macroDraft: null, macroMode: 'cw', macrosOpen: false },
-    recorder: { recording: false, busy: false, mediaRecorder: null, dest: null, source: null, chunks: [], mime: '', startedAt: 0, saveHandle: null },
+    recorder: { recording: false, busy: false, mediaRecorder: null, dest: null, source: null, chunks: [], mime: '', startedAt: 0 },
     cqRec: { phase: 'idle', mediaRecorder: null, stream: null, ownsStream: false, chunks: [], mime: '', startedAt: 0, tick: null, autoStop: null, aborted: false, uiKey: '' },
-    diffusion: { running: false, busy: false, name: '', error: '', timer: null },
+    diffusion: { running: false, busy: false, name: '', error: '', timer: null, libraryOpen: false, files: [], total: 0, dir: '', loading: false, importing: false },
     cqOpen: false,
     radeHelpOpen: false,
     modeHelpOpen: null,
@@ -4293,6 +4293,8 @@
     box.innerHTML = '<div class="cq-empty">Chargement des fichiers CQ…</div>';
     try {
       const res = await api('/api/cq/files');
+      const hint = $('#cqFolderHint');
+      if (hint && res.dir) hint.title = res.dir;
       const files = Array.isArray(res.files) ? res.files : [];
       if (!files.length) {
         box.innerHTML = '<div class="cq-empty">Aucun MP3 ou WAV dans CQ/tx.<br>Utilisez « FICHIER LOCAL… » ou déposez vos fichiers dans le dossier média CQ/tx.</div>';
@@ -4815,26 +4817,9 @@
     toast('Enregistrement audio démarré.', 'info', 2200);
   }
 
-  async function chooseRecorderDestination() {
-    if (!window.showSaveFilePicker) return null;
-    try {
-      return await window.showSaveFilePicker({
-        suggestedName: recorderFileName(),
-        types: [{ description: 'Audio MP3', accept: { 'audio/mpeg': ['.mp3'] } }],
-      });
-    } catch (err) {
-      if (err?.name === 'AbortError') return null;
-      // Certains navigateurs refusent le picker : on utilisera le téléchargement.
-      return null;
-    }
-  }
-
   async function stopRecorder() {
     const rec = state.recorder;
     if (!rec.recording || !rec.mediaRecorder) return;
-    // Le sélecteur de fichier doit être ouvert pendant le geste utilisateur,
-    // avant les opérations asynchrones de conversion.
-    rec.saveHandle = await chooseRecorderDestination();
     rec.recording = false;
     rec.busy = true;
     updateRecorderUi();
@@ -4886,20 +4871,19 @@
       throw new Error(msg);
     }
     const mp3 = await res.blob();
-    const handle = rec.saveHandle;
-    rec.saveHandle = null;
     const name = recorderFileName();
     let serverName = '';
+    let serverError = null;
     if (state.auth.role === 'owner') {
       try { serverName = await saveRecorderMp3(mp3, name); }
-      catch (err) { toast('Copie serveur de l’enregistrement impossible : ' + (err.message || err), 'warn', 5000); }
+      catch (err) { serverError = err; }
     }
-    if (handle) {
-      const writable = await handle.createWritable();
-      await writable.write(mp3);
-      await writable.close();
-      toast('Enregistrement sauvegardé : ' + (handle.name || name) + (serverName ? ' · serveur : ' + serverName : ''), 'info', 4500);
+    if (serverName) {
+      toast('Enregistrement sauvegardé dans RECORDER/rx : ' + serverName, 'info', 5000);
+      if (state.settingsOpen && state.settingsTab === 'media') void refreshMediaRecordings();
     } else {
+      // Secours exceptionnel : le stockage central est prioritaire, mais un
+      // échec serveur ne doit pas faire perdre l'audio capturé.
       const url = URL.createObjectURL(mp3);
       const a = document.createElement('a');
       a.href = url;
@@ -4908,7 +4892,8 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      toast('Enregistrement MP3 téléchargé' + (serverName ? ' · serveur : ' + serverName : '') + '.', 'info', 4000);
+      const detail = serverError?.message || (state.auth.role === 'owner' ? 'copie serveur impossible' : 'profil non propriétaire');
+      toast('Enregistrement sauvegardé localement par secours : ' + detail, 'warn', 6000);
     }
     rec.busy = false;
     updateRecorderUi();
@@ -4942,31 +4927,101 @@
     updateDiffusionUi();
   }
 
-  async function startDiffusionFile(file) {
-    if (!file) return;
-    if (!/\.(wav|mp3)$/i.test(file.name || '')) {
-      toast('Diffusion : fichier WAV ou MP3 attendu.', 'error');
+  function diffusionFileUrl(name, download = false) {
+    const query = new URLSearchParams({ name: String(name || ''), tab: authTabId() });
+    if (download) query.set('download', '1');
+    return `/api/diffusion/file?${query.toString()}`;
+  }
+
+  function updateDiffusionLibraryHeader() {
+    const total = Number(state.diffusion.total) || 0;
+    setText('diffusionCount', `${total} fichier${total > 1 ? 's' : ''}`);
+    setText('diffusionInfo', state.diffusion.dir ? `Dossier : ${state.diffusion.dir}` : 'Chargement…');
+  }
+
+  function renderDiffusionLibrary() {
+    const grid = $('#diffusionGrid');
+    if (!grid) return;
+    const files = state.diffusion.files || [];
+    updateDiffusionLibraryHeader();
+    if (!files.length) {
+      grid.innerHTML = '<div class="sstv-gallery-empty"><b>AUCUN AUDIO À DIFFUSER</b>Importez un fichier WAV ou MP3 dans DIFFUSION/tx.</div>';
       return;
     }
+    grid.innerHTML = files.map((file, index) => {
+      const name = esc(file.name);
+      const src = diffusionFileUrl(file.name);
+      const download = diffusionFileUrl(file.name, true);
+      return `<article class="sstv-gallery-card">
+        <div class="audio-preview-card"><audio controls preload="none" src="${esc(src)}"></audio></div>
+        <div class="sstv-gallery-meta">
+          <span class="sstv-gallery-name" title="${name}">${name}</span>
+          <span class="sstv-gallery-date">${esc(sstvGalleryDate(file.mtime))} · ${sstvGallerySize(file.size)}</span>
+        </div>
+        <div class="sstv-gallery-actions">
+          <button class="cw-mini" type="button" data-diffusion-open="${name}">UTILISER</button>
+          <a class="cw-mini" href="${esc(download)}" download="${name}">TÉLÉCHARGER</a>
+          <button class="cw-mini sstv-gallery-delete" type="button" data-diffusion-delete="${index}">SUPPRIMER</button>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  async function refreshDiffusionFiles() {
+    if (state.diffusion.loading) return;
+    state.diffusion.loading = true;
+    const button = $('#diffusionRefresh');
+    if (button) button.disabled = true;
+    try {
+      const data = await api('/api/diffusion/files');
+      state.diffusion.files = Array.isArray(data?.files) ? data.files : [];
+      state.diffusion.total = Number(data?.total) || state.diffusion.files.length;
+      state.diffusion.dir = String(data?.dir || '');
+      renderDiffusionLibrary();
+    } catch (err) {
+      state.diffusion.files = [];
+      state.diffusion.total = 0;
+      setText('diffusionCount', '0 fichier');
+      setText('diffusionInfo', '—');
+      const grid = $('#diffusionGrid');
+      if (grid) grid.innerHTML = `<div class="sstv-gallery-empty"><b>BIBLIOTHÈQUE DIFFUSION INDISPONIBLE</b>${esc(err.message || 'Erreur de lecture.')}</div>`;
+    } finally {
+      state.diffusion.loading = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+  function openDiffusionLibrary() {
+    if (state.diffusion.running || state.diffusion.busy) {
+      toast('Arrêtez la diffusion en cours avant d’ouvrir la bibliothèque.', 'warn', 3000);
+      return;
+    }
+    const overlay = $('#diffusionOverlay');
+    if (!overlay) return;
+    state.diffusion.libraryOpen = true;
+    overlay.hidden = false;
+    renderDiffusionLibrary();
+    void refreshDiffusionFiles();
+  }
+
+  function closeDiffusionLibrary() {
+    state.diffusion.libraryOpen = false;
+    const overlay = $('#diffusionOverlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  async function startDiffusionStored(name) {
+    if (!name) return;
     const d = state.diffusion;
     if (d.running || d.busy) return;
     d.busy = true;
     d.error = '';
     updateDiffusionUi();
     try {
-      const res = await fetch('/api/diffusion/start', {
-        method: 'POST',
-        headers: {
-          'Content-Type': file.type || 'application/octet-stream',
-          'X-File-Name': encodeURIComponent(file.name),
-          'X-ShackCore-Tab': authTabId(),
-        },
-        body: file,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      const data = await api('/api/diffusion/start-file', { name });
       d.running = !!data.diffusion?.running;
-      d.name = data.diffusion?.name || file.name;
+      d.name = data.diffusion?.name || name;
+      closeDiffusionLibrary();
       toast('Diffusion en cours : ' + d.name, 'info', 3500);
     } catch (err) {
       d.error = err.message;
@@ -4978,27 +5033,53 @@
     }
   }
 
-  async function chooseDiffusionFile() {
-    if (state.diffusion.running || state.diffusion.busy) return;
-    if (window.showOpenFilePicker) {
-      try {
-        const [handle] = await window.showOpenFilePicker({
-          multiple: false,
-          types: [{
-            description: 'Audio WAV ou MP3',
-            accept: { 'audio/wav': ['.wav'], 'audio/mpeg': ['.mp3'] },
-          }],
-        });
-        const file = await handle.getFile();
-        await startDiffusionFile(file);
-        return;
-      } catch (err) {
-        if (err?.name === 'AbortError') return;
-        // Si le picker échoue, on utilise le champ fichier classique.
-      }
+  async function importDiffusionAudio(file) {
+    if (!file) return;
+    const d = state.diffusion;
+    if (d.importing || d.running || d.busy) return;
+    if (!/\.(wav|mp3)$/i.test(file.name || '')) {
+      toast('Diffusion : fichier WAV ou MP3 attendu.', 'error');
+      return;
     }
-    const input = $('#diffusionFile');
-    if (input) input.click();
+    d.importing = true;
+    setText('diffusionInfo', `Import de ${file.name}…`);
+    try {
+      const res = await fetch('/api/media/import?target=diffusion', {
+        method: 'POST',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-File-Name': encodeURIComponent(file.name),
+          'X-ShackCore-Tab': authTabId(),
+        },
+        body: file,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      await refreshDiffusionFiles();
+      await startDiffusionStored(data.name);
+    } catch (err) {
+      setText('diffusionInfo', 'Import impossible : ' + (err.message || err));
+      toast('Import audio de diffusion impossible : ' + (err.message || err), 'error', 4500);
+    } finally {
+      d.importing = false;
+    }
+  }
+
+  async function deleteDiffusionFile(index) {
+    const file = (state.diffusion.files || [])[index];
+    if (!file) return;
+    if (state.diffusion.running && state.diffusion.name === file.name) {
+      toast('Arrêtez la diffusion avant de supprimer ce fichier.', 'warn', 3000);
+      return;
+    }
+    if (!window.confirm(`Supprimer définitivement l’audio « ${file.name} » ?`)) return;
+    try {
+      await api('/api/diffusion/delete', { name: file.name });
+      toast('Audio de diffusion supprimé', 'info', 2200);
+      await refreshDiffusionFiles();
+    } catch (err) {
+      toast('Suppression audio impossible : ' + (err.message || err), 'error', 4000);
+    }
   }
 
   async function stopDiffusion() {
@@ -5021,12 +5102,29 @@
   }
 
   function bindDiffusion() {
-    $('#diffusionBtn')?.addEventListener('click', chooseDiffusionFile);
+    $('#diffusionBtn')?.addEventListener('click', openDiffusionLibrary);
     $('#diffusionStop')?.addEventListener('click', stopDiffusion);
     $('#diffusionFile')?.addEventListener('change', (e) => {
       const file = e.target.files?.[0] || null;
       e.target.value = '';
-      if (file) startDiffusionFile(file);
+      if (file) void importDiffusionAudio(file);
+    });
+    $('#diffusionClose')?.addEventListener('click', closeDiffusionLibrary);
+    $('#diffusionRefresh')?.addEventListener('click', () => void refreshDiffusionFiles());
+    $('#diffusionImport')?.addEventListener('click', () => $('#diffusionFile')?.click());
+    $('#diffusionOverlay')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeDiffusionLibrary(); });
+    $('#diffusionGrid')?.addEventListener('click', (e) => {
+      const remove = e.target.closest?.('[data-diffusion-delete]');
+      if (remove) { e.preventDefault(); void deleteDiffusionFile(Number(remove.dataset.diffusionDelete)); return; }
+      const open = e.target.closest?.('[data-diffusion-open]');
+      if (open) { e.preventDefault(); void startDiffusionStored(String(open.dataset.diffusionOpen)); }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.diffusion.libraryOpen) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeDiffusionLibrary();
+      }
     });
     state.diffusion.timer = setInterval(refreshDiffusionStatus, 1200);
     refreshDiffusionStatus();
@@ -14772,6 +14870,11 @@
       e.target.value = '';
       void importMediaFiles(files, target);
     });
+    $('#mediaRecordingsRefresh')?.addEventListener('click', () => void refreshMediaRecordings());
+    $('#mediaRecordingsList')?.addEventListener('click', (e) => {
+      const remove = e.target.closest?.('[data-recording-delete]');
+      if (remove) { e.preventDefault(); void deleteMediaRecording(Number(remove.dataset.recordingDelete)); }
+    });
     $('#cfgReconnect')?.addEventListener('click', async () => {
       try {
         await api('/api/reconnect', {});
@@ -14943,6 +15046,71 @@
     input.click();
   }
 
+  function recorderFileUrl(name, download = false) {
+    const query = new URLSearchParams({ name: String(name || ''), tab: authTabId() });
+    if (download) query.set('download', '1');
+    return `/api/recorder/file?${query.toString()}`;
+  }
+
+  function renderMediaRecordings() {
+    const box = $('#mediaRecordingsList');
+    if (!box) return;
+    const files = state.media.recordings || [];
+    if (!files.length) {
+      box.innerHTML = '<div class="media-file-empty">Aucun enregistrement MP3 dans RECORDER/rx.</div>';
+      return;
+    }
+    box.innerHTML = files.map((file, index) => {
+      const name = esc(file.name);
+      const download = recorderFileUrl(file.name, true);
+      const date = esc(sstvGalleryDate(file.mtime));
+      const src = recorderFileUrl(file.name);
+      return `<div class="media-file-row">
+        <audio class="media-file-audio" controls preload="none" src="${esc(src)}"></audio>
+        <span class="media-file-name" title="${name}">${name}</span>
+        <span class="media-file-meta">${date} · ${sstvGallerySize(file.size)}</span>
+        <a class="cw-mini" href="${esc(download)}" download="${name}">TÉLÉCHARGER</a>
+        <button class="cw-mini sstv-gallery-delete" type="button" data-recording-delete="${index}">SUPPRIMER</button>
+      </div>`;
+    }).join('');
+  }
+
+  async function refreshMediaRecordings() {
+    if (state.media.recordingsLoading) return;
+    if (state.auth.role !== 'owner') return;
+    state.media.recordingsLoading = true;
+    const button = $('#mediaRecordingsRefresh');
+    if (button) button.disabled = true;
+    try {
+      const data = await api('/api/recorder/files');
+      state.media.recordings = Array.isArray(data?.files) ? data.files : [];
+      state.media.recordingsTotal = Number(data?.total) || state.media.recordings.length;
+      state.media.recordingsDir = String(data?.dir || '');
+      renderMediaRecordings();
+    } catch (err) {
+      state.media.recordings = [];
+      state.media.recordingsTotal = 0;
+      const box = $('#mediaRecordingsList');
+      if (box) box.innerHTML = `<div class="media-file-empty">Enregistrements indisponibles : ${esc(err.message || 'erreur de lecture.')}</div>`;
+    } finally {
+      state.media.recordingsLoading = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+  async function deleteMediaRecording(index) {
+    const file = (state.media.recordings || [])[index];
+    if (!file) return;
+    if (!window.confirm(`Supprimer définitivement l’enregistrement « ${file.name} » ?`)) return;
+    try {
+      await api('/api/recorder/delete', { name: file.name });
+      toast('Enregistrement supprimé', 'info', 2200);
+      await refreshMediaRecordings();
+    } catch (err) {
+      toast('Suppression enregistrement impossible : ' + (err.message || err), 'error', 4000);
+    }
+  }
+
   async function importMediaFiles(files, target) {
     if (state.auth.role !== 'owner' || !files?.length || !target || state.media.importing) return;
     state.media.importing = true;
@@ -14980,6 +15148,7 @@
       setStatus(failed ? `${label}, ${failed} échec(s).` : `${label}.`, failed > 0 && ok === 0);
       toast(`Import médias : ${ok} fichier(s)${failed ? `, ${failed} échec(s)` : ''}`, failed ? 'warn' : 'info', 4500);
       if (target === 'cq' && state.cqOpen) void refreshCqFiles();
+      if (target === 'recorder') void refreshMediaRecordings();
       if (target === 'sstv' && state.sstv.galleryOpen) void refreshSstvGallery();
     } finally {
       state.media.importing = false;
@@ -15006,7 +15175,7 @@
     if (tab === 'conn') syncConnectionForm();
     if (tab === 'memo') renderMemoryEditor();
     if (tab === 'security') { renderSecurityPanel(); loadSecurityLog(); }
-    if (tab === 'media') void loadMediaInfo();
+    if (tab === 'media') { void loadMediaInfo(); void refreshMediaRecordings(); }
     scheduleBrightLabels(document.body);
   }
 

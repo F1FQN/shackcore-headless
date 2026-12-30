@@ -62,8 +62,12 @@ test('config : message FreeDV persistant', () => {
 
 test('macros : valeurs par défaut exposées et entrées assainies', () => {
   const { DEFAULTS, publicConfig, sanitizeMacros } = require('../lib/config');
+  assert.deepEqual(Object.keys(DEFAULTS.macros).sort(), ['cw', 'js8', 'mercury', 'rtty']);
   const config = JSON.parse(JSON.stringify(DEFAULTS));
   assert.ok(publicConfig(config).macros.cw.length >= 1);
+  assert.ok(publicConfig(config).macros.rtty.length >= 1);
+  assert.ok(publicConfig(config).macros.js8.length >= 1);
+  assert.ok(publicConfig(config).macros.mercury.length >= 1);
   const clean = sanitizeMacros({
     cw: [{ label: '  CQ  ', text: 'x'.repeat(600) }, { label: 'VIDE', text: '   ' }],
     rtty: 'invalide',
