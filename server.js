@@ -31,7 +31,7 @@ const { Js8Inbox } = require('./lib/js8-inbox');
 const { QsoLog } = require('./lib/qso-log');
 const { RttyServerRx } = require('./lib/rtty-server-rx');
 const { CwServerRx } = require('./lib/cw-server-rx');
-const { buildSwlReturnSnapshot } = require('./lib/swl-return');
+const { buildSwlReturnSnapshot, buildSwlStartSnapshot } = require('./lib/swl-return');
 const { applyRadioSnapshot, captureRadioSnapshot } = require('./lib/radio-snapshot');
 const {
   validatePassword, hashPassword, verifyPassword, passwordConfigured,
@@ -617,7 +617,7 @@ async function restoreOwnerAfterSwl() {
   return ok;
 }
 
-function startGuestSession(req, tabId) {
+async function startGuestSession(req, tabId) {
   ensureStartupSnapshot();
   const now = Date.now();
   const session = makeSession('guest', 'remote', tabId, clientIp(req));
@@ -625,6 +625,8 @@ function startGuestSession(req, tabId) {
   guestSession = session;
   authState.guestActive = true;
   authState.guestCooldownUntil = 0;
+  const returnBase = authState.ownerState || authState.startupState || null;
+  authState.ownerRestorePending = !!returnBase;
   saveAuthState();
   clearTimer(guestExpiryTimer);
   guestExpiryTimer = setTimeout(() => {
@@ -632,8 +634,13 @@ function startGuestSession(req, tabId) {
     if (guestSession === session) endGuestSession('expired', { session, event: 'swl_expired' });
   }, GUEST_MAX_MS);
   armGuestPresence(session, GUEST_CONNECT_GRACE_MS);
-  // Le premier potentiomètre (AF du transceiver) est forcé à zéro pour SWL.
-  try { manager.command('setLevel', { name: 'AF', value: 0 }).catch(() => {}); } catch (_) {}
+  // Chaque ouverture repart sur le profil d'écoute SWL : 7.100 MHz, LSB,
+  // FIL1, préampli/atténuateur et DSP anti-bruit coupés, AF transceiver à 0.
+  // Le snapshot propriétaire reste intact pour sa prochaine reconnexion.
+  const startSnapshot = buildSwlStartSnapshot(returnBase);
+  pendingRestoreSnapshot = startSnapshot;
+  const applied = await applyRadioSnapshot(manager, startSnapshot);
+  if (applied && pendingRestoreSnapshot === startSnapshot) pendingRestoreSnapshot = null;
   appendConnectionLog('swl_open', { req, ip: session.ip, profile: 'SWL' });
   return session;
 }
@@ -1251,7 +1258,7 @@ async function handleAuthApi(req, res, url) {
       appendConnectionLog('swl_denied_cooldown', { req, profile: 'anonymous' });
       return json(res, 429, { ok: false, error: 'guest_cooldown', ...authStatusFor(req, url) });
     }
-    const session = startGuestSession(req, tabId);
+    const session = await startGuestSession(req, tabId);
     setAuthCookie(res, req, session.token);
     return json(res, 200, authHeaderStatus(req, url, session));
   }

@@ -959,7 +959,7 @@ Quando è disattivato, non è possibile aprire alcuna sessione SWL; il pulsante 
 
 Alla disconnessione dell’ultima scheda del proprietario, ShackCore memorizza il suo contesto completo: frequenze VFO A e B, VFO attivo, modo, filtro, larghezza, AF, RF, SQL, potenza TX, guadagno microfono, preamplificatore, attenuatore, AGC, PBT, NB/NR/notch, RIT/XIT, split, passo di sintonia e modalità del bargrafo.
 
-Al termine di ogni sessione SWL — scadenza dei 15 minuti, chiusura volontaria, disconnessione o espulsione da parte del proprietario — ShackCore applica il seguente stato di ascolto predefinito:
+All’apertura di ogni sessione SWL, ShackCore riapplica il seguente stato di ascolto predefinito; il SWL non inizia quindi mai con le impostazioni lasciate dal proprietario o dalla sessione precedente. Lo stesso stato viene applicato al termine di ogni sessione SWL — scadenza dei 15 minuti, chiusura volontaria, disconnessione o espulsione da parte del proprietario:
 
 - frequenza: **7.100 MHz** sul VFO A;
 - modo: **LSB** (voce), larghezza **2400 Hz**;

@@ -958,7 +958,7 @@ When disabled, no SWL session can be opened; the **SWL connection** button remai
 
 When the last owner tab disconnects, ShackCore records the owner's complete context: VFO A and VFO B frequencies, active VFO, mode, filter, width, AF, RF, SQL, TX power, microphone gain, preamp, attenuator, AGC, PBT, NB/NR/notch, RIT/XIT, split, tuning step and meter mode.
 
-At the end of every SWL session — 15-minute expiry, voluntary close, logout or owner eviction — ShackCore applies the following default listening state:
+At the start of every SWL session, ShackCore reapplies the following default listening state; the SWL therefore never starts with the settings left by the owner or by the previous session. The same state is applied at the end of every SWL session — 15-minute expiry, voluntary close, logout or owner eviction:
 
 - frequency: **7.100 MHz** on VFO A;
 - mode: **LSB** (voice), width **2400 Hz**;

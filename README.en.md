@@ -52,7 +52,7 @@ The software supports local control, remote control on the local network and rem
 - two analog VU meters: S/PC in receive and POWER/SWR or ALC/COMP in transmit, with automatic switching and a **METER** button;
 - **AUTO TUNE** and **SPAN** screen softkeys, full-screen decoding modes in portrait, and a **CLEAR** button that also clears received CW, RTTY and Mercury data;
 - automatic CAT recovery after rigctld reconnects, SWL session shared across tabs and unlocked SWL filters;
-- automatic return after each SWL session: 7.100 MHz, LSB, FIL1, preamp and attenuator off, NB/NR/notch off; the owner gets their settings back on reconnection;
+- SWL defaults applied when each session opens and ends: 7.100 MHz, LSB, FIL1, preamp and attenuator off, NB/NR/notch off; the owner gets their settings back on reconnection;
 - clear, intuitive, essentials-first interface with presets for selected modes;
 - MP3 audio recording;
 - WAV and MP3 audio-message player/launcher;

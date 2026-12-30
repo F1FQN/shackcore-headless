@@ -52,7 +52,7 @@ Le logiciel permet le contrôle local, le contrôle déporté sur le réseau loc
 - deux VU-mètres analogiques S/PC en réception et PO/ROS ou ALC/COMP en émission, avec commutation automatique et touche **METER** ;
 - touches écran **AUTO TUNE** et **SPAN**, modes de décodage plein écran en portrait, et bouton **EFFACER** qui efface aussi les données reçues CW, RTTY et Mercury ;
 - reprise automatique de la liaison CAT après reconnexion de rigctld, session SWL partagée entre les onglets et filtres SWL débloqués ;
-- retour automatique après chaque session SWL : 7.100 MHz, LSB, FIL1, préampli et atténuateur coupés, NB/NR/notch coupés ; le propriétaire retrouve ses réglages à sa reconnexion ;
+- profil SWL par défaut appliqué à l’ouverture et à la fin de chaque session : 7.100 MHz, LSB, FIL1, préampli et atténuateur coupés, NB/NR/notch coupés ; le propriétaire retrouve ses réglages à sa reconnexion ;
 - interface claire, intuitive et centrée sur l’essentiel, avec des préréglages pour certains modes ;
 - enregistrement audio au format MP3 ;
 - lecteur et lanceur de messages audio WAV et MP3 ;

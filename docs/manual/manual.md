@@ -958,7 +958,7 @@ Lorsqu’il est désactivé, aucune session SWL ne peut être ouverte ; le bouto
 
 Au moment de la déconnexion du dernier onglet propriétaire, ShackCore mémorise son contexte complet : fréquences VFO A et B, VFO actif, mode, filtre, largeur, AF, RF, SQL, puissance TX, gain microphone, préampli, atténuateur, AGC, PBT, NB/NR/notch, RIT/XIT, split, pas d’accord et mode du bargraphe.
 
-À la fin de chaque session SWL — expiration des 15 minutes, fermeture volontaire, déconnexion ou expulsion par le propriétaire — ShackCore applique l’état d’écoute par défaut suivant :
+À l’ouverture de chaque session SWL, ShackCore réapplique l’état d’écoute par défaut suivant ; le SWL ne démarre donc jamais avec les réglages laissés par le propriétaire ou par la session précédente. Le même état est appliqué à la fin de chaque session SWL — expiration des 15 minutes, fermeture volontaire, déconnexion ou expulsion par le propriétaire :
 
 - fréquence : **7.100 MHz** sur le VFO A ;
 - mode : **LSB** (voix), largeur **2400 Hz** ;
