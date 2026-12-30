@@ -41,9 +41,19 @@ relevé sur DX Summit à 20:30 UTC. L’audio a été capté en USB et en LSB :
 - DeepRTTY n’a produit aucun texte, en inversion normale comme inversée.
 
 Le spot était probablement terminé ou le signal n’était pas un RTTY exploitable.
-La validation synthétique en 45,45 Bd / 170 Hz avec QSB reste acquise. Il faut
-un créneau RTTY actif connu, par exemple un bulletin W1AW programmé, ou un essai
-assisté par l’opérateur.
+La validation synthétique en 45,45 Bd / 170 Hz avec QSB reste acquise.
+
+Le RBN a ensuite confirmé des spots RTTY actifs : W4SSF/W4SS à 7,0815 MHz
+(45 baud, SNR jusqu’à 32), KC9ELU à 14,0901 MHz et W1AW/0NE à 14,090 MHz.
+Tous les skimmers spotteurs étaient nord-américains ; aucun skimmer européen
+ne recevait ces RTTY. La capture de W4SSF à 7,0815 MHz en LSB n’a pas été
+décodée par le décodeur classique ni par DeepRTTY, en inversion normale ou
+inversée : le signal n’est pas exploitable depuis la France à cette heure.
+
+Prochaine opportunité connue : les bulletins numériques W1AW à 23:00 et
+02:00 UTC, à vérifier pour le mode RTTY et la bande. Il faut soit un créneau
+RTTY actif reçu en Europe, soit un essai assisté par l’opérateur.
+
 
 ## Suite
 
