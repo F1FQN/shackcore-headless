@@ -484,13 +484,14 @@
     },
     sstv: {
       open: false, decoder: null, band: null, mode: 'M1', modeId: 3, modes: [], wasmReady: false, useWasm: false, returnCtx: null,
-      sideband: 'USB', filter: SSTV_DEFAULT_FILTER, switchingUntil: 0, sourceImage: null, rxImage: null,
+      sideband: 'USB', filter: SSTV_DEFAULT_FILTER, switchingUntil: 0, sourceImage: null, sourceName: '', rxImage: null,
       rx: { chunks: [], length: 0, sampleRate: 48000, lastSignalAt: 0, started: false, timer: null, decoding: false },
       tx: { active: false, ctx: null, source: null, sink: null, mediaDest: null, timer: null },
       autoSave: false, autoSaveDir: '', autoSaveBusy: false, autoSaveSaved: 0, lastSavedSeq: 0, slantPx: 0, rxOriginal: null, cwId: true,
       serverRx: false, serverTimer: null, serverSeq: 0, serverRows: 0, saveNoticeUntil: 0,
       galleryOpen: false, galleryImages: [], galleryTotal: 0, galleryRole: '', galleryCanDelete: false,
       gallerySessionOnly: false, galleryDir: '', galleryIndex: -1, galleryLoading: false,
+      txOpen: false, txImages: [], txTotal: 0, txDir: '', txLoading: false, txImporting: false,
     },
     lastVoice: null,
     digitalReturnChecked: false,
@@ -592,6 +593,14 @@
     $('#sstvClose')?.addEventListener('click', () => closeSstvWindow());
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSstvWindow(); });
     document.addEventListener('keydown', (e) => {
+      if (state.sstv.txOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          closeSstvTxLibrary();
+        }
+        return;
+      }
       if (state.sstv.galleryOpen) {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -621,15 +630,25 @@
       updateSstvDuration();
     });
     $('#sstvSideband')?.addEventListener('change', (e) => setSstvSideband(e.target.value));
-    $('#sstvChoose')?.addEventListener('click', () => $('#sstvFile')?.click());
-    $('#sstvFile')?.addEventListener('change', (e) => loadSstvFile(e.target.files?.[0]));
-    $('#sstvTest')?.addEventListener('click', () => { state.sstv.sourceImage = null; renderSstvPreview(); });
+    $('#sstvChoose')?.addEventListener('click', openSstvTxLibrary);
+    $('#sstvFile')?.addEventListener('change', (e) => { const file = e.target.files?.[0]; e.target.value = ''; void importSstvImage(file); });
+    $('#sstvTest')?.addEventListener('click', () => { state.sstv.sourceImage = null; state.sstv.sourceName = ''; renderSstvPreview(); });
     $('#sstvSend')?.addEventListener('click', () => sendSstv());
     $('#sstvStop')?.addEventListener('click', () => stopSstvTx());
     $('#sstvAutoSave')?.addEventListener('click', () => setSstvAutoSave(!state.sstv.autoSave));
     $('#sstvGalleryBtn')?.addEventListener('click', openSstvGallery);
     $('#sstvGalleryClose')?.addEventListener('click', closeSstvGallery);
     $('#sstvGalleryRefresh')?.addEventListener('click', () => void refreshSstvGallery());
+    $('#sstvTxClose')?.addEventListener('click', closeSstvTxLibrary);
+    $('#sstvTxRefresh')?.addEventListener('click', () => void refreshSstvTxFiles());
+    $('#sstvTxImport')?.addEventListener('click', () => $('#sstvFile')?.click());
+    $('#sstvTxOverlay')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSstvTxLibrary(); });
+    $('#sstvTxGrid')?.addEventListener('click', (e) => {
+      const remove = e.target.closest?.('[data-tx-delete]');
+      if (remove) { e.preventDefault(); void deleteSstvTxImage(Number(remove.dataset.txDelete)); return; }
+      const open = e.target.closest?.('[data-tx-open]');
+      if (open) { e.preventDefault(); void loadSstvTxImage(String(open.dataset.txOpen)); }
+    });
     $('#sstvGalleryOverlay')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSstvGallery(); });
     $('#sstvGalleryGrid')?.addEventListener('click', (e) => {
       const remove = e.target.closest?.('[data-gallery-delete]');
@@ -876,6 +895,7 @@
     const ctx = state.sstv.returnCtx;
     const restore = options.restore !== false;
     closeSstvGallery();
+    closeSstvTxLibrary();
     stopSstvTx();
     state.sstv.open = false;
     const overlay = $('#sstvOverlay');
@@ -1091,19 +1111,6 @@
     const key = state.sstv.useWasm ? ({ Scottie1: 'S1', Scottie2: 'S2', ScottieDX: 'SDX', Martin1: 'M1', Martin2: 'M2', Robot36: 'R36', Robot72: 'R72', PD90: 'PD90', PD120: 'PD120', PD180: 'PD180' }[state.sstv.mode]) : state.sstv.mode;
     const sec = sstvDurationForMode(key);
     setText('sstvDuration', sec ? `≈ ${sec < 60 ? Math.ceil(sec) + ' s' : (sec / 60).toFixed(1) + ' min'}` : '≈ —');
-  }
-
-  function loadSstvFile(file) {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const im = new Image();
-    im.onload = () => {
-      state.sstv.sourceImage = im;
-      URL.revokeObjectURL(url);
-      renderSstvPreview();
-    };
-    im.onerror = () => { URL.revokeObjectURL(url); toast('Image illisible', 'error'); };
-    im.src = url;
   }
 
   function resetSstvRxBuffer() {
@@ -1638,6 +1645,7 @@
     if (!state.sstv.open) return;
     const overlay = $('#sstvGalleryOverlay');
     if (!overlay) return;
+    closeSstvTxLibrary();
     state.sstv.galleryOpen = true;
     closeSstvPreview();
     overlay.hidden = false;
@@ -1664,6 +1672,158 @@
       await refreshSstvGallery();
     } catch (err) {
       toast('Suppression SSTV impossible : ' + err.message, 'error', 4000);
+    }
+  }
+
+  function sstvTxFileUrl(name, download = false) {
+    const query = new URLSearchParams({ name: String(name || ''), tab: authTabId() });
+    if (download) query.set('download', '1');
+    return `/api/sstv/tx/file?${query.toString()}`;
+  }
+
+  function updateSstvTxHeader() {
+    const total = Number(state.sstv.txTotal) || 0;
+    setText('sstvTxCount', `${total} image${total > 1 ? 's' : ''}`);
+    setText('sstvTxInfo', state.sstv.txDir ? `Dossier : ${state.sstv.txDir}` : 'Chargement…');
+  }
+
+  function renderSstvTxLibrary() {
+    const grid = $('#sstvTxGrid');
+    if (!grid) return;
+    const images = state.sstv.txImages || [];
+    updateSstvTxHeader();
+    if (!images.length) {
+      grid.innerHTML = '<div class="sstv-gallery-empty"><b>AUCUNE IMAGE À ÉMETTRE</b>Importez une image PNG, JPEG ou WebP dans SSTV/tx.</div>';
+      return;
+    }
+    grid.innerHTML = images.map((image, index) => {
+      const name = esc(image.name);
+      const src = sstvTxFileUrl(image.name);
+      const download = sstvTxFileUrl(image.name, true);
+      const date = esc(sstvGalleryDate(image.mtime));
+      return `<article class="sstv-gallery-card">
+        <button class="sstv-gallery-thumb" type="button" data-tx-open="${name}" title="Utiliser ${name}">
+          <img src="${esc(src)}" alt="${name}" loading="lazy" decoding="async">
+        </button>
+        <div class="sstv-gallery-meta">
+          <span class="sstv-gallery-name" title="${name}">${name}</span>
+          <span class="sstv-gallery-date">${date} · ${sstvGallerySize(image.size)}</span>
+        </div>
+        <div class="sstv-gallery-actions">
+          <button class="cw-mini" type="button" data-tx-open="${name}">UTILISER</button>
+          <a class="cw-mini" href="${esc(download)}" download="${name}">TÉLÉCHARGER</a>
+          <button class="cw-mini sstv-gallery-delete" type="button" data-tx-delete="${index}">SUPPRIMER</button>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  async function refreshSstvTxFiles() {
+    if (state.sstv.txLoading) return;
+    state.sstv.txLoading = true;
+    const button = $('#sstvTxRefresh');
+    if (button) button.disabled = true;
+    try {
+      const data = await api('/api/sstv/tx/files');
+      state.sstv.txImages = Array.isArray(data?.images) ? data.images : [];
+      state.sstv.txTotal = Number(data?.total) || state.sstv.txImages.length;
+      state.sstv.txDir = String(data?.dir || '');
+      setText('sstvTxInfo', state.sstv.txDir ? `Dossier : ${state.sstv.txDir}` : 'Chargement…');
+      renderSstvTxLibrary();
+    } catch (err) {
+      state.sstv.txImages = [];
+      state.sstv.txTotal = 0;
+      setText('sstvTxCount', '0 image');
+      setText('sstvTxInfo', '—');
+      const grid = $('#sstvTxGrid');
+      if (grid) grid.innerHTML = `<div class="sstv-gallery-empty"><b>BIBLIOTHÈQUE TX INDISPONIBLE</b>${esc(err.message || 'Erreur de lecture.')}</div>`;
+    } finally {
+      state.sstv.txLoading = false;
+      if (button) button.disabled = false;
+    }
+  }
+
+  function openSstvTxLibrary() {
+    if (!state.sstv.open) return;
+    const overlay = $('#sstvTxOverlay');
+    if (!overlay) return;
+    if (state.sstv.galleryOpen) closeSstvGallery();
+    state.sstv.txOpen = true;
+    overlay.hidden = false;
+    renderSstvTxLibrary();
+    void refreshSstvTxFiles();
+  }
+
+  function closeSstvTxLibrary() {
+    state.sstv.txOpen = false;
+    const overlay = $('#sstvTxOverlay');
+    if (overlay) overlay.hidden = true;
+  }
+
+  function loadSstvTxImage(name) {
+    if (!name) return;
+    const image = new Image();
+    image.onload = () => {
+      state.sstv.sourceImage = image;
+      state.sstv.sourceName = name;
+      renderSstvPreview();
+      updateSstvDuration();
+      setText('sstvTxStatus', 'Image prête : ' + name);
+      closeSstvTxLibrary();
+    };
+    image.onerror = () => {
+      toast('Image SSTV TX illisible : ' + name, 'error', 4500);
+    };
+    image.src = sstvTxFileUrl(name);
+  }
+
+  async function importSstvImage(file) {
+    if (!file) return;
+    if (state.sstv.txImporting) return;
+    if (!/\.(png|jpe?g|webp)$/i.test(file.name) && !/image\/(png|jpeg|webp)/i.test(file.type || '')) {
+      toast('Image SSTV : PNG, JPEG ou WebP attendu.', 'error');
+      return;
+    }
+    state.sstv.txImporting = true;
+    setText('sstvTxInfo', `Import de ${file.name}…`);
+    try {
+      const res = await fetch('/api/media/import?target=sstv-tx', {
+        method: 'POST',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-File-Name': encodeURIComponent(file.name),
+          'X-ShackCore-Tab': authTabId(),
+        },
+        body: file,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      await refreshSstvTxFiles();
+      loadSstvTxImage(data.name);
+    } catch (err) {
+      setText('sstvTxInfo', 'Import impossible : ' + (err.message || err));
+      toast('Import image SSTV impossible : ' + (err.message || err), 'error', 4500);
+    } finally {
+      state.sstv.txImporting = false;
+    }
+  }
+
+  async function deleteSstvTxImage(index) {
+    const image = (state.sstv.txImages || [])[index];
+    if (!image) return;
+    if (!window.confirm(`Supprimer définitivement l’image TX « ${image.name} » ?`)) return;
+    try {
+      await api('/api/sstv/tx/delete', { name: image.name });
+      if (state.sstv.sourceName === image.name) {
+        state.sstv.sourceImage = null;
+        state.sstv.sourceName = '';
+        renderSstvPreview();
+        setText('sstvTxStatus', 'Choisissez une image dans SSTV/tx et un mode.');
+      }
+      toast('Image SSTV TX supprimée', 'info', 2200);
+      await refreshSstvTxFiles();
+    } catch (err) {
+      toast('Suppression image TX impossible : ' + (err.message || err), 'error', 4000);
     }
   }
 
@@ -5093,7 +5253,7 @@
           <dt>ID CW après image</dt><dd>Émet l’indicatif en CW à la fin de l’image transmise.</dd>
           <dt>Spectre RF</dt><dd>Affiche le signal reçu et aide à accorder le VFO.</dd>
           <dt>Image reçue</dt><dd>La progression, le mode détecté et l’état audio sont affichés pendant la réception.</dd>
-          <dt>CHOISIR IMAGE / MIRE</dt><dd>Charge une image locale ou génère une mire de test avant l’émission.</dd>
+          <dt>CHOISIR IMAGE / MIRE</dt><dd>Ouvre la bibliothèque \`SSTV/tx\` ; l’import copie une image locale PNG, JPEG ou WebP dans ce dossier. MIRE génère une mire de test avant l’émission.</dd>
           <dt>ENVOYER / STOP</dt><dd>Transmet l’image dans le mode choisi ; STOP interrompt l’émission.</dd>
           <dt>ENREGISTRER L’IMAGE REÇUE</dt><dd>Enregistre l’image décodée sur le serveur ; elle apparaît ensuite dans la galerie.</dd>
         </dl></section>
@@ -14776,7 +14936,9 @@
     const input = $('#mediaImportFile');
     if (!input) return;
     state.media.importTarget = target;
-    input.accept = target.startsWith('sstv') ? '.png,image/png' : '.mp3,.wav,audio/mpeg,audio/wav';
+    if (target === 'sstv') input.accept = '.png,image/png';
+    else if (target === 'sstv-tx') input.accept = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
+    else input.accept = '.mp3,.wav,audio/mpeg,audio/wav';
     input.value = '';
     input.click();
   }

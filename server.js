@@ -33,7 +33,8 @@ const { RttyServerRx } = require('./lib/rtty-server-rx');
 const { listGalleryImages, galleryImage, writeGalleryImage, deleteGalleryImage } = require('./lib/sstv-gallery');
 const {
   resolveMediaRoot, ensureMediaTree, migrateLegacyMedia, legacySstvDir,
-  listAudioFiles, resolveMediaFile, writeUniqueMediaFile,
+  listAudioFiles, listImageFiles, deleteMediaFile, resolveMediaFile, writeUniqueMediaFile,
+  IMAGE_RE, imageMimeType,
 } = require('./lib/media-store');
 const { CwServerRx } = require('./lib/cw-server-rx');
 const { buildSwlReturnSnapshot, buildSwlStartSnapshot } = require('./lib/swl-return');
@@ -123,6 +124,7 @@ migrateLegacyMedia({
   log: (line) => console.log(line),
 });
 const SSTV_DIR = MEDIA_PATHS.sstvRx;
+const SSTV_TX_DIR = MEDIA_PATHS.sstvTx;
 const CQ_DIR = MEDIA_PATHS.cqTx;
 const RECORDER_DIR = MEDIA_PATHS.recorderRx;
 const DIFFUSION_DIR = MEDIA_PATHS.diffusionTx;
@@ -1796,7 +1798,7 @@ async function handleApi(req, res, url) {
     const target = String(url.searchParams.get('target') || '');
     const targets = {
       sstv: { dir: MEDIA_PATHS.sstvRx, re: /\.png$/i, max: 20 * 1024 * 1024 },
-      'sstv-tx': { dir: MEDIA_PATHS.sstvTx, re: /\.png$/i, max: 20 * 1024 * 1024 },
+      'sstv-tx': { dir: MEDIA_PATHS.sstvTx, re: IMAGE_RE, max: 20 * 1024 * 1024 },
       cq: { dir: MEDIA_PATHS.cqTx, re: /\.(mp3|wav)$/i, max: 20 * 1024 * 1024 },
       recorder: { dir: MEDIA_PATHS.recorderRx, re: /\.(mp3|wav)$/i, max: 200 * 1024 * 1024 },
       diffusion: { dir: MEDIA_PATHS.diffusionTx, re: /\.(mp3|wav)$/i, max: 200 * 1024 * 1024 },
@@ -2039,6 +2041,47 @@ async function handleApi(req, res, url) {
     let body = {};
     try { body = await readBody(req); } catch (_) {}
     const deleted = await deleteGalleryImage(SSTV_DIR, body?.name);
+    if (!deleted) return json(res, 404, { ok: false, error: 'image_not_found' });
+    return json(res, 200, { ok: true, name: deleted.name });
+  }
+  if (req.method === 'GET' && p === '/api/sstv/tx/files') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    try {
+      const result = await listImageFiles(SSTV_TX_DIR);
+      const images = result.images.map((image) => ({
+        ...image,
+        url: '/api/sstv/tx/file?name=' + encodeURIComponent(image.name),
+      }));
+      return json(res, 200, { ok: true, images, total: images.length, dir: SSTV_TX_DIR });
+    } catch (err) {
+      return json(res, 500, { ok: false, error: 'Lecture des images SSTV TX impossible : ' + err.message });
+    }
+  }
+  if (req.method === 'GET' && p === '/api/sstv/tx/file') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    const file = await resolveMediaFile(SSTV_TX_DIR, url.searchParams.get('name') || '', { extensionRe: IMAGE_RE });
+    if (!file) return json(res, 404, { ok: false, error: 'image_not_found' });
+    const headers = {
+      'Content-Type': imageMimeType(file.name),
+      'Content-Length': file.stat.size,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    };
+    if (url.searchParams.get('download') === '1') {
+      const ascii = file.name.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_');
+      headers['Content-Disposition'] = `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(file.name)}`;
+    }
+    res.writeHead(200, headers);
+    const stream = fs.createReadStream(file.path);
+    stream.on('error', () => { try { res.destroy(); } catch (_) {} });
+    stream.pipe(res);
+    return;
+  }
+  if (req.method === 'POST' && p === '/api/sstv/tx/delete') {
+    if (req.shackAccess?.role !== 'owner') return json(res, 403, { ok: false, error: 'owner_only' });
+    let body = {};
+    try { body = await readBody(req); } catch (_) {}
+    const deleted = await deleteMediaFile(SSTV_TX_DIR, body?.name, IMAGE_RE);
     if (!deleted) return json(res, 404, { ok: false, error: 'image_not_found' });
     return json(res, 200, { ok: true, name: deleted.name });
   }

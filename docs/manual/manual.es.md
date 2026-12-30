@@ -576,6 +576,7 @@ Las ventanas de modo están **integradas en la pantalla del transceptor**: ya no
 - 18 modos: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - recepción y demodulación VIS 1200/1500/2300 Hz;
 - transmisión de imágenes;
+- **ELEGIR IMAGEN** abre la biblioteca `SSTV/tx`; **IMPORTAR IMAGEN** copia una imagen PNG, JPEG o WebP local en esa carpeta;
 - botón GUARDAR en PNG;
 - **AUTOGUARDADO** de las imágenes recibidas, en el servidor;
 - **GALERÍA SSTV**: miniaturas, vista previa, navegación, descarga y eliminación del propietario; el SWL solo ve su sesión;

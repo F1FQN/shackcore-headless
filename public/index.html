@@ -1445,7 +1445,7 @@
         </div>
         <canvas id="sstvTxCanvas" width="320" height="256"></canvas>
         <div class="sstv-controls-row">
-          <button id="sstvChoose" class="cw-mini">CHOISIR IMAGE</button>
+          <button id="sstvChoose" class="cw-mini" title="Ouvrir la bibliothèque d’images SSTV à émettre (SSTV/tx)">CHOISIR IMAGE</button>
           <button id="sstvTest" class="cw-mini">Mire</button>
           <span id="sstvDuration">≈ 0 s</span>
         </div>
@@ -1460,8 +1460,8 @@
           <button class="cw-send" id="sstvSend">ENVOYER</button>
           <button class="cw-stop" id="sstvStop" disabled>STOP</button>
         </div>
-        <div class="cw-tx-hint" id="sstvTxStatus">Choisissez une image et un mode.</div>
-        <input type="file" id="sstvFile" accept="image/*" hidden>
+        <div class="cw-tx-hint" id="sstvTxStatus">Choisissez une image dans SSTV/tx et un mode.</div>
+        <input type="file" id="sstvFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
       </section>
     </div>
     <footer class="cw-foot">
@@ -1487,6 +1487,26 @@
     </div>
     <div class="sstv-gallery-grid" id="sstvGalleryGrid"></div>
     <footer class="cw-foot"><span>Cliquer une image pour l’ouvrir</span><span>Fermer : ✕ ou Échap</span></footer>
+  </section>
+</div>
+
+<div class="cw-overlay floating-layer" id="sstvTxOverlay" hidden>
+  <section class="cw-window sstv-gallery-window sstv-tx-library-window" role="dialog" aria-modal="false" aria-labelledby="sstvTxTitle">
+    <header class="cw-head" data-floating-drag>
+      <div class="cw-head-title">
+        <span class="cw-kicker">IMAGES À ÉMETTRE · SSTV/TX</span>
+        <h2 id="sstvTxTitle">BIBLIOTHÈQUE SSTV TX</h2>
+      </div>
+      <div class="sstv-gallery-count" id="sstvTxCount">0 image</div>
+      <button class="cw-close" id="sstvTxClose" aria-label="Fermer la bibliothèque SSTV TX">✕</button>
+    </header>
+    <div class="sstv-gallery-toolbar">
+      <button class="cw-mini" id="sstvTxRefresh" type="button" title="Relire SSTV/tx">RAFRAÎCHIR</button>
+      <button class="cw-mini" id="sstvTxImport" type="button" title="Copier une image locale dans SSTV/tx">IMPORTER UNE IMAGE</button>
+      <span id="sstvTxInfo">Chargement…</span>
+    </div>
+    <div class="sstv-gallery-grid" id="sstvTxGrid"></div>
+    <footer class="cw-foot"><span>Cliquer une image pour l’utiliser</span><span>PNG · JPEG · WebP</span></footer>
   </section>
 </div>
 

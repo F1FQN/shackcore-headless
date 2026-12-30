@@ -576,6 +576,7 @@ Le finestre di modalità sono **integrate nello schermo del ricetrasmettitore**:
 - 18 modalità: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - ricezione e demodulazione VIS 1200/1500/2300 Hz;
 - trasmissione di immagini;
+- **SCEGLI IMMAGINE** apre la libreria `SSTV/tx`; **IMPORTA IMMAGINE** copia un’immagine PNG, JPEG o WebP locale in quella cartella;
 - pulsante SALVA in PNG;
 - **SALVATAGGIO AUTOMATICO** delle immagini ricevute, sul server;
 - **GALLERIA SSTV**: miniature, anteprima, navigazione, download e cancellazione del proprietario; il SWL vede solo la propria sessione;

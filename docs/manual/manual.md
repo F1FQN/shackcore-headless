@@ -576,6 +576,7 @@ Les fenêtres de mode sont **intégrées à l’écran du transceiver** : elles 
 - 18 modes : Scottie, Martin, Robot, Wraase, Pasokon, PD ;
 - réception VIS et démodulation 1200/1500/2300 Hz ;
 - émission d’images ;
+- **CHOISIR IMAGE** ouvre la bibliothèque `SSTV/tx` ; **IMPORTER UNE IMAGE** copie une image PNG, JPEG ou WebP locale dans ce dossier ;
 - bouton ENREGISTRER en PNG ;
 - **AUTO-SAUVEGARDE** des images reçues, côté serveur ;
 - **GALERIE SSTV** : vignettes, aperçu, navigation, téléchargement et suppression propriétaire ; le SWL ne voit que sa session ;

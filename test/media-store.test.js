@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const {
   resolveMediaRoot, mediaPaths, ensureMediaTree, legacySstvDir, portableProfileRoot,
-  migrateLegacyMedia, migrateLegacyProfile, listAudioFiles, resolveMediaFile, writeUniqueMediaFile,
+  migrateLegacyMedia, migrateLegacyProfile, listAudioFiles, listImageFiles, deleteMediaFile, resolveMediaFile, writeUniqueMediaFile,
 } = require('../lib/media-store');
 
 function temp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'shack-media-')); }
@@ -134,6 +134,27 @@ test('médias : ancien dossier SSTV, lecture audio et noms sans écrasement', as
     assert.equal(fs.readFileSync(path.join(root, 'a.mp3'), 'utf8'), 'audio');
     assert.equal(fs.readFileSync(path.join(root, 'c-2.mp3'), 'utf8'), 'new2');
     assert.equal(await writeUniqueMediaFile(root, '../x.mp3', Buffer.from('x')), null);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('médias : images TX listées, servies et supprimées', async () => {
+  const root = temp();
+  try {
+    fs.writeFileSync(path.join(root, 'sstv-test.png'), 'png');
+    fs.writeFileSync(path.join(root, 'sstv-test.jpg'), 'jpg');
+    fs.writeFileSync(path.join(root, 'sstv-test.webp'), 'webp');
+    fs.writeFileSync(path.join(root, 'ignore.txt'), 'txt');
+    const list = await listImageFiles(root);
+    assert.deepEqual(list.images.map((i) => i.name).sort(), ['sstv-test.jpg', 'sstv-test.png', 'sstv-test.webp']);
+    assert.equal(list.total, 3);
+    const png = list.images.find((i) => i.name === 'sstv-test.png');
+    assert.equal(png.type, 'image/png');
+    const deleted = await deleteMediaFile(root, 'sstv-test.jpg', /\.(png|jpe?g|webp)$/i);
+    assert.equal(deleted.name, 'sstv-test.jpg');
+    assert.equal(fs.existsSync(path.join(root, 'sstv-test.jpg')), false);
+    assert.equal(await deleteMediaFile(root, '../sstv-test.png', /\.[a-z]+$/i), null);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

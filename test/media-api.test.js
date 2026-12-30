@@ -161,4 +161,21 @@ test('API médias : migration SSTV, CQ serveur et enregistrements MP3', async (t
   assert.equal(imported.data.target, 'recorder');
   assert.equal(imported.data.name, 'ShackCore_2026-12-29_10-00-00.mp3');
   assert.equal(fs.existsSync(path.join(mediaRoot, 'RECORDER', 'rx', 'ShackCore_2026-12-29_10-00-00.mp3')), true);
+
+  const txImport = await request(base, '/api/media/import?target=sstv-tx', {
+    tab: 'owner-media', cookie, fileName: 'sstv-import-test.jpg', contentType: 'image/jpeg', body: Buffer.alloc(300, 0x45),
+  });
+  assert.equal(txImport.status, 200);
+  assert.equal(txImport.data.name, 'sstv-import-test.jpg');
+  const txList = await request(base, '/api/sstv/tx/files', { tab: 'owner-media', cookie });
+  assert.equal(txList.status, 200);
+  assert.ok(txList.data.images.some((image) => image.name === 'sstv-import-test.jpg'));
+  const txFile = await request(base, '/api/sstv/tx/file?name=sstv-import-test.jpg', { tab: 'owner-media', cookie, binary: true });
+  assert.equal(txFile.status, 200);
+  assert.equal(txFile.headers.get('content-type'), 'image/jpeg');
+  assert.equal(txFile.buffer.length, 300);
+  const txDelete = await request(base, '/api/sstv/tx/delete', { tab: 'owner-media', cookie, body: { name: 'sstv-import-test.jpg' } });
+  assert.equal(txDelete.status, 200);
+  assert.equal(txDelete.data.name, 'sstv-import-test.jpg');
+  assert.equal(fs.existsSync(path.join(mediaRoot, 'SSTV', 'tx', 'sstv-import-test.jpg')), false);
 });

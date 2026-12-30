@@ -576,6 +576,7 @@ The mode windows are **embedded in the transceiver screen**: they no longer open
 - 18 modes: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - VIS reception and demodulation 1200/1500/2300 Hz;
 - transmission of images;
+- **CHOOSE IMAGE** opens the `SSTV/tx` library; **IMPORT IMAGE** copies a local PNG, JPEG or WebP image into this folder;
 - SAVE button in PNG;
 - **AUTO-SAVE** of received images, server-side;
 - **SSTV GALLERY**: thumbnails, preview, navigation, download and owner deletion; the SWL only sees their session;

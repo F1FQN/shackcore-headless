@@ -6972,7 +6972,8 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 
 /* ===================== GALERIE SSTV ===================== */
 .sstv-gallery-open { align-self: flex-start; color: #8fdbe8; border-color: #24505c; }
-#sstvGalleryOverlay .sstv-gallery-window {
+#sstvGalleryOverlay .sstv-gallery-window,
+#sstvTxOverlay .sstv-gallery-window {
   width: min(1040px, 94vw);
   height: min(760px, 88dvh);
   max-width: none;
@@ -6981,7 +6982,8 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 }
 .sstv-gallery-count { margin-left: auto; margin-right: 10px; color: #63e7ff; font-family: 'DejaVu Sans Mono', monospace; font-size: 12px; white-space: nowrap; }
 .sstv-gallery-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 0 2px 2px; color: #5f8791; font-size: 8px; letter-spacing: .06em; }
-.sstv-gallery-toolbar #sstvGalleryInfo { color: #7499a2; }
+.sstv-gallery-toolbar #sstvGalleryInfo,
+.sstv-gallery-toolbar #sstvTxInfo { color: #7499a2; }
 .sstv-gallery-grid {
   flex: 1 1 auto;
   min-height: 0;
@@ -7006,7 +7008,9 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 .sstv-gallery-empty { grid-column: 1 / -1; padding: 34px 16px; text-align: center; color: #4d7079; font-style: italic; }
 .sstv-gallery-empty b { display: block; margin-bottom: 5px; color: #89b9c2; font-style: normal; font-family: 'DejaVu Sans Mono', monospace; font-size: 9px; }
 #sstvGalleryOverlay,
+#sstvTxOverlay,
 #sstvPreviewOverlay { pointer-events: auto; background: rgba(1, 4, 6, .55); }
+#sstvTxOverlay .sstv-gallery-thumb { cursor: pointer; }
 #sstvPreviewOverlay { background: rgba(1, 4, 6, .72); }
 #sstvPreviewOverlay.floating-layer { z-index: 170; }
 #sstvPreviewOverlay .sstv-preview-window {
@@ -7025,7 +7029,8 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 .sstv-preview-actions .cw-mini[hidden] { display: none !important; }
 #sstvPreviewDownload { color: #89e6b4; border-color: #245a3d; }
 @media (max-width: 720px) {
-  #sstvGalleryOverlay .sstv-gallery-window { width: 96vw; height: 90dvh; }
+  #sstvGalleryOverlay .sstv-gallery-window,
+  #sstvTxOverlay .sstv-gallery-window { width: 96vw; height: 90dvh; }
   #sstvPreviewOverlay .sstv-preview-window { width: 96vw; height: 92dvh; }
   .sstv-gallery-grid { grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
 }

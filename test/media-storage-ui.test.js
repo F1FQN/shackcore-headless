@@ -17,6 +17,9 @@ test('médias : onglet de stockage, import et migration navigateur', () => {
   assert.match(html, /id="settingsMediaTab"/);
   assert.match(html, /data-panel="media"/);
   assert.match(html, /id="mediaImportFile"/);
+  assert.match(html, /id="sstvTxOverlay"/);
+  assert.match(html, /id="sstvTxGrid"/);
+  assert.match(html, /id="sstvTxImport"/);
   for (const target of ['recorder', 'cq', 'sstv', 'sstv-tx', 'diffusion']) {
     assert.match(html, new RegExp(`data-media-import="${target}"`), target);
   }
@@ -28,6 +31,12 @@ test('médias : onglet de stockage, import et migration navigateur', () => {
   assert.match(app, /migrateLegacyCqToServer/);
   assert.match(app, /rec\.serverMigrated/);
   assert.match(app, /saveRecorderMp3/);
+  assert.match(app, /function openSstvTxLibrary/);
+  assert.match(app, /function importSstvImage/);
+  assert.match(app, /\/api\/sstv\/tx\/files/);
+  assert.match(app, /\/api\/sstv\/tx\/file/);
+  assert.match(server, /\/api\/sstv\/tx\/files/);
+  assert.match(server, /\/api\/sstv\/tx\/file/);
   assert.match(css, /\.media-storage-card\s*\{/);
   assert.match(server, /\/api\/media\/info/);
   assert.match(server, /\/api\/media\/import/);

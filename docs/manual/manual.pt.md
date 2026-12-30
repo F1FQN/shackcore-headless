@@ -576,6 +576,7 @@ As janelas de modo estão **integradas no ecrã da estação**: já não abrem c
 - 18 modos: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - receção e desmodulação VIS 1200/1500/2300 Hz;
 - transmissão de imagens;
+- **ESCOLHER IMAGEM** abre a biblioteca `SSTV/tx`; **IMPORTAR IMAGEM** copia uma imagem PNG, JPEG ou WebP local para essa pasta;
 - botão GUARDAR em PNG;
 - **GRAVAÇÃO AUTOMÁTICA** das imagens recebidas, no servidor;
 - **GALERIA SSTV**: miniaturas, pré-visualização, navegação, transferência e eliminação pelo proprietário; o SWL só vê a sua sessão;
