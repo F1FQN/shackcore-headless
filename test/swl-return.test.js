@@ -86,4 +86,8 @@ test('retour SWL : le snapshot est réellement appliqué au poste', async () => 
   }
   assert.ok(has('setLevel', (p) => p.name === 'AF' && p.value === 0.25), 'le niveau AF propriétaire doit être restauré');
   assert.ok(has('setLevel', (p) => p.name === 'RF' && p.value === 0.62), 'le gain RF propriétaire doit être restauré');
+  const splitIndex = calls.findIndex((c) => c.action === 'setSplit');
+  assert.ok(splitIndex >= 0);
+  assert.ok(calls.slice(splitIndex + 1).some((c) => c.action === 'setVfo' && c.payload.value === 'A'),
+    'le VFO A doit être resélectionné après la commande de split');
 });
