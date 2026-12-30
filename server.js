@@ -1361,7 +1361,7 @@ function guestApiAllowed(req, url) {
     if ([
       '/api/cw/rx/start', '/api/cw/rx/stop', '/api/cw/rx/pitch',
       '/api/rtty/rx/start', '/api/rtty/rx/stop', '/api/rtty/rx/reverse',
-      '/api/rtty/rx/center', '/api/rtty/rx/auto-center',
+      '/api/rtty/rx/center', '/api/rtty/rx/auto-center', '/api/rtty/rx/rate',
       '/api/js8/rx/start', '/api/js8/rx/stop', '/api/js8/inbox/read',
       '/api/sstv/rx/start', '/api/sstv/rx/stop', '/api/sstv/save',
       '/api/reporter/start', '/api/reporter/stop',
@@ -1606,7 +1606,7 @@ async function handleApi(req, res, url) {
   }
   if (req.method === 'POST' && p === '/api/rtty/rx/start') {
     let body = {}; try { body = await readBody(req); } catch (_) {}
-    return json(res, 200, { ok: true, rtty: rttyServerRx.start({ reverse: !!body.reverse, centerHz: Number(body.centerHz) || 800, profile: body.profile }) });
+    return json(res, 200, { ok: true, rtty: rttyServerRx.start({ reverse: !!body.reverse, centerHz: Number(body.centerHz) || 800, profile: body.profile, baud: body.baud, shiftHz: body.shiftHz }) });
   }
   if (req.method === 'POST' && p === '/api/rtty/rx/stop') {
     return json(res, 200, { ok: true, rtty: rttyServerRx.stop() });
@@ -1618,6 +1618,10 @@ async function handleApi(req, res, url) {
   if (req.method === 'POST' && p === '/api/rtty/rx/profile') {
     let body = {}; try { body = await readBody(req); } catch (_) {}
     return json(res, 200, { ok: true, rtty: rttyServerRx.setProfile(body.profile) });
+  }
+  if (req.method === 'POST' && p === '/api/rtty/rx/rate') {
+    let body = {}; try { body = await readBody(req); } catch (_) {}
+    return json(res, 200, { ok: true, rtty: rttyServerRx.setRate(body.baud, body.shiftHz) });
   }
   if (req.method === 'POST' && p === '/api/rtty/rx/center') {
     let body = {}; try { body = await readBody(req); } catch (_) {}

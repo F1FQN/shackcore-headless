@@ -531,18 +531,18 @@ As janelas de modo estão **integradas no ecrã da estação**: já não abrem c
 - velocidade estimada, tom e estado do áudio;
 - mensagem, velocidade 10–40 WPM, SEND/STOP;
 - manipulador interno do IC-7300;
-- FIL1 (500 Hz) por defeito;
+- FIL1 (500 Hz padrão, alargado automaticamente para shifts alargados) por defeito;
 - barra de ferramentas **LOG / MACROS / AJUDA**.
 
 ## 7.2 RTTY
 
 ![Modo RTTY](img-pt/rtty.png)
 
-- AFSK 45,45 baud;
-- shift 170 Hz;
-- tons 2125/2295 Hz;
+- AFSK 45,45 baud padrão, velocidades alargadas de 45,45 a 300 Bd;
+- shift 170 Hz padrão, ajustável de 170 a 850 Hz;
+- tons mark/space calculados em torno do centro de áudio;
 - Baudot/ITA2 5 bits;
-- descodificador clássico e DeepRTTY opcional;
+- descodificador clássico, DeepRTTY opcional limitado a 45,45 Bd / 170 Hz;
 - perfis **FLAT**, **FLUTTER**, **SELECTIVE**, **SPREAD** e **AUTO**;
 - segundo descodificador mostrado por baixo do descodificador principal;
 - **AFC** contínuo e centragem automática pontual **AUTO**;

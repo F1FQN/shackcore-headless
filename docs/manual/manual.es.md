@@ -538,16 +538,16 @@ Las ventanas de modo están **integradas en la pantalla del transceptor**: ya no
 
 ![RTTY modo](img-es/rtty.png)
 
-- AFSK 45,45 baudios;
-- desplazamiento 170 Hz;
-- tonos 2125/2295 Hz;
+- AFSK 45,45 baudios estándar, velocidades extendidas de 45,45 a 300 Bd;
+- desplazamiento de 170 Hz estándar, ajustable de 170 a 850 Hz;
+- tonos mark/space calculados alrededor del centro de audio;
 - Baudot/ITA2 5 bits;
-- decodificador clásico y DeepRTTY opcional;
+- decodificador clásico, DeepRTTY opcional limitado a 45,45 Bd / 170 Hz;
 - perfiles **FLAT**, **FLUTTER**, **SELECTIVE**, **SPREAD** y **AUTO**;
 - segundo decodificador mostrado bajo el decodificador principal;
 - **AFC** continuo y autocentrado puntual **AUTO**;
 - indicativo detectado y alerta **CALL** opcional;
-- FIL1 (500 Hz) por defecto;
+- FIL1 (500 Hz estándar, ampliado automáticamente para desplazamientos extendidos) por defecto;
 - selector USB/LSB e inversión;
 - **DATA por defecto**: LSB-D por debajo de 10 MHz, USB-D por encima, **USB-D en 60 m**; el botón DATA permite volver a LSB/USB;
 - NR, NB, muesca y COMP desactivados en DATA y restaurados al salir;

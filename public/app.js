@@ -212,6 +212,10 @@
     ...RTTY_CALLING_EU, '40m': 7_080_000,
   };
   const RTTY_CENTER_HZ = 2210;
+  const RTTY_DEFAULT_BAUD = 45.45;
+  const RTTY_DEFAULT_SHIFT_HZ = 170;
+  const RTTY_BAUD_RATES = [45.45, 50, 75, 100, 110, 150, 200, 300];
+  const RTTY_SHIFT_HZ = [170, 200, 425, 850];
   // JS8Call est mondial sauf la bande 30 m, où l'IARU R1 utilise 10,130
   // et la région 2 / le reste du monde 10,136.
   const JS8_CALLING_EU = {
@@ -474,7 +478,7 @@
       open: false, decoder: null, band: null, sideband: 'USB', reverse: false, filter: 1, switchingUntil: 0, returnCtx: null,
       lastSpectrum: 0, lastTune: null, tuneAt: 0, messageInit: false, messageCall: '', txPending: false,
       auto: { active: false, continuous: false, timer: null, dir: 1, checked: false, pending: null, steps: 0, busy: false, lastFreq: null, lastFreqAt: 0, lastSignalAt: 0, commandAt: 0 },
-      needsFilter: false, deepWorker: null, useDeep: false, centerHz: 800, profile: 'auto', altDecoder: null, altText: '', lastCall: '', lastAlertAt: 0, alert: false, serverRx: false, serverTimer: null, serverText: '', rxEpoch: 0,
+      needsFilter: false, deepWorker: null, useDeep: false, centerHz: 800, baud: RTTY_DEFAULT_BAUD, shiftHz: RTTY_DEFAULT_SHIFT_HZ, profile: 'auto', altDecoder: null, altText: '', lastCall: '', lastAlertAt: 0, alert: false, serverRx: false, serverTimer: null, serverText: '', rxEpoch: 0,
       tx: { active: false, ctx: null, source: null, sink: null, mediaDest: null, timer: null },
     },
     sstv: {
@@ -4742,11 +4746,12 @@
       title: 'Aide RTTY',
       html: `
         <section><h3>Qu’est-ce que le RTTY ?</h3>
-        <p>Le <b>RTTY</b> est un mode téléscripteur historique : le texte est codé en <b>Baudot ITA2</b> (5 bits, start/stop) et transmis en <b>AFSK</b> par deux tonalités, mark et space. La norme courante est <b>45,45 bauds</b> avec un shift de <b>170 Hz</b>. Le poste émet l’AFSK par son CODEC USB ; le décodage est local.</p></section>
+        <p>Le <b>RTTY</b> est un mode téléscripteur historique : le texte est codé en <b>Baudot ITA2</b> (5 bits, start/stop) et transmis en <b>AFSK</b> par deux tonalités, mark et space. La norme courante est <b>45,45 bauds</b> avec un shift de <b>170 Hz</b>. Les réglages VITESSE et SHIFT permettent aussi de recevoir les émissions étendues, jusqu’à 300 Bd et 850 Hz. DeepRTTY reste réservé au 45,45 Bd / 170 Hz. Le poste émet l’AFSK par son CODEC USB ; le décodage est local.</p></section>
         <section><h3>Réglages</h3><dl>
           <dt>Bande / fréquence</dt><dd>Fréquences d’appel RTTY par bande ; le VFO se règle sur la fréquence du signal.</dd>
-          <dt>FIL1 / FIL2 / FIL3</dt><dd>Filtres du poste ; FIL1 est le plus large et sélectionné par défaut pour le RTTY.</dd>
-          <dt>Spectre / tuning</dt><dd>Le marqueur mark/space doit être centré sur la cible (environ 2 210 Hz dans le canal). Le bouton AUTO centre ponctuellement le VFO ; AFC suit la dérive en continu avec des corrections lentes.</dd>
+          <dt>FIL1 / FIL2 / FIL3</dt><dd>Filtres du poste ; FIL1 est le plus large et sélectionné par défaut pour le RTTY. Sa largeur s’élargit automatiquement pour les shifts étendus.</dd>
+          <dt>Spectre / tuning</dt><dd>Le marqueur mark/space doit être centré sur la cible (le centre audio sélectionné dans le canal). Le bouton AUTO centre ponctuellement le VFO ; AFC suit la dérive en continu avec des corrections lentes.</dd>
+          <dt>VITESSE / SHIFT</dt><dd>Débit de 45,45 à 300 Bd et écart mark/space de 170 à 850 Hz. Le décodeur classique et le décodeur serveur s’adaptent ; DeepRTTY n’est actif qu’en 45,45 Bd / 170 Hz.</dd>
           <dt>PROFIL</dt><dd>FLAT, FLUTTER, SELECTIVE, SPREAD ou AUTO : choisit le traitement de démodulation adapté au fading. Le mode AUTO combine normalisation des deux tons et seuil adaptatif.</dd>
           <dt>SECOURS</dt><dd>Un second décodeur, avec un profil différent, s’affiche sous le décodeur principal. Il sert de comparaison lorsque le fading sélectif perturbe un des deux tons.</dd>
           <dt>CALL</dt><dd>Dernier indicatif repéré dans le texte décodé ; un clic ouvre le LOG avec les champs préremplis.</dd>
@@ -5310,7 +5315,7 @@
     state.rtty.filter = n;
     state.rtty.needsFilter = false;
     await cmd('setFilter', { value: n }, { silent: true });
-    await cmd('setWidth', { value: RTTY_FILTER_WIDTHS[n - 1] || RTTY_FILTER_WIDTHS[0] }, { silent: true });
+    await cmd('setWidth', { value: rttyFilterWidth(n) }, { silent: true });
   }
 
   function rttyAltProfileFor(profile) {
@@ -5324,7 +5329,12 @@
   function updateRttyProfileUi() {
     const select = $('#rttyProfile');
     if (select) select.value = state.rtty.profile || 'auto';
-    setText('rttyProfileHint', `SECOURS ${rttyProfileLabel(rttyAltProfileFor(state.rtty.profile))}`);
+    const deep = rttyDeepAvailable();
+    setText('rttyProfileHint', `SECOURS ${rttyProfileLabel(rttyAltProfileFor(state.rtty.profile))} · ${deep ? 'DEEPRTTY' : 'CLASSIQUE'}`);
+    const hint = $('#rttyProfileHint');
+    if (hint) hint.title = deep
+      ? 'DeepRTTY actif en 45,45 Bd / 170 Hz'
+      : 'DeepRTTY réservé au 45,45 Bd / 170 Hz : décodeur classique actif';
   }
 
   function updateRttyAltDisplay(text, profile = rttyAltProfileFor(state.rtty.profile)) {
@@ -5433,6 +5443,129 @@
     return false;
   }
 
+  // Les préférences d'affichage RTTY du SWL ne doivent pas écraser celles du
+  // propriétaire, comme pour le profil audio.
+  const RTTY_PREF_KEYS = {
+    rttyBaud: 'shackcore.rttyBaud',
+    rttyShift: 'shackcore.rttyShift',
+    rttyCenter: 'shackcore.rttyCenter',
+    rttyProfile: 'shackcore.rttyProfile',
+    rttyCallAlert: 'shackcore.rttyCallAlert',
+  };
+  function rttyPrefKey(name) {
+    return state.auth?.role === 'guest' ? `shackcore.guest.${name}` : (RTTY_PREF_KEYS[name] || `shackcore.${name}`);
+  }
+
+  function normalizeRttyBaud(value) {
+    if (window.RttyCodec?.normalizeBaud) return window.RttyCodec.normalizeBaud(value);
+    const n = Number(value);
+    return RTTY_BAUD_RATES.find((v) => Math.abs(v - n) < 0.01) || RTTY_DEFAULT_BAUD;
+  }
+
+  function normalizeRttyShift(value) {
+    if (window.RttyCodec?.normalizeShift) return window.RttyCodec.normalizeShift(value);
+    const n = Number(value);
+    return RTTY_SHIFT_HZ.find((v) => Math.abs(v - n) < 0.5) || RTTY_DEFAULT_SHIFT_HZ;
+  }
+
+  function rttyMarkHz() {
+    return state.rtty.centerHz + Number(state.rtty.shiftHz) / 2;
+  }
+
+  function rttySpaceHz() {
+    return state.rtty.centerHz - Number(state.rtty.shiftHz) / 2;
+  }
+
+  function rttyFilterWidth(value = state.rtty.filter) {
+    const n = clamp(Math.trunc(Number(value)) || 1, 1, 3);
+    const base = RTTY_FILTER_WIDTHS[n - 1] || RTTY_FILTER_WIDTHS[0];
+    if (n !== 1) return base;
+    const baud = normalizeRttyBaud(state.rtty.baud);
+    const shift = normalizeRttyShift(state.rtty.shiftHz);
+    // Le filtre le plus large doit contenir les deux tons et la modulation.
+    return Math.max(base, Math.ceil(shift + Math.max(200, baud * 2)));
+  }
+
+  function rttyDeepAvailable() {
+    return Math.abs(normalizeRttyBaud(state.rtty.baud) - 45.45) < 0.01
+      && Math.abs(normalizeRttyShift(state.rtty.shiftHz) - 170) < 0.5;
+  }
+
+  function updateRttyRateUi() {
+    const baud = normalizeRttyBaud(state.rtty.baud);
+    const shift = normalizeRttyShift(state.rtty.shiftHz);
+    state.rtty.baud = baud;
+    state.rtty.shiftHz = shift;
+    const baudSel = $('#rttyBaudSelect');
+    if (baudSel) baudSel.value = String(baud);
+    const shiftSel = $('#rttyShiftSelect');
+    if (shiftSel) shiftSel.value = String(shift);
+    setText('rttyBaud', `${baud} Bd · ${shift} Hz`);
+    setText('rttyTuneTarget', `CIBLE ${Math.round(state.rtty.centerHz)} Hz`);
+    const mark = Math.round(rttyMarkHz());
+    const space = Math.round(rttySpaceHz());
+    const footer = $('#rttyFooterAfsk');
+    if (footer) footer.textContent = `AFSK ${mark}/${space} Hz · LSB < 10 MHz · USB ≥ 10 MHz`;
+    $$('#rttyFilter button').forEach((b) => {
+      const n = Number(b.dataset.rttyFilter) || 1;
+      const width = rttyFilterWidth(n);
+      b.title = n === 1
+        ? `Filtre ${width} Hz, adapté au ${baud} Bd / ${shift} Hz`
+        : `Filtre ${width} Hz`;
+    });
+  }
+
+  function applyRttyRate() {
+    const baud = normalizeRttyBaud(state.rtty.baud);
+    const shift = normalizeRttyShift(state.rtty.shiftHz);
+    state.rtty.decoder?.setBaud?.(baud);
+    state.rtty.altDecoder?.setBaud?.(baud);
+    state.rtty.decoder?.setTones?.(rttyMarkHz(), rttySpaceHz());
+    state.rtty.altDecoder?.setTones?.(rttyMarkHz(), rttySpaceHz());
+    if (state.rtty.serverRx) {
+      api('/api/rtty/rx/rate', { baud, shiftHz: shift }).catch(() => {});
+    }
+    if (rttyDeepAvailable()) {
+      if (state.rtty.deepWorker) configureDeepRtty();
+      else if (state.rtty.open) startDeepRtty();
+    } else {
+      stopDeepRtty();
+    }
+    // Le changement de vitesse/shift repart sur un texte propre.
+    const main = $('#rttyDecoded'); if (main) main.textContent = '';
+    const alt = $('#rttyAltDecoded'); if (alt) alt.textContent = '';
+    state.rtty.serverText = '';
+    state.rtty.altText = '';
+    state.rtty.rxEpoch = (state.rtty.rxEpoch || 0) + 1;
+    updateRttyAltDisplay('');
+    updateRttyCallDisplay('');
+    updateRttyRateUi();
+    updateRttyProfileUi();
+  }
+
+  function setRttyBaud(value) {
+    const baud = normalizeRttyBaud(value);
+    if (baud === state.rtty.baud) return;
+    state.rtty.baud = baud;
+    try { localStorage.setItem(rttyPrefKey('rttyBaud'), String(baud)); } catch (_) {}
+    stopRttyAuto();
+    applyRttyRate();
+    if (state.rtty.open) void applyRttyFilterWidth(state.rtty.filter);
+    updateRttyComposer();
+    setText('rttyTxStatus', `RTTY ${baud} Bd · shift ${state.rtty.shiftHz} Hz`);
+  }
+
+  function setRttyShift(value) {
+    const shift = normalizeRttyShift(value);
+    if (shift === state.rtty.shiftHz) return;
+    state.rtty.shiftHz = shift;
+    try { localStorage.setItem(rttyPrefKey('rttyShift'), String(shift)); } catch (_) {}
+    stopRttyAuto();
+    applyRttyRate();
+    if (state.rtty.open) void applyRttyFilterWidth(state.rtty.filter);
+    setText('rttyTxStatus', `RTTY ${state.rtty.baud} Bd · shift ${shift} Hz`);
+  }
+
   function bindRttyWindow() {
     bindModeSpectrumWheel('rttySpectrum');
     bindModeSpectrumDrag('rttySpectrum');
@@ -5456,6 +5589,8 @@
     $('#rttyAuto')?.addEventListener('click', toggleRttyAuto);
     $('#rttyAfc')?.addEventListener('click', toggleRttyAfc);
     $('#rttyProfile')?.addEventListener('change', (e) => setRttyProfile(e.target.value));
+    $('#rttyBaudSelect')?.addEventListener('change', (e) => setRttyBaud(e.target.value));
+    $('#rttyShiftSelect')?.addEventListener('change', (e) => setRttyShift(e.target.value));
     $('#rttyAltCopy')?.addEventListener('click', async () => {
       const text = $('#rttyAltDecoded')?.textContent || '';
       if (!text) return;
@@ -5463,19 +5598,24 @@
       catch (_) { toast('Copie du texte impossible', 'warn', 2200); }
     });
     try {
-      const savedProfile = localStorage.getItem('shackcore.rttyProfile');
+      const savedProfile = localStorage.getItem(rttyPrefKey('rttyProfile'));
       if (savedProfile) state.rtty.profile = window.RttyCodec?.normalizeProfile?.(savedProfile) || state.rtty.profile;
-      state.rtty.alert = localStorage.getItem('shackcore.rttyCallAlert') === '1';
+      state.rtty.alert = localStorage.getItem(rttyPrefKey('rttyCallAlert')) === '1';
+      const savedBaud = localStorage.getItem(rttyPrefKey('rttyBaud'));
+      if (savedBaud !== null) state.rtty.baud = normalizeRttyBaud(savedBaud);
+      const savedShift = localStorage.getItem(rttyPrefKey('rttyShift'));
+      if (savedShift !== null) state.rtty.shiftHz = normalizeRttyShift(savedShift);
     } catch (_) {}
     const alertBox = $('#rttyCallAlert');
     if (alertBox) {
       alertBox.checked = !!state.rtty.alert;
       alertBox.addEventListener('change', () => {
         state.rtty.alert = !!alertBox.checked;
-        try { localStorage.setItem('shackcore.rttyCallAlert', state.rtty.alert ? '1' : '0'); } catch (_) {}
+        try { localStorage.setItem(rttyPrefKey('rttyCallAlert'), state.rtty.alert ? '1' : '0'); } catch (_) {}
       });
     }
     updateRttyProfileUi();
+    updateRttyRateUi();
     $('#rttySideband')?.addEventListener('change', (e) => setRttySideband(e.target.value));
     $('#rttyReverse')?.addEventListener('change', (e) => setRttyReverse(e.target.checked));
     $('#rttyCenter')?.addEventListener('change', (e) => setRttyCenter(Number(e.target.value)));
@@ -5502,13 +5642,18 @@
     const sr = Number(state.audio.ctx?.sampleRate) || 48000;
     if (state.rtty.decoder && state.rtty.decoder.sampleRate === sr) {
       state.rtty.decoder.setProfile?.(state.rtty.profile || 'auto');
+      state.rtty.decoder.setBaud?.(state.rtty.baud);
+      state.rtty.decoder.setTones?.(rttyMarkHz(), rttySpaceHz());
       state.rtty.altDecoder?.setProfile?.(rttyAltProfileFor(state.rtty.profile));
+      state.rtty.altDecoder?.setBaud?.(state.rtty.baud);
+      state.rtty.altDecoder?.setTones?.(rttyMarkHz(), rttySpaceHz());
       return state.rtty.decoder;
     }
     state.rtty.decoder = new window.RttyCodec.RttyDecoder({
       sampleRate: sr,
-      markHz: state.rtty.centerHz + 85,
-      spaceHz: state.rtty.centerHz - 85,
+      baud: state.rtty.baud,
+      markHz: rttyMarkHz(),
+      spaceHz: rttySpaceHz(),
       reverse: state.rtty.reverse,
       profile: state.rtty.profile || 'auto',
       onChar: (ch) => {
@@ -5527,8 +5672,9 @@
     });
     state.rtty.altDecoder = new window.RttyCodec.RttyDecoder({
       sampleRate: sr,
-      markHz: state.rtty.centerHz + 85,
-      spaceHz: state.rtty.centerHz - 85,
+      baud: state.rtty.baud,
+      markHz: rttyMarkHz(),
+      spaceHz: rttySpaceHz(),
       reverse: state.rtty.reverse,
       profile: rttyAltProfileFor(state.rtty.profile),
       onChar: (ch) => {
@@ -5594,7 +5740,7 @@
     state.rtty.serverRx = true;
     state.rtty.serverText = '';
     try {
-      const data = await api('/api/rtty/rx/start', { reverse: !!state.rtty.reverse, centerHz: state.rtty.centerHz, profile: state.rtty.profile || 'auto' });
+      const data = await api('/api/rtty/rx/start', { reverse: !!state.rtty.reverse, centerHz: state.rtty.centerHz, profile: state.rtty.profile || 'auto', baud: state.rtty.baud, shiftHz: state.rtty.shiftHz });
       if (data?.rtty?.error) {
         state.rtty.serverRx = false;
         setText('rttyAudioState', 'RTTY RX SERVEUR : ' + data.rtty.error);
@@ -5658,11 +5804,12 @@
     const rev = $('#rttyReverse');
     if (rev) rev.checked = state.rtty.reverse;
     try {
-      const savedCenter = Number(localStorage.getItem('shackcore.rttyCenter'));
+      const savedCenter = Number(localStorage.getItem(rttyPrefKey('rttyCenter')));
       if (Number.isFinite(savedCenter) && savedCenter >= 300 && savedCenter <= 2800) state.rtty.centerHz = savedCenter;
     } catch (_) {}
     const center = $('#rttyCenter');
     if (center) center.value = String(state.rtty.centerHz);
+    updateRttyRateUi();
     ensureRttyDecoder();
     state.rtty.decoder?.reset();
     state.rtty.altDecoder?.reset();
@@ -5756,7 +5903,7 @@
     setText('rttyCount', `${text.length}/300`);
     try {
       const codes = window.RttyCodec?.encodeBaudot(text.endsWith('\n') ? text : text + '\r\n').codes || [];
-      const sec = (codes.length * 8 * 1.2 / 45.45) + 0.26;
+      const sec = (codes.length * 8 * 1.2 / (Number(state.rtty.baud) || RTTY_DEFAULT_BAUD)) + 0.26;
       setText('rttyEstimate', `≈ ${sec < 60 ? Math.ceil(sec) + ' s' : (sec / 60).toFixed(1) + ' min'}`);
     } catch (_) { setText('rttyEstimate', '≈ —'); }
     updateRttyTxUi();
@@ -5818,7 +5965,7 @@
     const profile = window.RttyCodec?.normalizeProfile?.(value) || 'auto';
     if (profile === state.rtty.profile) return;
     state.rtty.profile = profile;
-    try { localStorage.setItem('shackcore.rttyProfile', profile); } catch (_) {}
+    try { localStorage.setItem(rttyPrefKey('rttyProfile'), profile); } catch (_) {}
     state.rtty.decoder?.setProfile?.(profile);
     state.rtty.altDecoder?.setProfile?.(rttyAltProfileFor(profile));
     state.rtty.altText = '';
@@ -5833,7 +5980,7 @@
   function setRttyCenter(value) {
     const hz = Math.max(300, Math.min(2800, Math.round((Number(value) || 800) / 10) * 10));
     state.rtty.centerHz = hz;
-    try { localStorage.setItem('shackcore.rttyCenter', String(hz)); } catch (_) {}
+    try { localStorage.setItem(rttyPrefKey('rttyCenter'), String(hz)); } catch (_) {}
     const input = $('#rttyCenter');
     if (input) {
       if (![...input.options].some((o) => Number(o.value) === hz)) {
@@ -5844,12 +5991,14 @@
       }
       input.value = String(hz);
     }
-    state.rtty.decoder?.setTones?.(hz + 85, hz - 85);
-    state.rtty.altDecoder?.setTones?.(hz + 85, hz - 85);
+    state.rtty.decoder?.setTones?.(rttyMarkHz(), rttySpaceHz());
+    state.rtty.altDecoder?.setTones?.(rttyMarkHz(), rttySpaceHz());
     if (state.rtty.serverRx) {
       api('/api/rtty/rx/center', { centerHz: hz }).catch(() => {});
     }
-    setText('rttyTxStatus', `RTTY centré sur ${hz} Hz · mark ${hz + 85} Hz · space ${hz - 85} Hz`);
+    configureDeepRtty();
+    updateRttyRateUi();
+    setText('rttyTxStatus', `RTTY centré sur ${hz} Hz · mark ${Math.round(rttyMarkHz())} Hz · space ${Math.round(rttySpaceHz())} Hz`);
   }
 
   function setRttyReverse(value) {
@@ -6038,6 +6187,7 @@
   }
 
   function startDeepRtty() {
+    if (!rttyDeepAvailable()) { state.rtty.useDeep = false; return; }
     if (state.rtty.deepWorker || typeof Worker === 'undefined') return;
     try {
       const w = new Worker('/rtty-wf-worker.js', { type: 'module' });
@@ -6048,7 +6198,7 @@
           w.postMessage({
             type: 'configure',
             inputRate: Number(state.audio.ctx?.sampleRate) || 48000,
-            centerHz: 2210,
+            centerHz: state.rtty.centerHz,
             invert: state.rtty.sideband === 'LSB',
           });
           w.postMessage({ type: 'reset' });
@@ -6080,12 +6230,13 @@
   }
 
   function configureDeepRtty() {
+    if (!rttyDeepAvailable()) { stopDeepRtty(); return; }
     const w = state.rtty.deepWorker;
     if (!w) return;
     w.postMessage({
       type: 'configure',
       inputRate: Number(state.audio.ctx?.sampleRate) || 48000,
-      centerHz: 2210,
+      centerHz: state.rtty.centerHz,
       invert: state.rtty.sideband === 'LSB',
     });
   }
@@ -6273,8 +6424,9 @@
       await ctx.resume();
       const audio = window.RttyCodec.generateAudio(text, {
         sampleRate: ctx.sampleRate,
-        markHz: state.rtty.centerHz + 85,
-        spaceHz: state.rtty.centerHz - 85,
+        baud: state.rtty.baud,
+        markHz: rttyMarkHz(),
+        spaceHz: rttySpaceHz(),
         reverse: state.rtty.reverse,
       });
       if (audio.durationSec > 120) { throw new Error('Message trop long (maximum 120 s)'); }

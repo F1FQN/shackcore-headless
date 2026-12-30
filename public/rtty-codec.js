@@ -25,6 +25,25 @@
   const FIGS = 27;
   const LTRS = 31;
 
+  // Vitesses et shifts RTTY proposés par l'interface. Le décodeur synthétique
+  // accepte ces valeurs ; DeepRTTY reste réservé au standard 45,45 Bd / 170 Hz.
+  const RTTY_BAUD_RATES = [45.45, 50, 75, 100, 110, 150, 200, 300];
+  const RTTY_SHIFTS = [170, 200, 425, 850];
+  const RTTY_DEFAULT_BAUD = 45.45;
+  const RTTY_DEFAULT_SHIFT = 170;
+
+  function normalizeBaud(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return RTTY_DEFAULT_BAUD;
+    return RTTY_BAUD_RATES.find((v) => Math.abs(v - n) < 0.01) || RTTY_DEFAULT_BAUD;
+  }
+
+  function normalizeShift(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return RTTY_DEFAULT_SHIFT;
+    return RTTY_SHIFTS.find((v) => Math.abs(v - n) < 0.5) || RTTY_DEFAULT_SHIFT;
+  }
+
   const letterMap = new Map();
   const figureMap = new Map();
   BAUDOT_TABLE.forEach((entry, code) => {
@@ -154,8 +173,7 @@
   function goertzel(samples, sampleRate, freq) {
     const n = samples.length;
     if (!n) return 0;
-    const k = Math.round((n * freq) / sampleRate);
-    const omega = (2 * Math.PI * k) / n;
+    const omega = (2 * Math.PI * freq) / sampleRate;
     const coeff = 2 * Math.cos(omega);
     let q0 = 0, q1 = 0, q2 = 0;
     for (let i = 0; i < n; i++) {
@@ -176,6 +194,18 @@
     spread:    { label: 'SPREAD',    windowMs: 18, stepMs: 2, stable: 4, noiseFactor: 2.8, normalize: true },
     auto:      { label: 'AUTO',      windowMs: 12, stepMs: 2, stable: 3, noiseFactor: 3.2, normalize: true },
   };
+  // Facteur de fenêtre par débit pour les combinaisons RTTY étendues.
+  const RTTY_WINDOW_FACTORS = {
+    45.45: 0.34,
+    50: 0.44,
+    75: 0.48,
+    100: 0.34,
+    110: 0.32,
+    150: 0.44,
+    200: 0.36,
+    300: 0.48,
+  };
+
   function normalizeProfile(value) {
     const key = String(value || 'flat').toLowerCase();
     return RTTY_PROFILES[key] ? key : 'flat';
@@ -188,21 +218,14 @@
       this.baseSpaceHz = Number(opts.spaceHz) || 2125;
       this.markHz = this.baseMarkHz;
       this.spaceHz = this.baseSpaceHz;
-      this.baud = Number(opts.baud) || 45.45;
+      this.baud = normalizeBaud(opts.baud);
       this.bitMs = 1000 / this.baud;
       this.profile = normalizeProfile(opts.profile);
-      const profile = RTTY_PROFILES[this.profile];
-      this.windowMs = Number(opts.windowMs) || profile.windowMs;
-      this.stepMs = Number(opts.stepMs) || profile.stepMs;
-      this._profileStable = profile.stable;
-      this._profileNoiseFactor = profile.noiseFactor;
-      this._profileNormalize = profile.normalize;
       this.reversed = !!opts.reverse;
       this.onChar = typeof opts.onChar === 'function' ? opts.onChar : () => {};
       this.onTune = typeof opts.onTune === 'function' ? opts.onTune : () => {};
       this.onStatus = typeof opts.onStatus === 'function' ? opts.onStatus : () => {};
-      this._windowSamples = Math.max(64, Math.round(this.sampleRate * this.windowMs / 1000));
-      this._stepSamples = Math.max(8, Math.round(this.sampleRate * this.stepMs / 1000));
+      this._updateTiming();
       this._ring = new Float32Array(this._windowSamples);
       this._ringPos = 0;
       this._ringFilled = 0;
@@ -228,9 +251,48 @@
       this._tuneFilled = 0;
     }
 
+    // À 45,45 Bd/170 Hz, on conserve le fenêtrage historique des profils.
+    // Pour les débits/shifts étendus, la fenêtre est fonction du débit ; ces
+    // facteurs ont été validés sur tous les centres, polarités et profils.
+    _updateTiming() {
+      const profile = RTTY_PROFILES[this.profile];
+      const bitMs = 1000 / this.baud;
+      const shift = Math.abs(this.baseMarkHz - this.baseSpaceHz) || RTTY_DEFAULT_SHIFT;
+      const standard = Math.abs(this.baud - 45.45) < 0.01 && Math.abs(shift - 170) < 0.5;
+      let windowMs;
+      let stepMs;
+      if (standard) {
+        windowMs = profile.windowMs;
+        stepMs = profile.stepMs;
+        this._profileStable = profile.stable;
+      } else {
+        const factor = RTTY_WINDOW_FACTORS[this.baud] || 0.5;
+        windowMs = Math.max(1.2, bitMs * factor);
+        stepMs = Math.max(0.35, Math.min(profile.stepMs, windowMs / 3));
+        this._profileStable = Math.max(1, Math.min(profile.stable, Math.round(profile.stable * 45.45 / this.baud)));
+      }
+      this.windowMs = windowMs;
+      this.stepMs = stepMs;
+      this._profileNoiseFactor = profile.noiseFactor;
+      this._profileNormalize = profile.normalize;
+      this._windowSamples = Math.max(64, Math.round(this.sampleRate * this.windowMs / 1000));
+      this._stepSamples = Math.max(8, Math.round(this.sampleRate * this.stepMs / 1000));
+      this._tuneRingLen = Math.max(this._windowSamples, Math.round(this.sampleRate * 0.035));
+    }
+
     setReverse(reverse) {
       this.reversed = !!reverse;
       this.reset();
+    }
+
+    setBaud(baud) {
+      const next = normalizeBaud(baud);
+      if (next === this.baud) return this.baud;
+      this.baud = next;
+      this.bitMs = 1000 / this.baud;
+      this._updateTiming();
+      this.reset();
+      return this.baud;
     }
 
     setTones(markHz, spaceHz) {
@@ -238,6 +300,7 @@
       this.baseSpaceHz = Number(spaceHz) || this.baseSpaceHz;
       this.markHz = this.baseMarkHz;
       this.spaceHz = this.baseSpaceHz;
+      this._updateTiming();
       this.reset();
     }
 
@@ -246,15 +309,8 @@
       if (key === this.profile) return this.profile;
       const profile = RTTY_PROFILES[key];
       this.profile = key;
-      this.windowMs = profile.windowMs;
-      this.stepMs = profile.stepMs;
-      this._profileStable = profile.stable;
-      this._profileNoiseFactor = profile.noiseFactor;
-      this._profileNormalize = profile.normalize;
-      this._windowSamples = Math.max(64, Math.round(this.sampleRate * this.windowMs / 1000));
-      this._stepSamples = Math.max(8, Math.round(this.sampleRate * this.stepMs / 1000));
+      this._updateTiming();
       this._ring = new Float32Array(this._windowSamples);
-      this._tuneRingLen = Math.max(this._windowSamples, Math.round(this.sampleRate * 0.035));
       this._tuneRing = new Float32Array(this._tuneRingLen);
       this.reset();
       return this.profile;
@@ -442,5 +498,6 @@
     RttyDecoder, generateAudio, encodeBaudot, decodeCode, demodulatedText, sidebandForFreq,
     RTTY_PROFILES, normalizeProfile,
     bitsForCodes, BAUDOT_TABLE, FIGS, LTRS,
+    RTTY_BAUD_RATES, RTTY_SHIFTS, RTTY_DEFAULT_BAUD, RTTY_DEFAULT_SHIFT, normalizeBaud, normalizeShift,
   };
 });

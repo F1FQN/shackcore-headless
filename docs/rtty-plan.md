@@ -8,7 +8,7 @@
 - Décodeur à fenêtre glissante de 10 ms, pas de 2 ms, pour séparer les deux
   tons alors qu'un bloc de 4 ms ne le permettrait pas.
 - Émission audio AFSK générée dans le navigateur, PTT serveur, sortie TX codec USB.
-- Filtre par défaut : **FIL1 (500 Hz)**, adapté au shift de 170 Hz. FIL2 (250 Hz) peut aider sur un signal fort ; FIL3 (50 Hz) est trop étroit pour le RTTY AFSK.
+- Filtre par défaut : **FIL1 (500 Hz)**, adapté au shift de 170 Hz. FIL2 (250 Hz) peut aider sur un signal fort ; FIL3 (50 Hz) est trop étroit pour le RTTY AFSK. Pour les shifts étendus, FIL1 est élargi automatiquement à `shift + max(200, 2 × baud)` Hz (par exemple 1 450 Hz en 300 Bd / 850 Hz).
 
 ## USB et LSB
 
@@ -38,6 +38,26 @@ Sources : plan de bandes ARRL, plan IARU Région 1, listes de fréquences
 RTTY/PSK usuelles. Les fréquences sont appliquées comme fréquence d'accord
 (dial) AFSK, sans compensation de ton.
 
+## Extension 1.0.44 — bauds et shifts
+
+- Débits sélectionnables : 45,45, 50, 75, 100, 110, 150, 200 et 300 Bd.
+- Shifts sélectionnables : 170, 200, 425 et 850 Hz.
+- Le centre audio reste réglable séparément (800, 1085, 1585, 2085 ou 2210 Hz) ;
+  mark et space sont calculés à `centre ± shift/2`.
+- Le décodeur classique, le second décodeur, le serveur et l'émetteur AFSK
+  utilisent le débit et le shift choisis.
+- DeepRTTY reste réservé au standard 45,45 Bd / 170 Hz ; hors standard, le
+  décodeur classique et le second décodeur restent actifs.
+- Les facteurs de fenêtre du décodeur classique ont été ajustés par débit
+  (`45,45: 0,34`, `50: 0,44`, `75: 0,48`, `100: 0,34`, `110: 0,32`,
+  `150: 0,44`, `200: 0,36`, `300: 0,48`). Le Goertzel utilise la fréquence
+  exacte au lieu d'un bin arrondi, ce qui rend le décodage stable sur les
+  cinq centres.
+- Le choix VITESSE/SHIFT, comme le centre et le profil RTTY, est mémorisé
+  séparément pour le propriétaire et le SWL.
+- Tests : combinaisons étendues sur les cinq centres, les deux polarités et
+  les cinq profils, plus contrôle du décodeur serveur et du changement à chaud.
+
 ## Inspiration PiRO
 
 PiRO fournit un décodeur RTTY serveur (Goertzel, fenêtre glissante, UART
@@ -51,7 +71,7 @@ Le bouton AUTO de la jauge applique le même principe que le CW : corrections
 par pas de 10 Hz, controle du sens sur la premiere correction, arret au
 centrage (ecart <= 25 Hz), perte de signal, emission, changement de bande ou
 de cote, et limite de 20 corrections. Le decodeur reste cale sur la paire
-normalisee 2125/2295 Hz ; l'auto-centrage agit sur le VFO.
+normalisee (centre ± shift/2) ; l'auto-centrage agit sur le VFO.
 
 ## Corrections v2.53
 

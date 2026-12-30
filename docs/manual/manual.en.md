@@ -531,18 +531,18 @@ The mode windows are **embedded in the transceiver screen**: they no longer open
 - estimated speed, pitch and audio status;
 - message, speed 10–40 WPM, SEND/STOP;
 - internal keyer of the IC-7300;
-- FIL1 (500 Hz) by default;
+- FIL1 (500 Hz as standard, automatically widened for extended shifts) by default;
 - **LOG / MACROS / HELP** toolbar.
 
 ## 7.2 RTTY
 
 ![RTTY mode](img-en/rtty.png)
 
-- AFSK 45.45 baud;
-- shift 170 Hz;
-- tones 2125/2295 Hz;
+- AFSK 45.45 baud as standard, extended rates from 45.45 to 300 Bd;
+- 170 Hz shift as standard, adjustable from 170 to 850 Hz;
+- mark/space tones computed around the audio center;
 - Baudot/ITA2 5 bits;
-- classic decoder and optional DeepRTTY;
+- classic decoder, optional DeepRTTY limited to 45.45 Bd / 170 Hz;
 - **FLAT**, **FLUTTER**, **SELECTIVE**, **SPREAD** and **AUTO** profiles;
 - secondary decoder displayed below the main decoder;
 - continuous **AFC** and one-shot **AUTO** centering;

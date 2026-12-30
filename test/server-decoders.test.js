@@ -82,3 +82,31 @@ test('serveur RTTY : second décodeur et changement de profil', () => {
   assert.equal(rx.status().altProfile, 'selective');
   rx.stop();
 });
+
+test('serveur RTTY : bauds et shifts étendus et changement à chaud', () => {
+  const bridge = fakeBridge();
+  const rx = new RttyServerRx({ audioBridge: bridge, log: () => {} });
+  rx.start({ centerHz: 800, baud: 75, shiftHz: 850 });
+  bridge.feed(generateAudio('CQ TEST 75', { sampleRate: 48000, baud: 75, markHz: 1225, spaceHz: 375 }).samples);
+  let status = rx.status();
+  assert.equal(status.baud, 75);
+  assert.equal(status.shiftHz, 850);
+  assert.match(status.text, /CQ TEST 75/);
+  rx.setRate(50, 200);
+  status = rx.status();
+  assert.equal(status.baud, 50);
+  assert.equal(status.shiftHz, 200);
+  assert.equal(status.text, '');
+  bridge.feed(generateAudio('CQ TEST 50', { sampleRate: 48000, baud: 50, markHz: 900, spaceHz: 700 }).samples);
+  assert.match(rx.status().text, /CQ TEST 50/);
+  // Un second start pendant la réception doit appliquer les nouveaux réglages.
+  rx.start({ centerHz: 2210, baud: 300, shiftHz: 170, profile: 'auto' });
+  status = rx.status();
+  assert.equal(status.centerHz, 2210);
+  assert.equal(status.baud, 300);
+  assert.equal(status.shiftHz, 170);
+  assert.equal(status.text, '');
+  bridge.feed(generateAudio('CQ TEST 300', { sampleRate: 48000, baud: 300, markHz: 2295, spaceHz: 2125 }).samples);
+  assert.match(rx.status().text, /CQ TEST 300/);
+  rx.stop();
+});

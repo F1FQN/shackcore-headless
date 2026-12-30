@@ -35,7 +35,7 @@ The software supports local control, remote control on the local network and rem
 - audio management (microphone, speaker or headset) for LSB, USB, AM and FM modes;
 - decoding of CW, RTTY, SSTV, JS8, RADE V1, RADE V2 and MERCURY, plus access to FreeDV Reporter (more modes will be added);
 - local QSO log with prefill, ADIF import/export and per-mode macros;
-- RTTY: decoder profiles, secondary decoder and continuous AFC;
+- RTTY: decoder profiles, secondary decoder, continuous AFC, baud rates from 45.45 to 300 Bd and shifts from 170 to 850 Hz;
 - SSTV: server-side auto-save, automatic slant correction and persistent preference;
 - JS8: simultaneous server reception of all five submodes;
 - RADE V2 on USB on all bands, QSO logging from FreeDV Reporter, and filters/preamp/attenuator driven by direct CI-V;

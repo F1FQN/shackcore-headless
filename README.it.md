@@ -35,7 +35,7 @@ Il software consente il controllo locale, il controllo remoto sulla rete locale 
 - gestione audio (microfono, altoparlante o cuffie) per i modi LSB, USB, AM e FM;
 - decodifica dei modi CW, RTTY, SSTV, JS8, RADE V1, RADE V2 e MERCURY, oltre alla consultazione di FreeDV Reporter (altri modi saranno aggiunti);
 - registro QSO locale con precompilazione, import/export ADIF e macro per modo;
-- RTTY: profili di demodulazione, secondo decodificatore e AFC continuo;
+- RTTY: profili di demodulazione, secondo decodificatore, AFC continuo, velocità da 45,45 a 300 Bd e shift da 170 a 850 Hz;
 - SSTV: salvataggio automatico sul server, correzione automatica dello slant e preferenza persistente;
 - JS8: ricezione simultanea sul server dei cinque sottomodi;
 - RADE V2 in USB su tutte le bande, registrazione QSO da FreeDV Reporter e filtri/preamplificatore/attenuatore via CI-V diretto;

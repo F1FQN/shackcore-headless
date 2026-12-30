@@ -25,3 +25,30 @@ test('RTTY : profils, décodeur de secours et AFC continu présents', () => {
   assert.match(css, /\.rtty-profile-row\s*\{/);
   assert.match(css, /\.rtty-alt-decoded\s*\{/);
 });
+
+test('RTTY : vitesses et shifts étendus dans l’interface et le flux de réception', () => {
+  const html = read('public/index.html');
+  const app = read('public/app.js');
+  const server = read('server.js');
+  const rx = read('lib/rtty-server-rx.js');
+  for (const id of ['rttyBaudSelect', 'rttyShiftSelect', 'rttyFooterAfsk']) {
+    assert.match(html, new RegExp(`id="${id}"`), id);
+  }
+  for (const rate of ['45.45', '50', '75', '100', '110', '150', '200', '300']) {
+    assert.match(html, new RegExp(`<option value="${rate.replace('.', '\\.')}">`), rate);
+  }
+  for (const shift of ['170', '200', '425', '850']) {
+    assert.match(html, new RegExp(`<option value="${shift}">`), shift);
+  }
+  assert.match(app, /function rttyFilterWidth/);
+  assert.match(app, /function rttyDeepAvailable/);
+  assert.match(app, /startDeepRtty\(\) \{\n    if \(!rttyDeepAvailable\(\)\)/);
+  assert.match(app, /api\('\/api\/rtty\/rx\/rate', \{ baud, shiftHz: shift \}\)/);
+  assert.match(app, /generateAudio\(text, \{\n        sampleRate: ctx\.sampleRate,\n        baud: state\.rtty\.baud,/);
+  assert.match(app, /codes\.length \* 8 \* 1\.2 \/ \(Number\(state\.rtty\.baud\)/);
+  assert.match(server, /'\/api\/rtty\/rx\/rate'/);
+  assert.match(server, /rttyServerRx\.start\(\{[^\n]*baud: body\.baud, shiftHz: body\.shiftHz/);
+  assert.match(rx, /setRate\(baud, shiftHz\)/);
+  assert.match(rx, /baud: this\.baud,/);
+  assert.match(rx, /shiftHz: this\.shiftHz/);
+});

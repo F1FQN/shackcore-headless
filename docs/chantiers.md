@@ -12,8 +12,8 @@ fait foi pour l’état du backlog.
 
 - **Prochain nouveau mode : FT8.**
 - **Proposition pour l’avant-FT8** : solder d’abord les finitions courtes
-  restantes (RTTY bauds et shifts, SSTV galerie), puis la validation
-  transverse et la mise à jour des plans. Le voice keyer RADE est livré.
+  restantes (SSTV galerie), puis la validation transverse et la mise à jour
+  des plans. Le voice keyer RADE et les bauds/shifts RTTY sont livrés.
 - Les chantiers lourds — Mercury 1.9.29 + broadcast/fichiers, JS8
   groupes/relais/APRS, SSTV gabarits/éditeur d’image, CW multi-signaux — ne
   sont pas des prérequis techniques de FT8. Ils peuvent être planifiés comme
@@ -81,8 +81,9 @@ pas une fonction attendue par tous les opérateurs.
 
 Poids indicatif : léger à moyen.
 
-- [ ] **Bauds et shifts étendus** : aujourd’hui le mode reste calé sur
-      45,45 Bd / 170 Hz.
+- [x] **Bauds et shifts étendus** : 45,45, 50, 75, 100, 110, 150, 200 et
+      300 Bd ; shifts 170, 200, 425 et 850 Hz. DeepRTTY reste limité au
+      standard 45,45 Bd / 170 Hz.
 - [ ] Validation de DeepRTTY sur signaux réels en QSB et décalés.
 
 Le mode RTTY standard est complet par ailleurs.

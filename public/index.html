@@ -1260,6 +1260,24 @@
             <option value="spread">SPREAD</option>
           </select>
           <span id="rttyProfileHint">DOUBLE DÉCODEUR ACTIF</span>
+          <label for="rttyBaudSelect">VITESSE</label>
+          <select id="rttyBaudSelect" title="Débit RTTY">
+            <option value="45.45">45.45 Bd</option>
+            <option value="50">50 Bd</option>
+            <option value="75">75 Bd</option>
+            <option value="100">100 Bd</option>
+            <option value="110">110 Bd</option>
+            <option value="150">150 Bd</option>
+            <option value="200">200 Bd</option>
+            <option value="300">300 Bd</option>
+          </select>
+          <label for="rttyShiftSelect">SHIFT</label>
+          <select id="rttyShiftSelect" title="Écart entre mark et space">
+            <option value="170">170 Hz</option>
+            <option value="200">200 Hz</option>
+            <option value="425">425 Hz</option>
+            <option value="850">850 Hz</option>
+          </select>
           <label class="rtty-check"><input id="rttyCallAlert" type="checkbox"> ALERTE CALL</label>
         </div>
         <pre class="cw-decoded" id="rttyDecoded" aria-live="polite"></pre>
@@ -1303,14 +1321,13 @@
           <label class="rtty-check"><input type="checkbox" id="rttyReverse"> INVERSER</label>
           <label for="rttyCenter">CENTRE</label>
           <select id="rttyCenter" title="Fréquence audio centrale mark/space">
-            <option value="800" selected>800 Hz · X6200</option>
-            <option value="1085">1085 Hz · 1000/1170</option>
-            <option value="1585">1585 Hz · 1500/1670</option>
-            <option value="2085">2085 Hz · 2000/2170</option>
-            <option value="2210">2210 Hz · 2125/2295</option>
+            <option value="800" selected>800 Hz</option>
+            <option value="1085">1085 Hz</option>
+            <option value="1585">1585 Hz</option>
+            <option value="2085">2085 Hz</option>
+            <option value="2210">2210 Hz</option>
           </select>
           <button id="rttyAutoCenter" class="cw-mini" type="button" title="Détecter le centre RTTY à partir du signal reçu">AUTO</button>
-          <span>45.45 Bd · 170 Hz</span>
           <span id="rttyCount">0/300</span>
         </div>
         <div class="cw-tx-controls">
@@ -1327,7 +1344,7 @@
     </div>
     <footer class="cw-foot">
       <span>Baudot ITA2 · 5 bits · start/stop</span>
-      <span>AFSK 2125/2295 Hz · LSB &lt; 10 MHz · USB ≥ 10 MHz</span>
+      <span id="rttyFooterAfsk">AFSK 2125/2295 Hz · LSB &lt; 10 MHz · USB ≥ 10 MHz</span>
     </footer>
   </section>
 </div>

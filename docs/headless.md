@@ -227,7 +227,7 @@ Au redémarrage suivant, le lanceur :
 | Mode | Description |
 |---|---|
 | **CW** | Décodage DeepCW, jauge d’accord, AUTO, keyer IC-7300. |
-| **RTTY** | AFSK 45,45 Bd, 170 Hz, Baudot/ITA2, DeepRTTY optionnel. |
+| **RTTY** | AFSK 45,45 à 300 Bd, shifts 170 à 850 Hz, Baudot/ITA2, DeepRTTY standard 45,45 Bd / 170 Hz. |
 | **SSTV** | 18 modes, VIS, réception et émission d’images. |
 | **JS8** | Codec JS8Call, sous-modes Normal/Fast/JS8 40/Slow/JS8 60. |
 | **FreeDV RADE V1** | 30 porteuses OFDM, environ 2,1 kHz. |
