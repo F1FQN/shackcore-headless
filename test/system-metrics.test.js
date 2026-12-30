@@ -44,6 +44,8 @@ test('métriques : point de montage le plus précis et support SD/USB/disque', (
   assert.equal(detectMediaKind('/dev/sda1', () => '1\n'), 'usb');
   assert.equal(detectMediaKind('/dev/sda1', () => '0\n'), 'disk');
   assert.equal(detectMediaKind('/dev/nvme0n1p2'), 'disk');
+  assert.equal(detectMediaKind('/dev/root', undefined, '/sys/devices/platform/mmc/mmc0/mmc0:0001/block/mmcblk0/mmcblk0p2'), 'sd');
+  assert.equal(detectMediaKind('/dev/root', undefined, '/sys/devices/pci0000:00/0000:00:14.0/usb1/1-1/block/sda/sda1'), 'usb');
 });
 
 test('métriques : instantané serveur complet', async () => {
