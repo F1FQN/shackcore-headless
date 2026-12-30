@@ -396,7 +396,7 @@ The USB CODEC is not offered as a listening output: it is reserved for transmiss
 
 Radio audio is captured server-side. From another PC, the browser uses its own peripherals (headset, internal microphone and speaker, Android). The radio CODEC remains connected to the server PC: ShackCore transports the radio audio via a WebSocket server ↔ browser bridge, with `parec`/`pacat`. Select headphones or local speakers in **AUDIO**; PTT and audio work remotely. The server must have `parec` and `pacat` (PipeWire/PulseAudio) and USB CODEC as audio source/output.
 
-A smartphone's or remote PC's microphone and output choices are stored in that client's browser, not on the server. The server PC labels do not apply to those devices. In portrait, the **Speakerphone** microphone is preselected when available; a manual choice (headset, USB microphone, etc.) takes precedence. To hear sound from the phone's speaker, keep **Start audio and microphone automatically** checked or activate the TX microphone; otherwise select **Speakerphone** in **Microphone (PC)**. Clearing site data deletes these local settings.
+A smartphone's or remote PC's microphone and output choices are stored in that client's browser. For the owner, a backup copy is also kept on the server, per IP address, and restored when local storage is empty. An SWL session uses its own local storage and cannot change these settings. The server PC labels do not apply to those devices. In portrait, the **Speakerphone** microphone is preselected when available; a manual choice (headset, USB microphone, etc.) takes precedence. To hear sound from the phone's speaker, keep **Start audio and microphone automatically** checked or activate the TX microphone; otherwise select **Speakerphone** in **Microphone (PC)**. Clearing site data deletes these local settings.
 
 # 6. Browser Interface {#interface-navigateur}
 
@@ -969,6 +969,8 @@ At the end of every SWL session — 15-minute expiry, voluntary close, logout or
 Until the owner takes over again, these settings remain in the default state above. When the owner reconnects after an SWL session, ShackCore restores all the settings left at the end of their session, including those that were changed by the SWL. If no owner state has been saved, the state at server startup is used as a fallback.
 
 A restart during an SWL session applies the default return and keeps the owner context for the next connection. A restart after the SWL session keeps the same default state and deferred restoration. The 5-minute block is applied in both cases. The SWL profile can therefore never leave the station in an inconsistent state or prevent the owner from taking over. The one-tab limit applies to the owner profile; the SWL session can be shared between tabs of the same browser.
+
+The owner's audio devices (RX input, monitoring output, TX microphone and TX output) are stored separately: in their browser and, as a server-side fallback, per owner IP address. They are not changed by an SWL session and are restored when the owner reconnects.
 
 ## 12.6 Connection log
 

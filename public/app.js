@@ -12401,6 +12401,10 @@
 
   // ------------------------------------------------------------- audio USB
   const AUDIO_PREFS_KEY = 'shackcore.audio.v2';
+  const GUEST_AUDIO_PREFS_KEY = 'shackcore.audio.guest.v2';
+  function audioPrefsStorageKey() {
+    return state.auth?.role === 'guest' ? GUEST_AUDIO_PREFS_KEY : AUDIO_PREFS_KEY;
+  }
   // Le volume PC est un gain logiciel ×3 par rapport à l'ancien réglage.
   const PC_OUTPUT_GAIN = 3;
   function pcOutputGain() {
@@ -12416,7 +12420,7 @@
 
   function audioPrefs() {
     try {
-      const p = JSON.parse(localStorage.getItem(AUDIO_PREFS_KEY) || '{}');
+      const p = JSON.parse(localStorage.getItem(audioPrefsStorageKey()) || '{}');
       return p && typeof p === 'object' ? p : {};
     } catch (_) { return {}; }
   }
@@ -12466,7 +12470,7 @@
 
   function saveAudioPrefs() {
     try {
-      localStorage.setItem(AUDIO_PREFS_KEY, JSON.stringify(currentAudioPrefs()));
+      localStorage.setItem(audioPrefsStorageKey(), JSON.stringify(currentAudioPrefs()));
     } catch (_) {}
     scheduleAudioProfileSave(currentAudioPrefs(false));
   }
@@ -12492,6 +12496,8 @@
   let audioLabelsPosted = '';
 
   function saveAudioLabels() {
+    // Seul le propriétaire peut mémoriser les libellés audio du PC serveur.
+    if (state.auth?.role !== 'owner') return;
     // Tant que la configuration de la station n'a pas été lue, on ne doit pas
     // écraser les libellés mémorisés côté serveur par une présélection locale.
     if (!state.audio.serverLabelsLoaded) return;

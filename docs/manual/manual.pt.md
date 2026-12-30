@@ -396,7 +396,7 @@ O CODEC USB não é proposto como saída de escuta: fica reservado à transmiss�
 
 O áudio do rádio é captado no lado do servidor. A partir de outro PC, o browser utiliza periféricos próprios (auscultador, microfone e altifalante internos, Android). O CODEC do rádio permanece ligado ao PC servidor: ShackCore transporta o áudio do rádio através de um servidor WebSocket ↔ ponte de browser, com `parec`/`pacat`. Selecione os auscultadores ou colunas locais em **ÁUDIO**; PTT e áudio funcionam remotamente. O servidor deve ter `parec` e `pacat` (PipeWire/PulseAudio) e USB CODEC como fonte/saída de áudio.
 
-As escolhas de microfone e saída de um smartphone ou de um PC remoto são guardadas no navegador desse cliente, não no servidor. As etiquetas do PC servidor não se aplicam a esses dispositivos. Em retrato, o microfone **Speakerphone** é pré-selecionado quando existe; uma escolha manual (auricular, microfone USB, etc.) tem prioridade. Para ouvir o som pelo altifalante do telefone, manter **Iniciar áudio e microfone automaticamente** selecionado ou ativar o microfone TX; caso contrário, selecionar **Speakerphone** em **Microfone (PC)**. Apagar os dados do site elimina estas definições locais.
+As escolhas de microfone e saída de um smartphone ou de um PC remoto são guardadas no navegador desse cliente. Para o proprietário, é também conservada uma cópia de segurança no servidor, por endereço IP, restaurada quando o armazenamento local está vazio. Uma sessão SWL utiliza o seu próprio armazenamento local e não pode alterar estas definições. As etiquetas do PC servidor não se aplicam a esses dispositivos. Em retrato, o microfone **Speakerphone** é pré-selecionado quando existe; uma escolha manual (auricular, microfone USB, etc.) tem prioridade. Para ouvir o som pelo altifalante do telefone, manter **Iniciar áudio e microfone automaticamente** selecionado ou ativar o microfone TX; caso contrário, selecionar **Speakerphone** em **Microfone (PC)**. Apagar os dados do site elimina estas definições locais.
 
 # 6. Interface do navegador {#interface-navigateur}
 
@@ -969,6 +969,8 @@ No fim de cada sessão SWL — expiração dos 15 minutos, fecho voluntário, de
 Enquanto o proprietário não retomar o controlo, estas definições permanecem no estado por predefinição acima. Quando o proprietário volta a ligar-se após uma sessão SWL, o ShackCore restaura todas as definições que tinha deixado no fim da sua sessão, incluindo as alteradas pelo SWL. Se não existir um estado do proprietário guardado, é usado como alternativa o estado presente no arranque do servidor.
 
 Um reinício durante uma sessão SWL aplica o regresso por predefinição e conserva o contexto do proprietário para a próxima ligação. Um reinício após a sessão SWL conserva o mesmo estado por predefinição e o restauro diferido. O bloqueio de 5 minutos é aplicado nos dois casos. O perfil SWL nunca pode, portanto, deixar a estação num estado incoerente nem impedir o proprietário de retomar o controlo. O limite de um só separador aplica-se ao perfil do proprietário; a sessão SWL pode ser partilhada entre separadores do mesmo navegador.
+
+Os dispositivos de áudio do proprietário (entrada RX, saída de escuta, microfone TX e saída TX) são memorizados separadamente: no seu navegador e, como cópia de segurança, no servidor por endereço IP do proprietário. Não são alterados por uma sessão SWL e são restaurados quando o proprietário volta a ligar-se.
 
 ## 12.6 Registo de ligações
 

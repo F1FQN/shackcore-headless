@@ -61,3 +61,9 @@ test('Un micro mémorisé disparu est remplacé par une présélection de vrai m
   assert.match(app, /else if \(visible && state\.txAudio\.micChosen && state\.txAudio\.micLabel\) \{/);
   assert.match(app, /Le micro mémorisé a disparu/);
 });
+
+test('Les préférences audio SWL sont isolées du profil audio du propriétaire', () => {
+  assert.match(app, /GUEST_AUDIO_PREFS_KEY = 'shackcore\.audio\.guest\.v2'/);
+  assert.match(app, /state\.auth\?\.role === 'guest' \? GUEST_AUDIO_PREFS_KEY : AUDIO_PREFS_KEY/);
+  assert.match(app, /function saveAudioLabels\(\) \{[\s\S]*?if \(state\.auth\?\.role !== 'owner'\) return;/);
+});
