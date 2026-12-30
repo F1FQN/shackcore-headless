@@ -1,0 +1,45 @@
+# Validation réelle sur IC-7300 via le Raspberry Pi
+
+Date : 30 décembre 2026, vers 20:20–20:36 UTC.
+Station : IC-7300 connectée au Raspberry Pi, audio PCM2901, flux `ws/audio`.
+
+## Méthode
+
+- Session propriétaire sur l’interface du Pi.
+- Audio RX capturé depuis le pont WebSocket du serveur (PCM 48 kHz mono).
+- Analyse des tons avec `cw-decoder.js` et décodage avec le Worker
+  `cw-deep-worker.js`.
+- Aucune émission n’a été effectuée ; PTT resté coupé.
+- Le poste a été restauré en 7,177 MHz, PKTLSB, FIL1, AF 1 % après les essais.
+
+## DeepCW
+
+Fréquences balayées : 14,100, 18,110 et 21,150 MHz en CW.
+
+- 14,100 MHz : tons réels à 615, 745, 480 et 500 Hz ; décodage réel partiel
+  `EU` sur le signal fort à ~745 Hz.
+- 18,110 MHz : ton fort à 615 Hz (filtre 50 Hz, confiance > 19) ; décodage
+  réel partiel `Y` pendant le créneau NCDXF de YV5B.
+- 18,110 MHz, créneau OH2B : tonalités 480 et 615 Hz décodées séparément,
+  aucun texte.
+- Contre-épreuve synthétique : DeepCW décode `OH2B` à 22 WPM et 615 Hz, donc
+  la vitesse des beacons NCDXF n’est pas la cause du décodage partiel.
+
+Conclusion : le chemin audio réel et l’inférence DeepCW fonctionnent, mais un
+indicatif complet de beacon NCDXF n’a pas encore été obtenu. Les causes
+probables sont la propagation, le QRM et le choix du ton ; il faut refaire la
+capture avec un créneau de beacon connu et un signal plus propre.
+
+## DeepRTTY
+
+Aucun signal RTTY réel n’a été trouvé pendant cette fenêtre. La validation
+synthétique en 45,45 Bd / 170 Hz avec QSB reste acquise. Il faut soit un créneau
+RTTY connu, soit un essai assisté par l’opérateur.
+
+## Suite
+
+- Capturer un créneau NCDXF complet sur un ton et une bande où le beacon est
+  clairement reçu.
+- Trouver un signal RTTY réel ou organiser un essai local autorisé.
+- Compléter la campagne transversale (CAT, PTT, audio, JS8, RADE, SSTV,
+  Mercury) avec l’opérateur.

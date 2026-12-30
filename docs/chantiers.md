@@ -107,6 +107,8 @@ waveform V2 ; la mise à jour du composant reste différée.
 - [ ] Campagne de validation sur IC-7300 via le Raspberry Pi : CAT, PTT, audio
       RX/TX, timing JS8, RADE V1/V2, Mercury, CW/RTTY/SSTV et modèles
       DeepCW/DeepRTTY, notamment en QSB et avec un signal décentré.
+      Premiers essais réels : voir `docs/validation-reelle.md` (DeepCW partiel,
+      DeepRTTY encore sans signal réel).
 - [ ] Mettre à jour `docs/js8-plan.md`, `docs/sstv-plan.md` et, si nécessaire,
       `docs/rade-plan.md` pour retirer les limites obsolètes.
 - [ ] Réévaluer la mise à jour Hamlib avant intégration : CAT, PTT, audio,
