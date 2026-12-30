@@ -579,6 +579,7 @@ Les fenêtres de mode sont **intégrées à l’écran du transceiver** : elles 
 - 18 modes : Scottie, Martin, Robot, Wraase, Pasokon, PD ;
 - réception VIS et démodulation 1200/1500/2300 Hz ;
 - émission d’images ;
+- **GABARITS ET RETOUCHE** : modèles d’incrustation (indicatif, indicatif + QRA, bandeau info, cadre, CQ), texte libre, rotation, zoom et cadrage avant émission ;
 - **CHOISIR IMAGE** ouvre la bibliothèque `SSTV/tx` ; **AJOUTER DEPUIS LE PC** copie une image PNG, JPEG ou WebP locale dans ce dossier ;
 - le sélecteur d’import s’ouvre dans son dernier dossier et ne peut pas viser un dossier serveur ; la bibliothèque `SSTV/tx` et le glisser-déposer sont les moyens de choix normaux ;
 - bouton ENREGISTRER en PNG ;

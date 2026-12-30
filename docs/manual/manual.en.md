@@ -579,6 +579,7 @@ The mode windows are **embedded in the transceiver screen**: they no longer open
 - 18 modes: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - VIS reception and demodulation 1200/1500/2300 Hz;
 - transmission of images;
+- **PRESETS AND EDITING**: overlay templates (callsign, callsign + grid, info bar, frame, CQ), free text, rotation, zoom and framing before transmission;
 - **CHOOSE IMAGE** opens the `SSTV/tx` library; **ADD FROM PC** copies a local PNG, JPEG or WebP image into this folder;
 - the import picker opens in its last folder and cannot target a server folder; the `SSTV/tx` library and drag-and-drop are the normal selection methods;
 - SAVE button in PNG;

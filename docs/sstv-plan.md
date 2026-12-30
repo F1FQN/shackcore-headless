@@ -57,6 +57,20 @@ WebAssembly (43 Ko) avec un wrapper C ABI indépendant.
 - Noms de fichiers contrôlés : pas de chemin, pas de dossier caché, pas de
   lien symbolique ; seuls les fichiers PNG réguliers sont servis.
 
+## Gabarits TX et retouche d’image
+
+Le panneau **GABARITS ET RETOUCHE** de la fenêtre SSTV prépare l’image avant
+l’encodage :
+
+- modèles : **INDICATIF**, **INDICATIF + QRA**, **BANDEAU INFO**, **CADRE**,
+  **CQ** et **AUCUN** ;
+- texte libre placé en haut, au centre ou en bas ;
+- rotation par pas de 90°, zoom de 100 à 200 % et cadrage horizontal/vertical ;
+- l’aperçu et l’image réellement émise utilisent la même composition ;
+- le modèle, le texte et sa position sont mémorisés localement ; la géométrie
+  est réinitialisée lors du changement d’image ;
+- l’ID CW après image reste indépendant de ces gabarits.
+
 ## Limites restantes
 
 - Gabarits TX plus riches au-delà de l'incrustation d'indicatif.

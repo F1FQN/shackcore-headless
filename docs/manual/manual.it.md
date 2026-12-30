@@ -579,6 +579,7 @@ Le finestre di modalità sono **integrate nello schermo del ricetrasmettitore**:
 - 18 modalità: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - ricezione e demodulazione VIS 1200/1500/2300 Hz;
 - trasmissione di immagini;
+- **MODELLI E RITOCCO**: modelli di sovrapposizione (nominativo, nominativo + QRA, barra info, cornice, CQ), testo libero, rotazione, zoom e inquadratura prima della trasmissione;
 - **SCEGLI IMMAGINE** apre la libreria `SSTV/tx`; **AGGIUNGI DA PC** copia un’immagine PNG, JPEG o WebP locale in quella cartella;
 - il selettore di importazione si apre nell’ultima cartella e non può puntare a una cartella del server; la libreria `SSTV/tx` e il trascinamento sono i metodi normali di selezione;
 - pulsante SALVA in PNG;

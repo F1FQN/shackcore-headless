@@ -7163,3 +7163,54 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   box-shadow: none !important;
   zoom: 1 !important;
 }
+
+/* ===================== SSTV — GABARITS ET RETOUCHE ===================== */
+.sstv-edit-card {
+  border: 1px solid #143641;
+  border-radius: 4px;
+  background: #02080b;
+  padding: 4px 6px;
+  font-size: 7px;
+  color: #63828b;
+}
+.sstv-edit-card summary {
+  cursor: pointer;
+  color: #8fb0b8;
+  font-size: 7.5px;
+  letter-spacing: .08em;
+  user-select: none;
+}
+.sstv-edit-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 4px 6px;
+  align-items: center;
+  margin-top: 5px;
+}
+.sstv-edit-grid label { font-size: 7px; letter-spacing: .08em; color: #63828b; }
+.sstv-edit-grid select,
+.sstv-edit-grid input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  border: 1px solid #213a43;
+  border-radius: 3px;
+  background: #071116;
+  color: #b8d7de;
+  font-size: 8px;
+}
+.sstv-edit-grid input[type="range"] { width: 100%; accent-color: var(--cyan); }
+.sstv-edit-range { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.sstv-edit-range output {
+  min-width: 32px;
+  text-align: right;
+  font-family: 'DejaVu Sans Mono', monospace;
+  font-size: 7px;
+  color: #7e9ba2;
+}
+.sstv-edit-actions { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+.sstv-edit-actions .cw-mini { font-size: 6.5px; padding: 2px 6px; }
+@media (max-width: 700px) {
+  .sstv-edit-grid { grid-template-columns: auto minmax(0, 1fr); }
+  .sstv-edit-range { grid-column: 2; }
+}

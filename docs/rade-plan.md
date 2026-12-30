@@ -24,9 +24,18 @@ compilation doivent accompagner toute distribution.
 - PTT : `setPtt()` ; l’EOO est généré à la relâche du PTT ;
 - le chemin audio brut est déconnecté pendant RADE.
 
+## Worker du modem
+
+Le modem RADE V1/V2 est chargé et exécuté dans un Worker dédié
+(`public/rade-worker.js`) : le WASM, le rééchantillonnage et la synthèse ne
+bloquent plus le thread de l’interface. Le client (`RadeWorkerModem`) échange
+des tampons Int16 transférés, relaie les événements `statsUpdate`,
+`rxCallsign`, `rxSpeech` et `txReady`, et génère l’EOO de façon asynchrone.
+Un repli sur le thread principal est conservé si le Worker ne peut pas être
+créé ou initialisé.
+
 ## Limites
 
-- le modem est encore traité sur le thread principal ;
 - validation sur l’IC-7300 réel à faire ;
 - le taux d’échantillonnage RX/TX doit être cohérent ;
 - l’EOO est émis après le dernier bloc vocal, avec une attente adaptée.

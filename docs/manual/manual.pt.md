@@ -579,6 +579,7 @@ As janelas de modo estão **integradas no ecrã da estação**: já não abrem c
 - 18 modos: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - receção e desmodulação VIS 1200/1500/2300 Hz;
 - transmissão de imagens;
+- **MODELOS E RETOQUE**: modelos de sobreposição (indicativo, indicativo + QRA, barra info, moldura, CQ), texto livre, rotação, zoom e enquadramento antes da emissão;
 - **ESCOLHER IMAGEM** abre a biblioteca `SSTV/tx`; **ADICIONAR DO PC** copia uma imagem PNG, JPEG ou WebP local para essa pasta;
 - o seletor de importação abre na sua última pasta e não pode apontar para uma pasta do servidor; a biblioteca `SSTV/tx` e arrastar e largar são os métodos normais de seleção;
 - botão GUARDAR em PNG;

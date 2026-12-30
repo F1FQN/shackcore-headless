@@ -59,9 +59,9 @@ Poids indicatif : moyen.
 
 - [x] **Galerie** des images reçues (navigation et gestion des images
       auto-sauvegardées).
-- [ ] **Gabarits TX** plus riches, au-delà de l’incrustation d’indicatif déjà
+- [x] **Gabarits TX** plus riches, au-delà de l’incrustation d’indicatif déjà
       présente.
-- [ ] **Retouche d’image** avant émission (recadrage, rotation, texte, etc.).
+- [x] **Retouche d’image** avant émission (recadrage, rotation, texte, etc.).
 
 Déjà en place : correction du slant, ID CW après image, incrustation de
 l’indicatif, auto-sauvegarde et galerie. Le plan `docs/sstv-plan.md` est à jour
@@ -73,6 +73,7 @@ Poids indicatif : recherche.
 
 - [ ] **Décodeur multi-signaux**.
 - [ ] Validation de DeepCW sur signaux réels en QSB et décalés.
+      Validation synthétique QSB réussie (texte validé et en attente).
 
 Le reste du mode est en place. Le décodeur multi-signaux est une exploration,
 pas une fonction attendue par tous les opérateurs.
@@ -85,6 +86,7 @@ Poids indicatif : léger à moyen.
       300 Bd ; shifts 170, 200, 425 et 850 Hz. DeepRTTY reste limité au
       standard 45,45 Bd / 170 Hz.
 - [ ] Validation de DeepRTTY sur signaux réels en QSB et décalés.
+      Validation synthétique QSB réussie ; inversion USB/LSB corrigée.
 
 Le mode RTTY standard est complet par ailleurs.
 
@@ -92,7 +94,7 @@ Le mode RTTY standard est complet par ailleurs.
 
 Poids indicatif : moyen pour la dette de thread.
 
-- [ ] Déplacer le traitement du modem hors du thread principal
+- [x] Déplacer le traitement du modem hors du thread principal
       (Worker/AudioWorklet).
 - [ ] Validation réelle RADE V1 et V2.
 

@@ -579,6 +579,7 @@ Las ventanas de modo están **integradas en la pantalla del transceptor**: ya no
 - 18 modos: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - recepción y demodulación VIS 1200/1500/2300 Hz;
 - transmisión de imágenes;
+- **PLANTILLAS Y RETOQUE**: plantillas de superposición (indicativo, indicativo + QRA, barra info, marco, CQ), texto libre, rotación, zoom y encuadre antes de la emisión;
 - **ELEGIR IMAGEN** abre la biblioteca `SSTV/tx`; **AÑADIR DESDE PC** copia una imagen PNG, JPEG o WebP local en esa carpeta;
 - el selector de importación se abre en su última carpeta y no puede apuntar a una carpeta del servidor; la biblioteca `SSTV/tx` y arrastrar y soltar son los métodos normales de selección;
 - botón GUARDAR en PNG;

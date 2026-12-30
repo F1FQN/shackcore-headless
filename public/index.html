@@ -1477,6 +1477,38 @@
           <button id="sstvTest" class="cw-mini">Mire</button>
           <span id="sstvDuration">≈ 0 s</span>
         </div>
+        <details class="sstv-edit-card" id="sstvEditCard">
+          <summary>GABARITS ET RETOUCHE</summary>
+          <div class="sstv-edit-grid">
+            <label for="sstvTemplate">GABARIT</label>
+            <select id="sstvTemplate">
+              <option value="call">INDICATIF</option>
+              <option value="call_qra">INDICATIF + QRA</option>
+              <option value="info">BANDEAU INFO</option>
+              <option value="frame">CADRE</option>
+              <option value="cq">CQ</option>
+              <option value="none">AUCUN</option>
+            </select>
+            <label for="sstvOverlayText">TEXTE</label>
+            <input id="sstvOverlayText" type="text" maxlength="32" placeholder="Texte libre">
+            <label for="sstvOverlayTextPos">POSITION</label>
+            <select id="sstvOverlayTextPos">
+              <option value="top">HAUT</option>
+              <option value="center">CENTRE</option>
+              <option value="bottom">BAS</option>
+            </select>
+            <label for="sstvZoom">ZOOM</label>
+            <div class="sstv-edit-range"><input id="sstvZoom" type="range" min="1" max="2" step="0.01" value="1"><output id="sstvZoomOut">100 %</output></div>
+            <label for="sstvPanX">H</label>
+            <input id="sstvPanX" type="range" min="0" max="1" step="0.01" value="0.5">
+            <label for="sstvPanY">V</label>
+            <input id="sstvPanY" type="range" min="0" max="1" step="0.01" value="0.5">
+            <div class="sstv-edit-actions">
+              <button class="cw-mini" id="sstvRotate" type="button"><span id="sstvRotateLabel">ROTATION</span> <span id="sstvRotateValue">0°</span></button>
+              <button class="cw-mini" id="sstvResetEdit" type="button">RÉINITIALISER</button>
+            </div>
+          </div>
+        </details>
         <label class="sstv-id-toggle"><input type="checkbox" id="sstvCwId" checked> ID CW après image</label>
         <div class="cw-macro-tools">
           <div class="cw-row-actions" aria-label="LOG et aide">

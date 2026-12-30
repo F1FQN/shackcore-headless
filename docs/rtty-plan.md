@@ -58,6 +58,15 @@ RTTY/PSK usuelles. Les fréquences sont appliquées comme fréquence d'accord
 - Tests : combinaisons étendues sur les cinq centres, les deux polarités et
   les cinq profils, plus contrôle du décodeur serveur et du changement à chaud.
 
+## Finition DeepRTTY — inversion USB/LSB
+
+Le modèle DeepRTTY attend une chronologie mark-bas après translation du
+signal. Le mark audio est haut en USB et bas en LSB : l’inversion du worker
+doit donc être active en **USB** et inactive en **LSB**. Une validation
+synthétique en 45,45 Bd / 170 Hz, avec QSB lent et bruit, décode
+`CQ TEST DE F1FQN` avec cette configuration ; l’essai sur l’IC-7300 réel
+reste à faire. La correction est couverte par un test de non-régression.
+
 ## Inspiration PiRO
 
 PiRO fournit un décodeur RTTY serveur (Goertzel, fenêtre glissante, UART

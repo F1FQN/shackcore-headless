@@ -52,3 +52,12 @@ test('RTTY : vitesses et shifts étendus dans l’interface et le flux de récep
   assert.match(rx, /baud: this\.baud,/);
   assert.match(rx, /shiftHz: this\.shiftHz/);
 });
+
+test('DeepRTTY : inversion alignée sur le sens USB/LSB', () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  // Le modèle attend une chronologie mark-bas après traduction : le mark
+  // audio est haut en USB (inversion) et bas en LSB (pas d'inversion).
+  const matches = app.match(/invert: state\.rtty\.sideband === '(USB|LSB)'/g) || [];
+  assert.equal(matches.length, 2);
+  assert.ok(matches.every((m) => m.includes("'USB'")));
+});

@@ -493,6 +493,7 @@
       galleryOpen: false, galleryImages: [], galleryTotal: 0, galleryRole: '', galleryCanDelete: false,
       gallerySessionOnly: false, galleryDir: '', galleryIndex: -1, galleryLoading: false,
       txOpen: false, txImages: [], txTotal: 0, txDir: '', txLoading: false, txImporting: false,
+      txEdit: { template: 'call', text: '', textPos: 'top', rotation: 0, zoom: 1, panX: 0.5, panY: 0.5 },
     },
     lastVoice: null,
     digitalReturnChecked: false,
@@ -633,7 +634,56 @@
     $('#sstvSideband')?.addEventListener('change', (e) => setSstvSideband(e.target.value));
     $('#sstvChoose')?.addEventListener('click', openSstvTxLibrary);
     $('#sstvFile')?.addEventListener('change', (e) => { const file = e.target.files?.[0]; e.target.value = ''; void importSstvImage(file); });
-    $('#sstvTest')?.addEventListener('click', () => { state.sstv.sourceImage = null; state.sstv.sourceName = ''; renderSstvPreview(); });
+    $('#sstvTest')?.addEventListener('click', () => { state.sstv.sourceImage = null; state.sstv.sourceName = ''; resetSstvEditGeometry(); renderSstvPreview(); });
+    {
+      const edit = sstvEditState();
+      try {
+        const savedTemplate = localStorage.getItem('shackcore.sstvTemplate');
+        if (['call', 'call_qra', 'info', 'frame', 'cq', 'none'].includes(savedTemplate)) edit.template = savedTemplate;
+        const savedText = localStorage.getItem('shackcore.sstvOverlayText');
+        if (savedText != null) edit.text = savedText.slice(0, 32);
+        const savedPos = localStorage.getItem('shackcore.sstvOverlayTextPos');
+        if (['top', 'center', 'bottom'].includes(savedPos)) edit.textPos = savedPos;
+      } catch (_) {}
+      const chooseTemplate = $('#sstvTemplate');
+      chooseTemplate?.addEventListener('change', () => {
+        edit.template = ['call', 'call_qra', 'info', 'frame', 'cq', 'none'].includes(chooseTemplate.value) ? chooseTemplate.value : 'call';
+        try { localStorage.setItem('shackcore.sstvTemplate', edit.template); } catch (_) {}
+        renderSstvPreview();
+      });
+      const textInput = $('#sstvOverlayText');
+      textInput?.addEventListener('input', () => {
+        edit.text = String(textInput.value || '').slice(0, 32);
+        try { localStorage.setItem('shackcore.sstvOverlayText', edit.text); } catch (_) {}
+        renderSstvPreview();
+      });
+      const posSelect = $('#sstvOverlayTextPos');
+      posSelect?.addEventListener('change', () => {
+        edit.textPos = ['top', 'center', 'bottom'].includes(posSelect.value) ? posSelect.value : 'top';
+        try { localStorage.setItem('shackcore.sstvOverlayTextPos', edit.textPos); } catch (_) {}
+        renderSstvPreview();
+      });
+      const zoom = $('#sstvZoom');
+      zoom?.addEventListener('input', () => {
+        edit.zoom = clamp(Number(zoom.value) || 1, 1, 2);
+        setText('sstvZoomOut', `${Math.round(edit.zoom * 100)} %`);
+        renderSstvPreview();
+      });
+      const panX = $('#sstvPanX');
+      panX?.addEventListener('input', () => { edit.panX = clamp(Number(panX.value) || .5, 0, 1); renderSstvPreview(); });
+      const panY = $('#sstvPanY');
+      panY?.addEventListener('input', () => { edit.panY = clamp(Number(panY.value) || .5, 0, 1); renderSstvPreview(); });
+      $('#sstvRotate')?.addEventListener('click', () => {
+        edit.rotation = (Number(edit.rotation || 0) + 90) % 360;
+        syncSstvEditControls();
+        renderSstvPreview();
+      });
+      $('#sstvResetEdit')?.addEventListener('click', () => {
+        resetSstvEditGeometry();
+        renderSstvPreview();
+      });
+      syncSstvEditControls();
+    }
     $('#sstvSend')?.addEventListener('click', () => sendSstv());
     $('#sstvStop')?.addEventListener('click', () => stopSstvTx());
     $('#sstvAutoSave')?.addEventListener('click', () => setSstvAutoSave(!state.sstv.autoSave));
@@ -1113,6 +1163,214 @@
     ctx.restore();
   }
 
+  function sstvEditState() {
+    if (!state.sstv.txEdit) state.sstv.txEdit = { template: 'call', text: '', textPos: 'top', rotation: 0, zoom: 1, panX: 0.5, panY: 0.5 };
+    return state.sstv.txEdit;
+  }
+
+  function sstvStationMeta() {
+    return {
+      call: sstvCallsign(),
+      qra: String(state.config?.station?.qra || state.snapshot?.station?.qra || '').trim().toUpperCase(),
+      mode: sstvModeLabel(),
+    };
+  }
+
+  function sstvFitFont(ctx, text, maxWidth, startSize, family, weight = '700') {
+    let size = Math.max(8, Math.round(startSize));
+    const fitted = String(text || '');
+    while (size > 8) {
+      ctx.font = `${weight} ${size}px ${family}`;
+      if (ctx.measureText(fitted).width <= maxWidth) break;
+      size -= 1;
+    }
+    ctx.font = `${weight} ${size}px ${family}`;
+    return size;
+  }
+
+  function drawSstvCallQra(ctx, W, H) {
+    const { call, qra } = sstvStationMeta();
+    if (!call && !qra) return;
+    const pad = Math.max(3, Math.round(W / 80));
+    const callSize = Math.max(10, Math.round(W / 18));
+    const qraSize = Math.max(8, Math.round(callSize * .6));
+    ctx.save();
+    ctx.font = `700 ${callSize}px "DejaVu Sans Mono", monospace`;
+    const callW = call ? ctx.measureText(call).width : 0;
+    ctx.font = `600 ${qraSize}px "DejaVu Sans Mono", monospace`;
+    const qraW = qra ? ctx.measureText(qra).width : 0;
+    const boxW = Math.min(W - pad * 2, Math.max(callW, qraW) + pad * 2);
+    const boxH = (call ? callSize : 0) + (qra ? qraSize + Math.max(2, Math.round(pad * .35)) : 0) + pad * 2;
+    const x = pad, y = H - boxH - pad;
+    ctx.fillStyle = 'rgba(0,0,0,.58)';
+    ctx.fillRect(x, y, boxW, boxH);
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    let lineY = y + pad;
+    if (call) {
+      ctx.font = `700 ${callSize}px "DejaVu Sans Mono", monospace`;
+      ctx.fillText(call, x + pad, lineY);
+      lineY += callSize + Math.max(2, Math.round(pad * .35));
+    }
+    if (qra) {
+      ctx.font = `600 ${qraSize}px "DejaVu Sans Mono", monospace`;
+      ctx.fillText(qra, x + pad, lineY);
+    }
+    ctx.restore();
+  }
+
+  function sstvInfoBarHeight(H) {
+    return Math.max(24, Math.round(H * .16));
+  }
+
+  function drawSstvInfoBar(ctx, W, H) {
+    const { call, qra, mode } = sstvStationMeta();
+    const barH = sstvInfoBarHeight(H);
+    const barY = H - barH;
+    const pad = Math.max(4, Math.round(W / 80));
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.74)';
+    ctx.fillRect(0, barY, W, barH);
+    ctx.fillStyle = 'rgba(255,255,255,.38)';
+    ctx.fillRect(0, barY, W, Math.max(1, Math.round(H / 250)));
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    let top = barY + Math.max(2, Math.round(barH * .12));
+    if (call) {
+      const size = sstvFitFont(ctx, call, W - pad * 2, barH * .46, '"DejaVu Sans Mono", monospace');
+      ctx.fillStyle = '#fff';
+      ctx.fillText(call, pad, top);
+      top += size + Math.max(1, Math.round(barH * .04));
+    }
+    const sub = [qra, mode].filter(Boolean).join(' · ');
+    if (sub) {
+      sstvFitFont(ctx, sub, W - pad * 2, Math.max(8, barH * .24), '"DejaVu Sans Mono", monospace', '400');
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.fillText(sub, pad, top);
+    }
+    ctx.restore();
+  }
+
+  function drawSstvCqBanner(ctx, W, H) {
+    const { call, qra } = sstvStationMeta();
+    const bannerH = Math.max(34, Math.round(H * .25));
+    const pad = Math.max(4, Math.round(W / 80));
+    const text = call ? `CQ DE ${call}` : 'CQ';
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.76)';
+    ctx.fillRect(0, 0, W, bannerH);
+    ctx.fillStyle = 'rgba(255,255,255,.42)';
+    ctx.fillRect(0, bannerH - 1, W, 1);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const size = sstvFitFont(ctx, text, W - pad * 2, bannerH * .48, '"Barlow Condensed", "DejaVu Sans", sans-serif');
+    ctx.fillStyle = '#fff';
+    ctx.fillText(text, W / 2, qra ? bannerH * .40 : bannerH * .50);
+    if (qra) {
+      sstvFitFont(ctx, qra, W - pad * 2, Math.max(8, size * .42), '"DejaVu Sans Mono", monospace', '400');
+      ctx.fillStyle = 'rgba(255,255,255,.9)';
+      ctx.fillText(qra, W / 2, bannerH * .78);
+    }
+    ctx.restore();
+  }
+
+  function drawSstvTemplate(ctx, W, H) {
+    const edit = sstvEditState();
+    const template = edit.template || 'call';
+    if (template === 'none') return;
+    if (template === 'call') { drawSstvCallsign(ctx, W, H); return; }
+    if (template === 'call_qra') { drawSstvCallQra(ctx, W, H); return; }
+    if (template === 'info') { drawSstvInfoBar(ctx, W, H); return; }
+    if (template === 'cq') { drawSstvCqBanner(ctx, W, H); return; }
+    if (template === 'frame') {
+      drawSstvCallsign(ctx, W, H);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0,0,0,.65)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+      ctx.restore();
+    }
+  }
+
+  function drawSstvCustomText(ctx, W, H) {
+    const edit = sstvEditState();
+    const text = String(edit.text || '').trim();
+    if (!text) return;
+    const pad = Math.max(3, Math.round(W / 80));
+    const position = edit.textPos || 'top';
+    let x, y, align, baseline;
+    if (position === 'center') { x = W / 2; y = H / 2; align = 'center'; baseline = 'middle'; }
+    else if (position === 'bottom') { x = W - pad; y = H - pad; align = 'right'; baseline = 'bottom'; }
+    else { x = pad; y = pad; align = 'left'; baseline = 'top'; }
+    ctx.save();
+    ctx.textAlign = align;
+    ctx.textBaseline = baseline;
+    const maxW = W * .62;
+    const size = sstvFitFont(ctx, text, maxW, Math.max(11, W / 22), '"DejaVu Sans Mono", monospace');
+    const width = ctx.measureText(text).width;
+    const boxPad = Math.max(2, Math.round(size * .22));
+    let boxX = x;
+    if (align === 'center') boxX = x - width / 2;
+    else if (align === 'right') boxX = x - width;
+    let boxY = y;
+    if (baseline === 'middle') boxY = y - size / 2;
+    else if (baseline === 'bottom') boxY = y - size;
+    ctx.fillStyle = 'rgba(0,0,0,.62)';
+    ctx.fillRect(boxX - boxPad, boxY - boxPad, width + boxPad * 2, size + boxPad * 2);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  function drawSstvSource(ctx, image, W, H, edit) {
+    ctx.save();
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    const rotation = ((Math.round((Number(edit.rotation) || 0) / 90) * 90) % 360 + 360) % 360;
+    const swapped = rotation === 90 || rotation === 270;
+    const rotatedW = swapped ? image.height : image.width;
+    const rotatedH = swapped ? image.width : image.height;
+    const zoom = clamp(Number(edit.zoom) || 1, 1, 2);
+    const scale = Math.max(W / rotatedW, H / rotatedH) * zoom;
+    const excessX = Math.max(0, rotatedW * scale - W);
+    const excessY = Math.max(0, rotatedH * scale - H);
+    const panX = clamp(Number(edit.panX) || .5, 0, 1) - .5;
+    const panY = clamp(Number(edit.panY) || .5, 0, 1) - .5;
+    ctx.translate(W / 2 + panX * excessX, H / 2 + panY * excessY);
+    ctx.rotate(rotation * Math.PI / 180);
+    ctx.imageSmoothingEnabled = true;
+    try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+    ctx.drawImage(image, -image.width * scale / 2, -image.height * scale / 2, image.width * scale, image.height * scale);
+    ctx.restore();
+  }
+
+  function resetSstvEditGeometry() {
+    const edit = sstvEditState();
+    edit.rotation = 0;
+    edit.zoom = 1;
+    edit.panX = 0.5;
+    edit.panY = 0.5;
+    syncSstvEditControls();
+  }
+
+  function syncSstvEditControls() {
+    const edit = sstvEditState();
+    const set = (id, value) => { const el = $(id); if (el && el.value !== value) el.value = value; };
+    set('#sstvTemplate', edit.template || 'call');
+    set('#sstvOverlayText', edit.text || '');
+    set('#sstvOverlayTextPos', edit.textPos || 'top');
+    set('#sstvZoom', String(edit.zoom || 1));
+    set('#sstvPanX', String(edit.panX ?? .5));
+    set('#sstvPanY', String(edit.panY ?? .5));
+    setText('sstvZoomOut', `${Math.round((Number(edit.zoom) || 1) * 100)} %`);
+    const rotate = $('#sstvRotateValue');
+    if (rotate) rotate.textContent = `${((Math.round((Number(edit.rotation) || 0) / 90) * 90) % 360 + 360) % 360}°`;
+  }
+
   function renderSstvPreview() {
     const canvas = $('#sstvTxCanvas');
     const m = sstvModeInfo();
@@ -1122,14 +1380,12 @@
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, W, H);
     if (state.sstv.sourceImage) {
-      const im = state.sstv.sourceImage;
-      const scale = Math.max(W / im.width, H / im.height);
-      const w = im.width * scale, h = im.height * scale;
-      ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+      drawSstvSource(ctx, state.sstv.sourceImage, W, H, sstvEditState());
     } else {
       drawSstvTestPattern(ctx, W, H);
     }
-    drawSstvCallsign(ctx, W, H);
+    drawSstvTemplate(ctx, W, H);
+    drawSstvCustomText(ctx, W, H);
     updateSstvDuration();
   }
 
@@ -1795,6 +2051,7 @@
     image.onload = () => {
       state.sstv.sourceImage = image;
       state.sstv.sourceName = name;
+      resetSstvEditGeometry();
       renderSstvPreview();
       updateSstvDuration();
       setText('sstvTxStatus', 'Image prête : ' + name);
@@ -1972,7 +2229,7 @@
     if (!canvas || !m) return;
     const ctx2 = canvas.getContext('2d');
     const W = m.width, H = m.height || m.lines;
-    drawSstvCallsign(ctx2, W, H);
+    renderSstvPreview();
     // getImageData renvoie RGBA ; les deux encodeurs SSTV attendent RGB
     // compact. Passer RGBA directement décalait tous les canaux et rendait
     // l'image décodée inexploitable.
@@ -3135,6 +3392,120 @@
     updateRadeTxUi();
   }
 
+  class RadeWorkerModem extends EventTarget {
+    constructor() {
+      super();
+      this._version = 'v1';
+      this._eooId = 0;
+      this._pendingEoo = new Map();
+      this._worker = new Worker('/rade-worker.js', { type: 'module' });
+      this._worker.addEventListener('message', (event) => {
+        const message = event.data || {};
+        if (message.type === 'statsUpdate') {
+          this.dispatchEvent(new CustomEvent('statsUpdate', { detail: message.detail || {} }));
+        } else if (message.type === 'rxSpeech') {
+          const samples = message.samples instanceof Int16Array ? message.samples : new Int16Array(message.samples || []);
+          this.dispatchEvent(new CustomEvent('rxSpeech', { detail: { samples } }));
+        } else if (message.type === 'txReady') {
+          const samples = message.samples instanceof Int16Array ? message.samples : new Int16Array(message.samples || []);
+          this.dispatchEvent(new CustomEvent('txReady', { detail: { samples } }));
+        } else if (message.type === 'rxCallsign') {
+          this.dispatchEvent(new CustomEvent('rxCallsign', { detail: { callsign: String(message.callsign || '') } }));
+        } else if (message.type === 'eoo') {
+          const pending = this._pendingEoo.get(message.id);
+          if (!pending) return;
+          this._pendingEoo.delete(message.id);
+          const samples = message.samples instanceof Int16Array ? message.samples : new Int16Array(message.samples || []);
+          if (message.error) pending.reject(new Error(message.error));
+          else pending.resolve(samples);
+        } else if (message.type === 'initError') {
+          this.dispatchEvent(new CustomEvent('workerError', { detail: { message: String(message.error || 'RADE worker init failed') } }));
+        }
+      });
+      this._worker.addEventListener('error', (event) => {
+        const message = event.message || 'RADE worker error';
+        this.dispatchEvent(new CustomEvent('workerError', { detail: { message } }));
+        for (const pending of this._pendingEoo.values()) pending.reject(new Error(message));
+        this._pendingEoo.clear();
+      });
+    }
+
+    async init(rate, version = 'v1', callsign = '') {
+      this._version = version === 'v2' ? 'v2' : 'v1';
+      await new Promise((resolve, reject) => {
+        const cleanup = () => {
+          this._worker.removeEventListener('message', onMessage);
+          this._worker.removeEventListener('error', onError);
+        };
+        const onMessage = (event) => {
+          const message = event.data || {};
+          if (message.type === 'ready') { cleanup(); resolve(); }
+          else if (message.type === 'initError') { cleanup(); reject(new Error(message.error || 'RADE worker init failed')); }
+        };
+        const onError = (event) => { cleanup(); reject(new Error(event.message || 'RADE worker error')); };
+        this._worker.addEventListener('message', onMessage);
+        this._worker.addEventListener('error', onError);
+        this._worker.postMessage({ type: 'init', rate, version: this._version, callsign });
+      });
+      return this;
+    }
+
+    setTxCallsign(callsign) {
+      this._worker.postMessage({ type: 'setCallsign', callsign: String(callsign || '') });
+    }
+
+    processRx(samples) {
+      if (!samples?.length) return;
+      const data = samples instanceof Int16Array ? samples : new Int16Array(samples);
+      this._worker.postMessage({ type: 'rx', data }, [data.buffer]);
+    }
+
+    processTx(samples) {
+      if (!samples?.length) return;
+      const data = samples instanceof Int16Array ? samples : new Int16Array(samples);
+      this._worker.postMessage({ type: 'tx', data }, [data.buffer]);
+    }
+
+    generateEooAudio() {
+      return new Promise((resolve, reject) => {
+        const id = ++this._eooId;
+        this._pendingEoo.set(id, { resolve, reject });
+        this._worker.postMessage({ type: 'eoo', id });
+      });
+    }
+
+    close() {
+      try { this._worker.postMessage({ type: 'close' }); } catch (_) {}
+      try { this._worker.terminate(); } catch (_) {}
+      for (const pending of this._pendingEoo.values()) pending.reject(new Error('RADE worker closed'));
+      this._pendingEoo.clear();
+    }
+  }
+
+  function attachRadeModemEvents(modem) {
+    modem.addEventListener('statsUpdate', (ev) => {
+      const d = ev.detail || {};
+      state.rade.sync = !!d.sync;
+      state.rade.snr = Number(d.snr) || 0;
+      state.rade.freqOffset = Number(d.freqOffset) || 0;
+      updateRadeTxUi();
+    });
+    modem.addEventListener('rxCallsign', (ev) => {
+      state.rade.callsign = String(ev.detail?.callsign || '').toUpperCase();
+      if (state.rade.callsign) {
+        if (state.rade.enabled) radeReporterCall('/api/reporter/rx', { callsign: state.rade.callsign, snr: state.rade.snr });
+      }
+      updateRadeTxUi();
+    });
+    modem.addEventListener('rxSpeech', (ev) => playRadeSpeech(ev.detail?.samples));
+    modem.addEventListener('txReady', (ev) => {
+      if (ev.detail?.samples?.length) state.rade.txQueue.push(ev.detail.samples);
+    });
+    modem.addEventListener('workerError', (ev) => {
+      console.warn('[rade] ' + (ev.detail?.message || 'erreur du worker'));
+    });
+  }
+
   async function ensureRadeModem() {
     const version = state.rade.version === 'v2' ? 'v2' : 'v1';
     if (state.rade.modem && state.rade.modem._version === version) return state.rade.modem;
@@ -3144,31 +3515,27 @@
     }
     if (state.rade.loading) return null;
     state.rade.loading = true;
-    const label = version === 'v2' ? 'V2' : 'V1';
+    const rate = Number(state.audio.ctx?.sampleRate) || 48000;
+    const call = cwCallSign() || '';
     try {
-      const { RadeModem } = await import('/rade-modem.js');
-      const modem = version === 'v2' ? await RadeModem.createV2() : await RadeModem.create();
-      const rate = Number(state.audio.ctx?.sampleRate) || 48000;
-      modem.init(rate);
-      modem.setTxCallsign(cwCallSign() || '');
-      modem.addEventListener('statsUpdate', (ev) => {
-        const d = ev.detail || {};
-        state.rade.sync = !!d.sync;
-        state.rade.snr = Number(d.snr) || 0;
-        state.rade.freqOffset = Number(d.freqOffset) || 0;
-        updateRadeTxUi();
-      });
-      modem.addEventListener('rxCallsign', (ev) => {
-        state.rade.callsign = String(ev.detail?.callsign || '').toUpperCase();
-        if (state.rade.callsign) {
-          if (state.rade.enabled) radeReporterCall('/api/reporter/rx', { callsign: state.rade.callsign, snr: state.rade.snr });
+      let modem = null;
+      if (typeof Worker === 'function') {
+        try {
+          modem = new RadeWorkerModem();
+          await modem.init(rate, version, call);
+        } catch (err) {
+          console.warn('[rade] Worker indisponible, repli thread principal :', err?.message || err);
+          try { modem?.close(); } catch (_) {}
+          modem = null;
         }
-        updateRadeTxUi();
-      });
-      modem.addEventListener('rxSpeech', (ev) => playRadeSpeech(ev.detail?.samples));
-      modem.addEventListener('txReady', (ev) => {
-        if (ev.detail?.samples?.length) state.rade.txQueue.push(ev.detail.samples);
-      });
+      }
+      if (!modem) {
+        const { RadeModem } = await import('/rade-modem.js');
+        modem = version === 'v2' ? await RadeModem.createV2() : await RadeModem.create();
+        modem.init(rate);
+        modem.setTxCallsign(call);
+      }
+      attachRadeModemEvents(modem);
       state.rade.modem = modem;
       state.rade.loading = false;
       return modem;
@@ -3841,16 +4208,20 @@
     updateRadeTxUi();
   }
 
-  function radePttUp() {
+  async function radePttUp() {
     if (!state.rade.pttActive) return;
     state.rade.pttActive = false;
     const modem = state.rade.modem;
-    let tail = 0;
+    let eoo = null;
     if (modem) {
-      try {
-        const eoo = modem.generateEooAudio();
-        if (eoo?.length) { state.rade.txQueue.push(eoo); tail = eoo.length / (Number(state.audio.ctx?.sampleRate) || 48000); }
-      } catch (_) {}
+      try { eoo = await modem.generateEooAudio(); } catch (_) {}
+    }
+    // Une nouvelle émission a pu démarrer pendant la génération du Worker.
+    if (state.rade.pttActive) return;
+    let tail = 0;
+    if (eoo?.length) {
+      state.rade.txQueue.push(eoo);
+      tail = eoo.length / (Number(state.audio.ctx?.sampleRate) || 48000);
     }
     const wait = Math.max(80, tail * 1000 + 100);
     if (state.rade.eooTimer) clearTimeout(state.rade.eooTimer);
@@ -5397,6 +5768,7 @@
           <dt>Spectre RF</dt><dd>Affiche le signal reçu et aide à accorder le VFO.</dd>
           <dt>Image reçue</dt><dd>La progression, le mode détecté et l’état audio sont affichés pendant la réception.</dd>
           <dt>CHOISIR IMAGE / MIRE</dt><dd>Ouvre la bibliothèque \`SSTV/tx\` ; l’import copie une image locale PNG, JPEG ou WebP dans ce dossier. MIRE génère une mire de test avant l’émission.</dd>
+          <dt>GABARITS ET RETOUCHE</dt><dd>Choisit un modèle d’incrustation (indicatif, indicatif + QRA, bandeau info, cadre, CQ), un texte libre, une rotation, un zoom et un cadrage avant l’émission.</dd>
           <dt>ENVOYER / STOP</dt><dd>Transmet l’image dans le mode choisi ; STOP interrompt l’émission.</dd>
           <dt>ENREGISTRER L’IMAGE REÇUE</dt><dd>Enregistre l’image décodée sur le serveur ; elle apparaît ensuite dans la galerie.</dd>
         </dl></section>
@@ -6817,7 +7189,7 @@
             type: 'configure',
             inputRate: Number(state.audio.ctx?.sampleRate) || 48000,
             centerHz: state.rtty.centerHz,
-            invert: state.rtty.sideband === 'LSB',
+            invert: state.rtty.sideband === 'USB',
           });
           w.postMessage({ type: 'reset' });
         } else if (msg.type === 'result') {
@@ -6855,7 +7227,7 @@
       type: 'configure',
       inputRate: Number(state.audio.ctx?.sampleRate) || 48000,
       centerHz: state.rtty.centerHz,
-      invert: state.rtty.sideband === 'LSB',
+      invert: state.rtty.sideband === 'USB',
     });
   }
 
