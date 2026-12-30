@@ -500,7 +500,7 @@ realizado por `ffmpeg` no servidor.
 ## 6.9 Transmissão de áudio
 
 O botão **BROADCAST** abre a biblioteca de ficheiros guardados em
-`DIFFUSION/tx`; **IMPORTAR ÁUDIO** copia um ficheiro **WAV** ou **MP3**
+`DIFFUSION/tx`; **ADICIONAR DO PC** copia um ficheiro **WAV** ou **MP3**
 local para essa pasta. O ficheiro é lido do servidor, descodificado por
 `ffmpeg` e depois transmitido para o CODEC USB com o PTT CAT.
 
@@ -577,7 +577,8 @@ As janelas de modo estão **integradas no ecrã da estação**: já não abrem c
 - 18 modos: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - receção e desmodulação VIS 1200/1500/2300 Hz;
 - transmissão de imagens;
-- **ESCOLHER IMAGEM** abre a biblioteca `SSTV/tx`; **IMPORTAR IMAGEM** copia uma imagem PNG, JPEG ou WebP local para essa pasta;
+- **ESCOLHER IMAGEM** abre a biblioteca `SSTV/tx`; **ADICIONAR DO PC** copia uma imagem PNG, JPEG ou WebP local para essa pasta;
+- o seletor de importação abre na sua última pasta e não pode apontar para uma pasta do servidor; a biblioteca `SSTV/tx` e arrastar e largar são os métodos normais de seleção;
 - botão GUARDAR em PNG;
 - **GRAVAÇÃO AUTOMÁTICA** das imagens recebidas, no servidor;
 - **GALERIA SSTV**: miniaturas, pré-visualização, navegação, transferência e eliminação pelo proprietário; o SWL só vê a sua sessão;

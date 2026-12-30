@@ -500,7 +500,7 @@ eseguito da `ffmpeg` sul server.
 ## 6.9 Streaming audio
 
 Il pulsante **BROADCAST** apre la libreria dei file memorizzati in
-`DIFFUSION/tx`; **IMPORTA AUDIO** copia un file **WAV** o **MP3** locale
+`DIFFUSION/tx`; **AGGIUNGI DA PC** copia un file **WAV** o **MP3** locale
 in quella cartella. Il file viene letto dal server, decodificato da
 `ffmpeg` e poi trasmesso al CODEC USB con il PTT CAT.
 
@@ -577,7 +577,8 @@ Le finestre di modalità sono **integrate nello schermo del ricetrasmettitore**:
 - 18 modalità: Scottie, Martin, Robot, Wraase, Pasokon, PD;
 - ricezione e demodulazione VIS 1200/1500/2300 Hz;
 - trasmissione di immagini;
-- **SCEGLI IMMAGINE** apre la libreria `SSTV/tx`; **IMPORTA IMMAGINE** copia un’immagine PNG, JPEG o WebP locale in quella cartella;
+- **SCEGLI IMMAGINE** apre la libreria `SSTV/tx`; **AGGIUNGI DA PC** copia un’immagine PNG, JPEG o WebP locale in quella cartella;
+- il selettore di importazione si apre nell’ultima cartella e non può puntare a una cartella del server; la libreria `SSTV/tx` e il trascinamento sono i metodi normali di selezione;
 - pulsante SALVA in PNG;
 - **SALVATAGGIO AUTOMATICO** delle immagini ricevute, sul server;
 - **GALLERIA SSTV**: miniature, anteprima, navigazione, download e cancellazione del proprietario; il SWL vede solo la propria sessione;

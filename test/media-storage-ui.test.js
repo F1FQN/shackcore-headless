@@ -20,6 +20,10 @@ test('médias : onglet de stockage, import et migration navigateur', () => {
   assert.match(html, /id="sstvTxOverlay"/);
   assert.match(html, /id="sstvTxGrid"/);
   assert.match(html, /id="sstvTxImport"/);
+  assert.match(html, /sstv-tx-library-window floating-window/);
+  assert.match(html, /diffusion-library-window floating-window/);
+  assert.match(html, /AJOUTER DEPUIS LE PC/);
+  assert.match(app, /dragover/);
   assert.match(html, /id="diffusionOverlay"/);
   assert.match(html, /id="diffusionGrid"/);
   assert.match(html, /id="mediaRecordingsList"/);

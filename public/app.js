@@ -643,6 +643,20 @@
     $('#sstvTxRefresh')?.addEventListener('click', () => void refreshSstvTxFiles());
     $('#sstvTxImport')?.addEventListener('click', () => $('#sstvFile')?.click());
     $('#sstvTxOverlay')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSstvTxLibrary(); });
+    {
+      const txOverlay = $('#sstvTxOverlay');
+      const txWindow = txOverlay?.querySelector('.sstv-tx-library-window');
+      if (txOverlay && txWindow) {
+        txOverlay.addEventListener('dragover', (e) => { e.preventDefault(); txWindow.classList.add('drop-active'); });
+        txOverlay.addEventListener('dragleave', (e) => { if (!txWindow.contains(e.relatedTarget)) txWindow.classList.remove('drop-active'); });
+        txOverlay.addEventListener('drop', (e) => {
+          e.preventDefault();
+          txWindow.classList.remove('drop-active');
+          const file = e.dataTransfer?.files?.[0];
+          if (file) void importSstvImage(file);
+        });
+      }
+    }
     $('#sstvTxGrid')?.addEventListener('click', (e) => {
       const remove = e.target.closest?.('[data-tx-delete]');
       if (remove) { e.preventDefault(); void deleteSstvTxImage(Number(remove.dataset.txDelete)); return; }
@@ -5113,6 +5127,20 @@
     $('#diffusionRefresh')?.addEventListener('click', () => void refreshDiffusionFiles());
     $('#diffusionImport')?.addEventListener('click', () => $('#diffusionFile')?.click());
     $('#diffusionOverlay')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeDiffusionLibrary(); });
+    {
+      const overlay = $('#diffusionOverlay');
+      const win = overlay?.querySelector('.diffusion-library-window');
+      if (overlay && win) {
+        overlay.addEventListener('dragover', (e) => { e.preventDefault(); win.classList.add('drop-active'); });
+        overlay.addEventListener('dragleave', (e) => { if (!win.contains(e.relatedTarget)) win.classList.remove('drop-active'); });
+        overlay.addEventListener('drop', (e) => {
+          e.preventDefault();
+          win.classList.remove('drop-active');
+          const file = e.dataTransfer?.files?.[0];
+          if (file) void importDiffusionAudio(file);
+        });
+      }
+    }
     $('#diffusionGrid')?.addEventListener('click', (e) => {
       const remove = e.target.closest?.('[data-diffusion-delete]');
       if (remove) { e.preventDefault(); void deleteDiffusionFile(Number(remove.dataset.diffusionDelete)); return; }

@@ -1498,7 +1498,7 @@
 </div>
 
 <div class="cw-overlay floating-layer" id="sstvTxOverlay" hidden>
-  <section class="cw-window sstv-gallery-window sstv-tx-library-window" role="dialog" aria-modal="false" aria-labelledby="sstvTxTitle">
+  <section class="cw-window sstv-gallery-window sstv-tx-library-window floating-window" role="dialog" aria-modal="false" aria-labelledby="sstvTxTitle">
     <header class="cw-head" data-floating-drag>
       <div class="cw-head-title">
         <span class="cw-kicker">IMAGES À ÉMETTRE · SSTV/TX</span>
@@ -1509,16 +1509,17 @@
     </header>
     <div class="sstv-gallery-toolbar">
       <button class="cw-mini" id="sstvTxRefresh" type="button" title="Relire SSTV/tx">RAFRAÎCHIR</button>
-      <button class="cw-mini" id="sstvTxImport" type="button" title="Copier une image locale dans SSTV/tx">IMPORTER UNE IMAGE</button>
+      <button class="cw-mini" id="sstvTxImport" type="button" title="Le sélecteur système s’ouvre dans son dernier dossier ; l’image choisie est copiée dans SSTV/tx">AJOUTER DEPUIS LE PC…</button>
       <span id="sstvTxInfo">Chargement…</span>
     </div>
+    <div class="sstv-gallery-note">Les images déjà présentes dans <code>SSTV/tx</code> sont listées ci-dessous. « AJOUTER DEPUIS LE PC » sert uniquement à copier une image locale dans ce dossier ; le dialogue système ne peut pas être ouvert directement sur un dossier du serveur. Vous pouvez aussi glisser-déposer une image ici.</div>
     <div class="sstv-gallery-grid" id="sstvTxGrid"></div>
     <footer class="cw-foot"><span>Cliquer une image pour l’utiliser</span><span>PNG · JPEG · WebP</span></footer>
   </section>
 </div>
 
 <div class="cw-overlay floating-layer" id="diffusionOverlay" hidden>
-  <section class="cw-window sstv-gallery-window diffusion-library-window" role="dialog" aria-modal="false" aria-labelledby="diffusionTitle">
+  <section class="cw-window sstv-gallery-window diffusion-library-window floating-window" role="dialog" aria-modal="false" aria-labelledby="diffusionTitle">
     <header class="cw-head" data-floating-drag>
       <div class="cw-head-title">
         <span class="cw-kicker">FICHIERS À DIFFUSER · DIFFUSION/TX</span>
@@ -1529,9 +1530,10 @@
     </header>
     <div class="sstv-gallery-toolbar">
       <button class="cw-mini" id="diffusionRefresh" type="button" title="Relire DIFFUSION/tx">RAFRAÎCHIR</button>
-      <button class="cw-mini" id="diffusionImport" type="button" title="Copier un audio local dans DIFFUSION/tx">IMPORTER UN AUDIO</button>
+      <button class="cw-mini" id="diffusionImport" type="button" title="Le sélecteur système s’ouvre dans son dernier dossier ; l’audio choisi est copié dans DIFFUSION/tx">AJOUTER DEPUIS LE PC…</button>
       <span id="diffusionInfo">Chargement…</span>
     </div>
+    <div class="sstv-gallery-note">Les audios déjà présents dans <code>DIFFUSION/tx</code> sont listés ci-dessous. « AJOUTER DEPUIS LE PC » copie un fichier local dans ce dossier ; le dialogue système ne peut pas être ouvert directement sur un dossier du serveur. Vous pouvez aussi glisser-déposer un audio ici.</div>
     <div class="sstv-gallery-grid" id="diffusionGrid"></div>
     <footer class="cw-foot"><span>Cliquer UTILISER pour diffuser</span><span>WAV · MP3</span></footer>
   </section>
