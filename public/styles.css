@@ -3959,6 +3959,10 @@ body.cw-open { overflow: hidden; }
 .cq-window { height: min(520px, calc(100vh - 24px)); }
 .cq-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 10px; border:1px solid #143641; border-radius:4px; background:#02080b; font-size:8px; color:#6daab4; }
 .cq-toolbar #cqFolderHint { margin-left:auto; font-family:'DejaVu Sans Mono',monospace; color:#ffd66b; }
+.cq-record-state { min-width:0; font-family:'DejaVu Sans Mono',monospace; font-size:8px; color:#6daab4; white-space:nowrap; }
+.cq-record-state.live { color:#ffd66b; }
+.cq-record-state.error { color:#ff8a7a; white-space:normal; }
+.cq-record-state.ok { color:#58e08a; }
 .cq-files { flex:1; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:5px; padding:4px 0; }
 .cq-file { display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:1px solid rgba(40,105,118,.4); border-radius:3px; background:#010609; color:#d6e8e7; cursor:pointer; text-align:left; font-family:'DejaVu Sans Mono',monospace; font-size:10px; }
 .cq-file:hover { border-color:#2b95a9; background:rgba(65,175,195,.08); }

@@ -1709,8 +1709,9 @@
     </header>
 
     <div class="cw-macro-tools rade-tool-row">
-      <div class="cw-row-actions" aria-label="LOG, aide et version">
+      <div class="cw-row-actions" aria-label="LOG, keyer, aide et version">
         <button class="cw-row-action" id="radeLogBtn" type="button" data-open-journal title="Ouvrir le LOG">LOG</button>
+        <button class="cw-row-action" id="radeKeyer" type="button" title="Ouvrir le keyer CQ">KEYER</button>
         <button class="cw-row-action" id="radeHelp" type="button" title="Aide FreeDV RADEv1">AIDE</button>
         <button class="cw-row-action" id="radeSwitch" type="button" title="Passer en FreeDV RADEv2">PASSER EN RADEv2</button>
       </div>
@@ -1799,6 +1800,8 @@
       <button class="cw-close" id="cqClose" aria-label="Fermer CQ">✕</button>
     </header>
     <div class="cq-toolbar">
+      <button class="btn small primary recorder-key" id="cqRecordCq" type="button" aria-pressed="false" title="Enregistrer un CQ au microphone (45 s max)"><span class="rec-dot" aria-hidden="true"></span><span id="cqRecordLabel">ENREGISTRER CQ</span></button>
+      <span class="cq-record-state" id="cqRecordState"></span>
       <button class="btn small primary" id="cqLocalFile">FICHIER LOCAL…</button>
       <span id="cqFolderHint">public/cq</span>
       <button class="cw-mini" id="cqRefresh">RAFRAÎCHIR</button>
@@ -1862,7 +1865,6 @@
           <dt>ALLER</dt><dd>Applique la fréquence libre saisie.</dd>
           <dt>Filtre FIL1 / FIL2 / FIL3</dt><dd><b>FIL1</b> est le filtre le plus large et est sélectionné par défaut, conformément à la documentation FreeDV (environ 3 kHz). FIL2 et FIL3 sont plus étroits.</dd>
           <dt>GAIN MIC / VOLUME PC</dt><dd>Ces deux réglages ne sont plus dans la fenêtre RADE : ils se font dans le bloc <b>RÉGLAGES</b> de l’écran principal, et le volume de sortie PC dans le panneau <b>AUDIO</b>.</dd>
-          <dt>WATERFALL RX</dt><dd>Historique temps-fréquence du signal reçu, de 0 à 4 kHz. Une trace nette autour de 750–2200 Hz indique un signal RADE.</dd>
           <dt>SPECTRE RX</dt><dd>Spectre instantané de la bande reçue. La zone RADE 750–2200 Hz est mise en évidence.</dd>
           <dt>FROM MIC TX</dt><dd>Enveloppe de modulation du microphone et niveaux <b>RMS/crête</b> avant codage.</dd>
           <dt>ÉCOUTE ANALOGIQUE</dt><dd>Coupe la voix décodée et écoute le signal RX brut du transceiver. Très utile pour vérifier qu’une fréquence est libre avant d’appeler.</dd>
@@ -1873,6 +1875,7 @@
           <dt>REPORTER</dt><dd>Ouvre le tableau FreeDV Reporter en temps réel : stations, fréquences, SNR, continents. Un clic sur un indicatif revient à RADEv1 sur sa fréquence.</dd>
           <dt>CLEAR</dt><dd>Efface le message FreeDV Reporter.</dd>
         </dl>
+        <p>Le bouton KEYER de la fenêtre RADE ouvre la fenêtre CQ. Le bouton ENREGISTRER CQ de la fenêtre CQ enregistre un CQ vocal depuis le microphone (45 secondes maximum). Il est chargé comme un fichier CQ et peut ensuite être diffusé.</p>
       </section>
       <section>
         <h3>Exploitation et bons réflexes</h3>

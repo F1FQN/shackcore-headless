@@ -447,6 +447,7 @@
     mercury: { open: false, timer: null, status: null, busy: false, error: '', started: false, rxEpoch: 0 },
     qso: { open: false, entries: [], editingId: '', search: '', loaded: false, loading: false, macroDraft: null, macroMode: 'cw', macrosOpen: false },
     recorder: { recording: false, busy: false, mediaRecorder: null, dest: null, source: null, chunks: [], mime: '', startedAt: 0, saveHandle: null },
+    cqRec: { phase: 'idle', mediaRecorder: null, stream: null, ownsStream: false, chunks: [], mime: '', startedAt: 0, tick: null, autoStop: null, aborted: false, uiKey: '' },
     diffusion: { running: false, busy: false, name: '', error: '', timer: null },
     cqOpen: false,
     radeHelpOpen: false,
@@ -2621,11 +2622,13 @@
     const cqActive = !!state.rade.cq?.active;
     const cqBtn = $('#radeCq');
     if (cqBtn) {
-      cqBtn.disabled = !cqActive && ptt;
+      cqBtn.disabled = !cqActive && (ptt || state.cqRec.phase !== 'idle');
       const cqLabel = $('#radeCqLabel');
       if (cqLabel) cqLabel.textContent = cqActive ? 'CQ · STOP' : 'CQ';
       cqBtn.classList.toggle('on', cqActive);
     }
+    const keyerBtn = $('#radeKeyer');
+    if (keyerBtn) keyerBtn.disabled = ptt || cqActive || state.cqRec.phase !== 'idle';
     const cqState = $('#radeCqState');
     if (cqState) {
       const loaded = !!state.rade.cq?.loadedName;
@@ -2644,6 +2647,7 @@
     setText('radeSnr', enabled && state.rade.sync ? `${state.rade.snr >= 0 ? '+' : ''}${state.rade.snr.toFixed(1)} dB` : '—');
     setText('radeFreqOffset', enabled ? `${state.rade.freqOffset >= 0 ? '+' : ''}${state.rade.freqOffset.toFixed(1)} Hz` : '—');
     setText('radeCallsign', state.rade.callsign || '—');
+    updateCqRecordUi();
   }
 
   async function syncRadeMessage() {
@@ -3435,6 +3439,8 @@
 
   const CQ_DB_NAME = 'shackcore-cq';
   const CQ_DB_STORE = 'files';
+  const CQ_RECORD_MAX_SECONDS = 45;
+  const CQ_RECORD_STOP_MARGIN_MS = 200;
   let cqDbPromise = null;
 
   function openCqDb() {
@@ -3482,6 +3488,295 @@
     });
   }
 
+  function formatCqRecordClock(seconds) {
+    const total = Math.max(0, Math.min(CQ_RECORD_MAX_SECONDS, Math.floor(Number(seconds) || 0)));
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  }
+
+  function cqRecordFileName() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `CQ-voice-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.mp3`;
+  }
+
+  function setCqRecordStatus(text, kind = '') {
+    const el = $('#cqRecordState');
+    if (!el) return;
+    const value = String(text ?? '');
+    if (el.textContent !== value) el.textContent = value;
+    el.classList.toggle('live', kind === 'live');
+    el.classList.toggle('error', kind === 'error');
+    el.classList.toggle('ok', kind === 'ok');
+    if (kind !== 'error') el.title = '';
+  }
+
+  function updateCqRecordUi() {
+    const rec = state.cqRec;
+    const recording = rec.phase === 'recording';
+    const converting = rec.phase === 'converting';
+    const idle = rec.phase === 'idle';
+    const btn = $('#cqRecordCq');
+    if (btn) {
+      btn.disabled = isGuest() || (idle && (!!state.rade.pttActive || !!state.rade.cq?.active)) || converting;
+      btn.classList.toggle('recording', recording);
+      btn.classList.toggle('converting', converting);
+      btn.setAttribute('aria-pressed', recording ? 'true' : 'false');
+    }
+    const key = recording ? 'ARRÊTER' : converting ? 'CONVERSION…' : 'ENREGISTRER CQ';
+    if (key !== rec.uiKey) {
+      rec.uiKey = key;
+      const label = $('#cqRecordLabel');
+      if (label) label.textContent = key;
+      if (btn) btn.title = recording ? 'ARRÊTER' : converting ? 'CONVERSION…' : 'Enregistrer un CQ au microphone (45 s max)';
+    }
+    const locked = !idle;
+    for (const sel of ['#cqLocalFile', '#cqRefresh', '#cqLoadedPlay', '#cqLoadedClear']) {
+      const el = $(sel);
+      if (el) el.disabled = locked;
+    }
+  }
+
+  function clearCqRecordTimers() {
+    const rec = state.cqRec;
+    if (rec.tick) { clearInterval(rec.tick); rec.tick = null; }
+    if (rec.autoStop) { clearTimeout(rec.autoStop); rec.autoStop = null; }
+  }
+
+  function releaseCqRecordStream() {
+    const rec = state.cqRec;
+    if (rec.stream) {
+      if (rec.ownsStream) {
+        try { rec.stream.getTracks().forEach((track) => track.stop()); } catch (_) {}
+      }
+      rec.stream = null;
+    }
+    rec.ownsStream = false;
+  }
+
+  function updateCqRecordingClock() {
+    const rec = state.cqRec;
+    if (rec.phase !== 'recording') return;
+    const elapsed = Math.min(CQ_RECORD_MAX_SECONDS, (Date.now() - rec.startedAt) / 1000);
+    setCqRecordStatus(`REC ${formatCqRecordClock(elapsed)} / ${formatCqRecordClock(CQ_RECORD_MAX_SECONDS)}`, 'live');
+  }
+
+  async function startCqRecording() {
+    const rec = state.cqRec;
+    if (rec.phase !== 'idle' || isGuest()) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCqRecordStatus('Capture microphone non disponible (HTTP non sécurisé ?).', 'error');
+      return;
+    }
+    if (!window.MediaRecorder) {
+      setCqRecordStatus('Enregistreur audio non pris en charge par ce navigateur.', 'error');
+      return;
+    }
+    if (state.rade.pttActive || state.rade.cq?.active) return;
+    try {
+      const micId = $('#audioMicDevice')?.value || state.txAudio.micId || '';
+      const constraints = {
+        audio: {
+          ...(micId ? { deviceId: { exact: micId } } : {}),
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 1,
+        },
+        video: false,
+      };
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err) {
+        if (!micId || !/Overconstrained|NotFound|DevicesNotFound|NotReadable/i.test(err.name || '')) throw err;
+        const fallback = { ...constraints, audio: { ...constraints.audio } };
+        delete fallback.audio.deviceId;
+        stream = await navigator.mediaDevices.getUserMedia(fallback);
+      }
+      grantAudioConsent();
+      if (!state.cqOpen) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      rec.stream = stream;
+      rec.ownsStream = true;
+      const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+      const mime = types.find((t) => window.MediaRecorder.isTypeSupported?.(t)) || '';
+      const options = mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 };
+      const recorder = new MediaRecorder(stream, options);
+      rec.mediaRecorder = recorder;
+      const isCurrent = () => state.cqRec.mediaRecorder === recorder;
+      rec.chunks = [];
+      rec.mime = recorder.mimeType || mime || 'audio/webm';
+      rec.startedAt = Date.now();
+      rec.phase = 'recording';
+      rec.aborted = false;
+      recorder.ondataavailable = (e) => { if (isCurrent() && e.data && e.data.size) rec.chunks.push(e.data); };
+      recorder.onerror = (e) => {
+        if (!isCurrent()) return;
+        const detail = e?.error?.message || '';
+        toast('Erreur enregistreur : ' + (detail || 'inconnue'), 'error', 5000);
+        rec.phase = 'idle';
+        clearCqRecordTimers();
+        releaseCqRecordStream();
+        rec.mediaRecorder = null;
+        rec.chunks = [];
+        setCqRecordStatus('Erreur enregistreur :', 'error');
+        const el = $('#cqRecordState'); if (el) el.title = detail;
+        updateCqRecordUi();
+        updateRadeTxUi();
+      };
+      recorder.onstop = () => {
+        if (!isCurrent()) return;
+        finalizeCqRecording().catch((err) => failCqRecording(err));
+      };
+      recorder.start(1000);
+      rec.tick = setInterval(updateCqRecordingClock, 200);
+      rec.autoStop = setTimeout(() => stopCqRecording(), Math.max(1, CQ_RECORD_MAX_SECONDS * 1000 - CQ_RECORD_STOP_MARGIN_MS));
+      updateCqRecordUi();
+      updateRadeTxUi();
+      updateCqRecordingClock();
+    } catch (err) {
+      const detail = err?.message || String(err || '');
+      toast('Enregistrement impossible : ' + detail, 'error', 5000);
+      rec.phase = 'idle';
+      rec.mediaRecorder = null;
+      rec.chunks = [];
+      clearCqRecordTimers();
+      releaseCqRecordStream();
+      setCqRecordStatus('Enregistrement impossible :', 'error');
+      const el = $('#cqRecordState'); if (el) el.title = detail;
+      updateCqRecordUi();
+      updateRadeTxUi();
+    }
+  }
+
+  function stopCqRecording() {
+    const rec = state.cqRec;
+    if (rec.phase !== 'recording') return;
+    rec.phase = 'converting';
+    clearCqRecordTimers();
+    setCqRecordStatus('CONVERSION…', 'live');
+    updateCqRecordUi();
+    updateRadeTxUi();
+    try {
+      rec.mediaRecorder?.stop();
+    } catch (err) {
+      failCqRecording(err);
+    }
+  }
+
+  function abortCqRecording() {
+    const rec = state.cqRec;
+    if (rec.phase === 'recording') {
+      rec.aborted = true;
+      rec.phase = 'idle';
+      clearCqRecordTimers();
+      try { rec.mediaRecorder?.stop(); } catch (_) {}
+      rec.mediaRecorder = null;
+      rec.chunks = [];
+      releaseCqRecordStream();
+      setCqRecordStatus('', '');
+      updateCqRecordUi();
+      updateRadeTxUi();
+    }
+  }
+
+  async function convertCqRecording(blob) {
+    const res = await fetch('/api/recorder/convert', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', 'X-ShackCore-Tab': authTabId() },
+      body: blob,
+    });
+    if (!res.ok) {
+      let msg = 'Conversion MP3 impossible.';
+      try { const data = await res.json(); msg = data.error || msg; } catch (_) {}
+      throw new Error(msg);
+    }
+    return res.blob();
+  }
+
+  async function decodeCqRecordingDuration(bytes) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return 0;
+    const ctx = new Ctx();
+    try {
+      const buffer = await ctx.decodeAudioData(bytes.slice(0));
+      return buffer.duration;
+    } finally {
+      try { await ctx.close(); } catch (_) {}
+    }
+  }
+
+  async function finalizeCqRecording() {
+    const rec = state.cqRec;
+    if (rec.phase !== 'converting') return;
+    const chunks = rec.chunks.slice();
+    const mime = rec.mime || 'audio/webm';
+    const elapsed = (Date.now() - rec.startedAt) / 1000;
+    rec.chunks = [];
+    rec.mediaRecorder = null;
+    clearCqRecordTimers();
+    releaseCqRecordStream();
+    if (rec.aborted) {
+      rec.phase = 'idle';
+      updateCqRecordUi();
+      updateRadeTxUi();
+      return;
+    }
+    const blob = new Blob(chunks, { type: mime });
+    if (!blob.size) {
+      rec.phase = 'idle';
+      setCqRecordStatus('Enregistrement vide : aucun audio capturé.', 'error');
+      updateCqRecordUi();
+      updateRadeTxUi();
+      return;
+    }
+    try {
+      const mp3 = await convertCqRecording(blob);
+      const bytes = await mp3.arrayBuffer();
+      let duration = elapsed;
+      const decoded = await decodeCqRecordingDuration(bytes);
+      if (decoded > 0) duration = decoded;
+      if (duration > 45.05) {
+        const error = new Error(`durée ${duration.toFixed(1)} s`);
+        error.cqTooLong = true;
+        error.cqDuration = duration;
+        throw error;
+      }
+      const name = cqRecordFileName();
+      await commitRadeCq({ name, type: 'audio/mpeg', bytes, duration, buffer: null });
+      rec.phase = 'idle';
+      setCqRecordStatus('CQ vocal enregistré.', 'ok');
+      updateCqRecordUi();
+      updateRadeTxUi();
+    } catch (err) {
+      failCqRecording(err);
+    }
+  }
+
+  function failCqRecording(err) {
+    const rec = state.cqRec;
+    rec.phase = 'idle';
+    rec.mediaRecorder = null;
+    rec.chunks = [];
+    clearCqRecordTimers();
+    releaseCqRecordStream();
+    if (err?.cqTooLong) {
+      const seconds = Number(err.cqDuration) || 0;
+      const msg = `CQ refusé : durée ${seconds.toFixed(1)} s (maximum 45 s).`;
+      toast(msg, 'error', 5000);
+      setCqRecordStatus(msg, 'error');
+    } else {
+      const detail = err?.message || String(err || '');
+      toast('Conversion MP3 impossible : ' + detail, 'error', 5000);
+      setCqRecordStatus('Conversion MP3 impossible :', 'error');
+      const el = $('#cqRecordState'); if (el) el.title = detail;
+    }
+    updateCqRecordUi();
+    updateRadeTxUi();
+  }
+
   function renderCqLoaded() {
     const cq = state.rade.cq;
     const box = $('#cqLoaded');
@@ -3526,6 +3821,7 @@
   }
 
   async function playLoadedCq() {
+    if (state.cqRec.phase !== 'idle') return;
     if (!state.rade.enabled) {
       await enableRade();
       if (!state.rade.enabled) return;
@@ -3593,11 +3889,14 @@
     state.cqOpen = true;
     overlay.hidden = false;
     raiseFloatingWindow(overlay.querySelector('.floating-window'));
+    if (state.cqRec.phase === 'idle') setCqRecordStatus('', '');
+    updateCqRecordUi();
     refreshCqFiles();
   }
 
   function closeCqWindow() {
     if (!state.cqOpen) return;
+    abortCqRecording();
     state.cqOpen = false;
     const overlay = $('#cqOverlay');
     if (overlay) overlay.hidden = true;
@@ -3605,6 +3904,7 @@
   }
 
   async function chooseCqUrl(name, url) {
+    if (state.cqRec.phase !== 'idle') return;
     try {
       const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -3616,7 +3916,30 @@
     }
   }
 
+  async function commitRadeCq({ name, type, bytes, duration, buffer = null }) {
+    const cq = state.rade.cq;
+    cq.buffer = buffer;
+    cq.loadedName = name;
+    cq.loadedType = type || 'audio/mpeg';
+    cq.bytes = bytes;
+    cq.duration = Number(duration) || 0;
+    renderCqLoaded();
+    updateRadeTxUi();
+    try {
+      await cqDbPut({
+        name: cq.loadedName,
+        type: cq.loadedType,
+        duration: cq.duration,
+        bytes: bytes.slice(0),
+        savedAt: Date.now(),
+      });
+    } catch (err) {
+      toast('CQ chargé pour cette session, mais non mémorisé : ' + (err.message || err), 'warn', 5000);
+    }
+  }
+
   async function loadRadeCq(file) {
+    if (state.cqRec.phase !== 'idle') return;
     if (!/\.(mp3|wav)$/i.test(file.name) && !/mpeg|mp3|wav|x-wav/i.test(file.type || '')) {
       toast('Fichier CQ : MP3 ou WAV attendu.', 'error');
       return;
@@ -3637,19 +3960,7 @@
         toast(`CQ refusé : durée ${buffer.duration.toFixed(1)} s (maximum 45 s).`, 'error', 5000);
         return;
       }
-      const cq = state.rade.cq;
-      cq.buffer = buffer;
-      cq.loadedName = file.name;
-      cq.loadedType = file.type || 'audio/mpeg';
-      cq.bytes = raw.slice(0);
-      cq.duration = buffer.duration;
-      try {
-        await cqDbPut({ name: file.name, type: cq.loadedType, duration: buffer.duration, bytes: raw.slice(0), savedAt: Date.now() });
-      } catch (err) {
-        toast('CQ chargé pour cette session, mais non mémorisé : ' + (err.message || err), 'warn', 5000);
-      }
-      renderCqLoaded();
-      updateRadeTxUi();
+      await commitRadeCq({ name: file.name, type: file.type || 'audio/mpeg', bytes: raw.slice(0), duration: buffer.duration, buffer });
       startRadeCq(buffer);
       closeCqWindow();
     } catch (err) {
@@ -4661,6 +4972,9 @@
       }
       openCqWindow();
     });
+    $('#radeKeyer')?.addEventListener('click', () => {
+      if (!state.rade.cq.active) openCqWindow();
+    });
     $('#radeCqPick')?.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!state.rade.cq.active) openCqWindow();
@@ -4675,6 +4989,10 @@
     $('#cqOverlay')?.addEventListener('click', (e) => { if (e.target === $('#cqOverlay')) closeCqWindow(); });
     $('#cqRefresh')?.addEventListener('click', () => refreshCqFiles());
     $('#cqLocalFile')?.addEventListener('click', () => $('#radeCqFile')?.click());
+    $('#cqRecordCq')?.addEventListener('click', () => {
+      if (state.cqRec.phase === 'recording') stopCqRecording();
+      else if (state.cqRec.phase === 'idle') void startCqRecording();
+    });
     $('#cqLoadedPlay')?.addEventListener('click', () => playLoadedCq());
     $('#cqLoadedClear')?.addEventListener('click', () => clearRadeCq());
     $('#radeMonitor')?.addEventListener('click', () => setRadeMonitor(!state.rade.monitor));
@@ -8208,7 +8526,7 @@
     disableGuestSelector('#potAf, #potPower, #potMic, #txPower, #txUsbAf, #txComp, #txMon, #txVox, #txAntiVox, #txVoxDelay, #txKeyer, #txPitch');
     disableGuestSelector('#audioGoTx, #audioTxEnable, #audioTxDisable, #audioTxGain, #audioTxVolume, #audioTxPtt');
     disableGuestSelector('#beepRogerBtn, #voiceProfileBtn, #diffusionBtn, #diffusionStop, #diffusionFile, #diffusionFile');
-    disableGuestSelector('#radeCq, #radeCqPick, #radeMessage');
+    disableGuestSelector('#radeCq, #radeCqPick, #radeMessage, #radeKeyer, #cqRecordCq');
     disableGuestSelector('#mercuryStart, #mercuryStop, #mercuryConnect, #mercuryDisconnect, #mercuryListen, #mercuryCq, #mercurySend, #mercuryAbort, #mercuryPeer, #mercuryBandwidth, #mercuryText');
     disableGuestSelector('#cwSend, #cwStop, #rttySend, #rttyStop, #rttyDiddle, #sstvSend, #sstvStop, #js8Send, #js8Stop, #js8Cq, #js8Hb, #js8Msg, #js8Snr, #js8Grid, #js8AutoAck');
     disableGuestSelector('.cw-tx-card button, .cw-tx-card input, .cw-tx-card select, .cw-tx-card textarea, .js8-tx-card button, .js8-tx-card input, .js8-tx-card select, .js8-tx-card textarea, .sstv-tx-card button, .sstv-tx-card input, .sstv-tx-card select, .sstv-tx-card textarea, .mercury-session-card button, .mercury-session-card input, .mercury-session-card select, .mercury-session-card textarea, #audioTxCard button, #audioTxCard input, #audioTxCard select, #audioTxCard textarea');
