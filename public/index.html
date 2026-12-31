@@ -1226,7 +1226,13 @@
             <button id="cwClear" class="cw-mini">EFFACER</button>
           </span>
         </div>
-        <pre class="cw-decoded" id="cwDecoded" aria-live="polite"></pre>
+        <div class="cw-decode-split" id="cwDecodeSplit">
+          <pre class="cw-decoded" id="cwDecoded" aria-live="polite"></pre>
+          <div class="cw-multi-panel" id="cwMultiPanel" hidden>
+            <div class="cw-multi-head"><span>SIGNAL 2</span><span id="cwMultiPitchLabel">1000 Hz</span></div>
+          </div>
+          <pre class="cw-decoded cw-decoded-second" id="cwDecoded2" aria-live="polite"></pre>
+        </div>
         <div class="cw-decode-status">
           <span id="cwTone" class="cw-state">EN ATTENTE</span>
           <span id="cwWpm">~20 WPM</span>
@@ -1241,10 +1247,6 @@
           <input id="cwMultiPitch" type="number" min="400" max="1200" step="10" value="1000" disabled>
           <button id="cwMultiScan" class="cw-mini" type="button" disabled>SCAN</button>
           <span id="cwMultiState" class="cw-state">—</span>
-        </div>
-        <div class="cw-multi-panel" id="cwMultiPanel" hidden>
-          <div class="cw-multi-head"><span>SIGNAL 2</span><span id="cwMultiPitchLabel">1000 Hz</span></div>
-          <pre class="cw-decoded cw-decoded-second" id="cwDecoded2" aria-live="polite"></pre>
         </div>
       </section>
 
@@ -1500,7 +1502,7 @@
           <h3 id="sstvRxTitle">IMAGE REÇUE</h3>
           <span id="sstvRxState">EN ATTENTE</span>
         </div>
-        <canvas id="sstvRxCanvas" width="640" height="496"></canvas>
+        <canvas id="sstvRxCanvas" width="640" height="496" role="button" tabindex="0" aria-label="Image SSTV reçue — cliquer pour agrandir" title="Cliquer pour afficher l’image en grand"></canvas>
         <div class="sstv-slant-row">
           <label for="sstvSlant">SLANT</label>
           <input id="sstvSlant" type="range" min="-80" max="80" step="1" value="0">
@@ -1657,7 +1659,7 @@
         <span class="cw-kicker">IMAGE SSTV</span>
         <h2 id="sstvPreviewTitle">APERÇU</h2>
       </div>
-      <div class="sstv-preview-nav">
+      <div class="sstv-preview-nav" id="sstvPreviewNav">
         <button class="cw-mini" id="sstvPreviewPrev" type="button" aria-label="Image précédente" title="Image précédente">◀</button>
         <span id="sstvPreviewPosition">—</span>
         <button class="cw-mini" id="sstvPreviewNext" type="button" aria-label="Image suivante" title="Image suivante">▶</button>

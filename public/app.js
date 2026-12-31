@@ -495,6 +495,7 @@
       serverRx: false, serverTimer: null, serverSeq: 0, serverRows: 0, saveNoticeUntil: 0,
       galleryOpen: false, galleryImages: [], galleryTotal: 0, galleryRole: '', galleryCanDelete: false,
       gallerySessionOnly: false, galleryDir: '', galleryIndex: -1, galleryLoading: false,
+      previewMode: null, rxPreviewTimer: null, rxComplete: false,
       txOpen: false, txImages: [], txTotal: 0, txDir: '', txLoading: false, txImporting: false,
       txEdit: { template: 'call', text: '', textPos: 'top', rotation: 0, zoom: 1, panX: 0.5, panY: 0.5 },
     },
@@ -604,6 +605,12 @@
           e.stopImmediatePropagation();
           closeSstvTxLibrary();
         }
+        return;
+      }
+      if (state.sstv.previewMode === 'rx' && e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        closeSstvPreview();
         return;
       }
       if (state.sstv.galleryOpen) {
@@ -730,6 +737,10 @@
         e.preventDefault();
         openSstvPreview(Number(open.dataset.galleryOpen));
       }
+    });
+    $('#sstvRxCanvas')?.addEventListener('click', openSstvRxPreview);
+    $('#sstvRxCanvas')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSstvRxPreview(); }
     });
     $('#sstvPreviewClose')?.addEventListener('click', closeSstvPreview);
     $('#sstvPreviewOverlay')?.addEventListener('click', (e) => { if (e.target === e.currentTarget) closeSstvPreview(); });
@@ -906,6 +917,13 @@
     if (!overlay) return;
     const host = typeof hostSelector === 'string' ? $(hostSelector) : hostSelector;
     if (!host) return;
+    // Les modes sont désormais intégrés : leur ancienne surcouche est masquée.
+    // Une sous-fenêtre libre ne doit pas être déplacée dans un hôte caché.
+    if (host.hidden || host.getClientRects().length === 0) {
+      if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
+      overlay.classList.remove('contained-layer');
+      return;
+    }
     if (overlay.parentElement !== host) host.appendChild(overlay);
     overlay.classList.add('contained-layer');
   }
@@ -1591,6 +1609,7 @@
     const canvas = $('#sstvRxCanvas');
     if (!canvas) return;
     state.sstv.rxOriginal = img;
+    state.sstv.rxComplete = false;
     renderSstvReceivedImage();
     setText('sstvRxState', `SIGNAL SERVEUR · ${img.rows} lignes`);
     setText('sstvRxMode', img.name);
@@ -1602,6 +1621,7 @@
     const canvas = $('#sstvRxCanvas');
     if (!canvas) return;
     state.sstv.rxOriginal = img;
+    state.sstv.rxComplete = complete;
     const hasAuto = Object.prototype.hasOwnProperty.call(img, 'autoSlant');
     const slant = clamp(Number(img.autoSlant) || 0, -80, 80);
     state.sstv.slantPx = slant;
@@ -1638,6 +1658,7 @@
     }
     ctx.putImageData(imageData, 0, 0);
     state.sstv.rxImage = { canvas, width, height, mode: img.mode, name: img.name };
+    if (state.sstv.previewMode === 'rx') scheduleSstvRxPreviewUpdate();
   }
 
 
@@ -1844,10 +1865,69 @@
 
   function closeSstvPreview() {
     state.sstv.galleryIndex = -1;
+    state.sstv.previewMode = null;
+    if (state.sstv.rxPreviewTimer) {
+      clearTimeout(state.sstv.rxPreviewTimer);
+      state.sstv.rxPreviewTimer = null;
+    }
     const overlay = $('#sstvPreviewOverlay');
     if (overlay) overlay.hidden = true;
     const image = $('#sstvPreviewImage');
     if (image) image.src = '';
+  }
+
+  function scheduleSstvRxPreviewUpdate() {
+    if (state.sstv.previewMode !== 'rx' || state.sstv.rxPreviewTimer) return;
+    state.sstv.rxPreviewTimer = setTimeout(() => {
+      state.sstv.rxPreviewTimer = null;
+      updateSstvRxPreview();
+    }, 150);
+  }
+
+  function updateSstvRxPreview() {
+    if (state.sstv.previewMode !== 'rx') return;
+    const overlay = $('#sstvPreviewOverlay');
+    const canvas = $('#sstvRxCanvas');
+    const img = state.sstv.rxOriginal;
+    if (!overlay || !canvas || !img) return;
+    const image = $('#sstvPreviewImage');
+    if (image) {
+      image.src = canvas.toDataURL('image/png');
+      image.alt = `Image SSTV ${state.sstv.rxComplete ? 'reçue' : 'en cours'}`;
+    }
+    setText('sstvPreviewTitle', state.sstv.rxComplete ? 'IMAGE REÇUE' : 'RÉCEPTION EN COURS');
+    const meta = $('#sstvPreviewMeta');
+    if (meta) {
+      const mode = $('#sstvRxMode')?.textContent || img.name || '—';
+      const progress = $('#sstvProgress')?.textContent || '';
+      meta.textContent = `${state.sstv.rxComplete ? 'Image reçue' : 'Image en cours de réception'} · ${mode} · ${progress}`;
+    }
+    const nav = $('#sstvPreviewNav'); if (nav) nav.hidden = true;
+    const download = $('#sstvPreviewDownload'); if (download) download.hidden = true;
+    const del = $('#sstvPreviewDelete'); if (del) del.hidden = true;
+  }
+
+  function openSstvRxPreview() {
+    if (!state.sstv.open) return;
+    const canvas = $('#sstvRxCanvas');
+    if (!canvas || !state.sstv.rxOriginal) return;
+    const overlay = $('#sstvPreviewOverlay');
+    if (!overlay) return;
+    if (state.sstv.rxPreviewTimer) {
+      clearTimeout(state.sstv.rxPreviewTimer);
+      state.sstv.rxPreviewTimer = null;
+    }
+    state.sstv.previewMode = 'rx';
+    state.sstv.galleryIndex = -1;
+    const nav = $('#sstvPreviewNav'); if (nav) nav.hidden = true;
+    const download = $('#sstvPreviewDownload'); if (download) download.hidden = true;
+    const del = $('#sstvPreviewDelete'); if (del) del.hidden = true;
+    const prev = $('#sstvPreviewPrev'); if (prev) prev.disabled = true;
+    const next = $('#sstvPreviewNext'); if (next) next.disabled = true;
+    containMediaOverlay(overlay, '#sstvOverlay');
+    overlay.hidden = false;
+    raiseFloatingWindow(overlay.querySelector('.floating-window'));
+    updateSstvRxPreview();
   }
 
   function updateSstvGalleryPreview() {
@@ -1856,6 +1936,11 @@
     const img = images[index];
     const overlay = $('#sstvPreviewOverlay');
     if (!img || !overlay) { closeSstvPreview(); return; }
+    state.sstv.previewMode = 'gallery';
+    if (state.sstv.rxPreviewTimer) {
+      clearTimeout(state.sstv.rxPreviewTimer);
+      state.sstv.rxPreviewTimer = null;
+    }
     const image = $('#sstvPreviewImage');
     if (image) {
       image.src = sstvGalleryFileUrl(img.name);
@@ -1868,8 +1953,10 @@
       const dims = img.width && img.height ? `${img.width}×${img.height}` : 'dimensions inconnues';
       meta.textContent = `${img.name} · ${sstvGalleryDate(img.mtime)} · ${dims} · ${sstvGallerySize(img.size)}`;
     }
+    const nav = $('#sstvPreviewNav'); if (nav) nav.hidden = false;
     const download = $('#sstvPreviewDownload');
     if (download) {
+      download.hidden = false;
       download.href = sstvGalleryFileUrl(img.name, true);
       download.setAttribute('download', img.name);
     }
@@ -8489,6 +8576,8 @@
     if (scan) scan.disabled = !m.enabled;
     const panel = $('#cwMultiPanel');
     if (panel) panel.hidden = !m.enabled;
+    const second = $('#cwDecoded2');
+    if (second) second.hidden = !m.enabled;
     const label = $('#cwMultiPitchLabel');
     if (label) label.textContent = `${cwMultiPitchValue()} Hz`;
     const stateEl = $('#cwMultiState');
@@ -8924,8 +9013,7 @@
     }
     if (multiBar) {
       const decodeCard = overlay?.querySelector('.cw-decode-card');
-      const panel = $('#cwMultiPanel');
-      if (decodeCard && panel) decodeCard.insertBefore(multiBar, panel);
+      if (decodeCard) decodeCard.appendChild(multiBar);
     }
     if (rowActions) overlay?.querySelector('.cw-macro-tools')?.appendChild(rowActions);
     if (integrated) integrated.hidden = true;
