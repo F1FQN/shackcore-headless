@@ -2,11 +2,11 @@
 <html lang="pt">
 <head>
 <meta charset="utf-8">
-<title>ShackCore — Manual do utilizador 1.0.45</title>
+<title>ShackCore — Manual do utilizador 1.0.48</title>
 <meta name="author" content="F1FQN">
-<meta name="description" content="ShackCore 1.0.45 complete manual">
+<meta name="description" content="ShackCore 1.0.48 complete manual">
 <link rel="stylesheet" href="manual.css">
-<style>@page { @bottom-left { content: "ShackCore 1.0.45 — PC Linux / Raspberry Pi — Manual do utilizador"; } }</style>
+<style>@page { @bottom-left { content: "ShackCore 1.0.48 — PC Linux / Raspberry Pi — Manual do utilizador"; } }</style>
 </head>
 <body>
 <div class="cover">
@@ -18,11 +18,11 @@
   <h1>Pilotar a estação<br>com ShackCore</h1>
   <p class="lead">Instalação, configuração no terminal, ligação CAT/USB, HTTPS e áudio seguro, interface web, CW, RTTY, SSTV, JS8, Mercury, FreeDV RADE V1/V2, FreeDV Reporter, frequências de chamada e resolução de problemas.</p>
   <div class="warning"><b>Transmissão real.</b> ShackCore controla um transmissor. Verifique a antena, a frequência, a potência e a presença de um operador antes de transmitir.</div>
-  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versão <b>1.0.45</b></span><span>Edição <b>dezembro de 2026</b></span><span><b>F1FQN</b></span></div>
+  <div class="edition"><span><b>PC Linux · Raspberry Pi</b></span><span>Versão <b>1.0.48</b></span><span>Edição <b>dezembro de 2026</b></span><span><b>F1FQN</b></span></div>
 </div>
 <main class="manual">
 <h1 id="sobre-este-manual">Sobre este manual</h1>
-<p>Este manual descreve o <strong>ShackCore 1.0.45</strong>, software de controlo remoto para transcetores compatíveis com o protocolo CAT / CI-V da ICOM. O servidor funciona em Linux (PC x86_64 ou Raspberry Pi); as versões Windows e macOS estão em desenvolvimento. A configuração inicial é feita no terminal e a utilização num navegador.</p>
+<p>Este manual descreve o <strong>ShackCore 1.0.48</strong>, software de controlo remoto para transcetores compatíveis com o protocolo CAT / CI-V da ICOM. O servidor funciona em Linux (PC x86_64 ou Raspberry Pi); as versões Windows e macOS estão em desenvolvimento. A configuração inicial é feita no terminal e a utilização num navegador.</p>
 <p><strong>Design: Patrick F1FQN</strong><br />
 <strong>Assistência IA: DeepSeek Flash</strong><br />
 <strong>Bugs e sugestões: radio.f1fqn@gmail.com</strong><br />
@@ -43,14 +43,14 @@
 <li><a href="#https-reseau-audio">HTTPS, rede e áudio</a> <span class="toc-page">15</span></li>
 <li><a href="#interface-navigateur">Interface do navegador</a> <span class="toc-page">18</span></li>
 <li><a href="#modes">Modos de trabalho</a> <span class="toc-page">23</span></li>
-<li><a href="#frequences">Frequências de chamada</a> <span class="toc-page">31</span></li>
-<li><a href="#reglages-aide">Definições, ajuda e atalhos</a> <span class="toc-page">34</span></li>
-<li><a href="#fichiers-maintenance">Ficheiros, paragem e manutenção</a> <span class="toc-page">36</span></li>
-<li><a href="#depannage">Resolução de problemas</a> <span class="toc-page">38</span></li>
-<li><a href="#securite">Perfis de utilização: operador e SWL</a> <span class="toc-page">40</span></li>
-<li><a href="#credits">Créditos e licenças</a> <span class="toc-page">44</span></li>
-<li><a href="#raspberry-pi">Instalação e configuração no Raspberry Pi</a> <span class="toc-page">45</span></li>
-<li><a href="#annexes">Anexo — Windows e macOS</a> <span class="toc-page">50</span></li>
+<li><a href="#frequences">Frequências de chamada</a> <span class="toc-page">32</span></li>
+<li><a href="#reglages-aide">Definições, ajuda e atalhos</a> <span class="toc-page">35</span></li>
+<li><a href="#fichiers-maintenance">Ficheiros, paragem e manutenção</a> <span class="toc-page">37</span></li>
+<li><a href="#depannage">Resolução de problemas</a> <span class="toc-page">39</span></li>
+<li><a href="#securite">Perfis de utilização: operador e SWL</a> <span class="toc-page">41</span></li>
+<li><a href="#credits">Créditos e licenças</a> <span class="toc-page">45</span></li>
+<li><a href="#raspberry-pi">Instalação e configuração no Raspberry Pi</a> <span class="toc-page">46</span></li>
+<li><a href="#annexes">Anexo — Windows e macOS</a> <span class="toc-page">51</span></li>
 </ol>
 <h1 id="presentation">1. Apresentação</h1>
 <h2 id="11-shackcore">1.1 ShackCore</h2>
@@ -86,7 +86,7 @@
 <li>AUDIO e MENU integrados no ecrã principal, com perfis de voz e BEEP ROGER; o BIP ROGER só está ativo em LSB, USB, AM e FM;</li>
 <li>graduações dos espetros CW, RTTY, SSTV, JS8 e RADE alinhadas com o espetro principal;</li>
 <li>modo CW integrado no ecrã principal com o scope RF original;</li>
-<li>janelas de modo RTTY, SSTV, JS8, Mercury e RADE integradas no ecrã e barras de ferramentas LOG / MACROS / AJUDA;</li>
+<li>todos os modos CW, RTTY, JS8, SSTV, Mercury e RADE V1/V2 integrados no ecrã principal com o scope RF original, apresentação compacta e rail de ações LOG/MACROS/AJUDA;</li>
 <li>PTT e microfone Bluetooth (INRICO B01/B02) via HFP/SPP ou relé no PC do navegador;</li>
 <li>subjanelas flutuantes JS8 Inbox e FreeDV Reporter; a janela CQ de RADE fica dentro da área RADE;</li>
 <li>bloco DEFINIÇÕES com faders horizontais de precisão, incluindo GANHO MICRO USB (MICGAIN) e POTÊNCIA TX;</li>
@@ -98,7 +98,7 @@
 <li>livro de registo QSO persistente, importação/exportação ADIF e macros por modo;</li>
 <li>RTTY: perfis de demodulação, segundo descodificador e AFC contínuo;</li>
 <li>SSTV: gravação automática no servidor e correção automática de inclinação;</li>
-<li>JS8: receção simultânea no servidor dos cinco submodos; registo ampliado em MESSAGES e janela com deslocamento único;</li>
+<li>JS8: receção simultânea no servidor dos cinco submodos; os registos MESSAGES e STATIONS deslocam-se internamente;</li>
 <li>RADE V2 em USB, registo QSO a partir do FreeDV Reporter e filtros/pré-amplificador/atenuador por CI-V direto;</li>
 <li>gravador de áudio MP3 mono, incluindo descodificação RADE;</li>
 <li>transmitir um ficheiro WAV ou MP3, com STOP;</li>
@@ -161,7 +161,7 @@
 <h2 id="21-pre-requisitos">2.1 Pré-requisitos</h2>
 <ul>
 <li>PC Linux x86_64 ou Raspberry Pi (ver anexo);</li>
-<li>Hamlib 5 com suporte multicast, incluído na AppImage 1.0.45;</li>
+<li>Hamlib 5 com suporte multicast, incluído na AppImage 1.0.48;</li>
 <li><code>ffmpeg</code> para gravador MP3;</li>
 <li>cabo USB de boa qualidade, de preferência blindado, com ferrites de clip possíveis em cada extremidade;</li>
 <li>PulseAudio ou PipeWire com <code>parec</code> e <code>pacat</code> para a ponte de áudio;</li>
@@ -180,14 +180,14 @@ ls -l /dev/ttyUSB* /dev/ttyACM* 2&gt;/dev/null
 arecord -l
 </code></pre>
 <h2 id="22-instalacao">2.2 Instalação</h2>
-<pre><code class="language-bash">unzip ShackCore_Headless_1.0.45.zip
-cd ShackCore_Headless_1.0.45
-chmod +x ShackCore_Headless_1.0.45 ShackCore_Headless_1.0.45.AppImage
-./ShackCore_Headless_1.0.45
+<pre><code class="language-bash">unzip ShackCore_Headless_1.0.48.zip
+cd ShackCore_Headless_1.0.48
+chmod +x ShackCore_Headless_1.0.48 ShackCore_Headless_1.0.48.AppImage
+./ShackCore_Headless_1.0.48
 </code></pre>
-<p>O lançador <code>ShackCore_Headless_1.0.45</code> força a operação sem FUSE. Arranca em todas as distribuições Linux x86_64, mesmo que o <code>libfuse2</code> não esteja instalado. O AppImage continua disponível para lançamento direto em sistemas equipados com FUSE.</p>
+<p>O lançador <code>ShackCore_Headless_1.0.48</code> força a operação sem FUSE. Arranca em todas as distribuições Linux x86_64, mesmo que o <code>libfuse2</code> não esteja instalado. O AppImage continua disponível para lançamento direto em sistemas equipados com FUSE.</p>
 <p>Lançamento de emergência direto:</p>
-<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.45.AppImage
+<pre><code class="language-bash">APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.48.AppImage
 </code></pre>
 <p>O tempo de execução do Node. js está incluído: o Node não é necessário no sistema.</p>
 <p>Clicar duas vezes em AppImage abre automaticamente uma janela de terminal.
@@ -558,7 +558,7 @@ local para essa pasta. O ficheiro é lido do servidor, descodificado por
 <ul>
 <li>o botão <strong>STOP</strong> interrompe a transmissão e liberta o PTT;</li>
 <li>a transmissão é independente do modo de audição atual;</li>
-<li>também funciona quando a janela RADE está aberta;</li>
+<li>também funciona quando a modo RADE está aberta;</li>
 <li>o ficheiro é reproduzido em mono de 48 kHz para o CODEC;</li>
 <li>o PTT existente e a segurança do servidor permanecem ativos.</li>
 </ul>
@@ -581,17 +581,16 @@ idêntico no canto inferior direito.</p>
 <p>Num servidor headless, a raiz fica guardada no servidor, por predefinição na pasta pessoal da conta de serviço; pode escolher-se um disco externo com <code>SHACKCORE_MEDIA_DIR</code> (por exemplo <code>/mnt/radio/ShackCore</code>). Em modo USB, coloque o AppImage numa pasta chamada <code>ShackCore</code> (ou um ficheiro <code>ShackCore.portable</code> ao lado do AppImage): os média e a configuração passam a ser portáteis, sendo a configuração anterior copiada no primeiro arranque.</p>
 <p>As bibliotecas de média abrem-se dentro da área do modo que as abre (ou do ecrã do transceptor para a difusão), e não como uma sobreposição em ecrã inteiro.</p>
 <h1 id="modes">7. Modos de trabalho</h1>
-<p>No acesso remoto, CW, RTTY, SSTV, JS8 e RADE utilizam a ponte de áudio do servidor para a transmissão; o CODEC USB permanece no PC do servidor.</p>
-<p>As janelas RTTY, SSTV, JS8, Mercury e RADE estão <strong>integradas no ecrã da estação</strong>: já não abrem como modal em ecrã inteiro. O seu conteúdo desloca-se no interior e a interface principal continua acessível. A CW é apresentada diretamente no ecrã principal com o scope RF original, sem janela dedicada. As ações <strong>LOG</strong>, <strong>MACROS</strong> e <strong>AJUDA</strong> estão na barra de ferramentas do modo; a <strong>AJUDA</strong> está sempre presente e o botão <strong>MACROS</strong> só existe em CW, RTTY, JS8 e Mercury.</p>
+<p>Os modos RTTY, SSTV, JS8, Mercury e RADE V1/V2 estão integrados no ecrã principal com CW e o scope RF original. A apresentação compacta cabe num único ecrã: waterfall reduzido, filtros no cabeçalho entre VFO B e os bargrafos e um rail vertical para LOG, MACROS e AJUDA. Não é necessário deslocar a página; apenas os registos de conteúdo se deslocam.</p>
 <h2 id="71-cw">7.1 CW</h2>
 <p><img alt="CW Modo" src="img-pt/cw.png" /></p>
 <ul>
 <li>modo CW integrado no ecrã principal, sem janela dedicada nem segundo espetro;</li>
 <li>scope RF e waterfall originais reduzidos, com graduações finas;</li>
 <li>cabeçalho VFO A/B, bargrafos S-meter / PO / ALC e estado do descodificador;</li>
-<li>barra <strong>SCOPE ORIGINAL</strong> com as teclas do ecrã, depois FIL1/2/3, AUTO, MULTI, 2.º tom, SCAN e LOG / MACROS / AJUDA;</li>
+<li>filtros no cabeçalho entre VFO B e os bargrafos; ações AUTO, MULTI, 2.º tom, SCAN, LOG, MACROS e AJUDA no rail de ações;</li>
 <li>descodificação DeepCW;</li>
-<li><strong>MULTI</strong>: segundo descodificador DeepCW, 2.º tom ajustável ou escolhido por <strong>SCAN</strong>; visualização separada do segundo sinal;</li>
+<li><strong>MULTI</strong>: segundo descodificador DeepCW, 2.º tom ajustável ou escolhido por <strong>SCAN</strong>; o bloco de receção é dividido em dois painéis iguais, cada um com o seu próprio deslocamento;</li>
 <li>velocidade estimada, tom e estado do áudio;</li>
 <li>mensagem, velocidade 10–40 WPM, ENVIAR/STOP e manipulador interno do IC-7300;</li>
 <li>FIL1 (500 Hz por defeito, alargado automaticamente para shifts alargados);</li>
@@ -615,10 +614,11 @@ idêntico no canto inferior direito.</p>
 <li><strong>DATA por predefinição</strong>: LSB-D abaixo de 10 MHz, USB-D acima, <strong>USB-D em 60 m</strong>; o botão DATA permite voltar a LSB/USB;</li>
 <li>NR, NB, entalhe e COMP desativados em DATA e restaurados na saída;</li>
 <li>largura RTTY preservada nas mudanças de banda e entre DATA/SSB;</li>
-<li>barra de ferramentas <strong>LOG / MACROS / AJUDA</strong>.</li>
+<li>rail de ações <strong>LOG / MACROS / AJUDA</strong>.</li>
 </ul>
 <h2 id="73-sstv">7.3 SSTV</h2>
 <p><img alt="Modo SSTV" src="img-pt/sstv.png" /></p>
+<p><img alt="Pré-visualização ampliada da imagem SSTV" src="img-pt/sstv-preview.png" /></p>
 <ul>
 <li>18 modos: Scottie, Martin, Robot, Wraase, Pasokon, PD;</li>
 <li>receção e desmodulação VIS 1200/1500/2300 Hz;</li>
@@ -630,10 +630,11 @@ idêntico no canto inferior direito.</p>
 <li><strong>GRAVAÇÃO AUTOMÁTICA</strong> das imagens recebidas, no servidor;</li>
 <li><strong>GALERIA SSTV</strong>: miniaturas, pré-visualização, navegação, transferência e eliminação pelo proprietário; o SWL só vê a sua sessão;</li>
 <li>correção automática de inclinação;</li>
+<li>ao clicar na imagem recebida (em curso ou concluída) abre-se uma grande janela livre, atualizada durante a receção, com cruz de fecho;</li>
 <li><strong>DATA por predefinição</strong>: LSB-D abaixo de 10 MHz (USB-D em 60 m), USB-D acima; alternância DATA/SSB;</li>
 <li>FIL1 (2400 Hz) por predefinição;</li>
 <li>NR, NB, entalhe e COMP desativados em DATA;</li>
-<li>barra de ferramentas <strong>LOG / AJUDA</strong>.</li>
+<li>rail de ações <strong>LOG / AJUDA</strong>.</li>
 </ul>
 <h3 id="gravacao-automatica-sstv">Gravação automática SSTV</h3>
 <p>O botão <strong>AUTO-SAVE: OFF/ON</strong> ativa a escrita automática de cada imagem
@@ -666,10 +667,10 @@ da inclinação continua disponível; o valor automático é mostrado na janela.
 <li><strong>USB-D em todas as bandas</strong>; botão DATA: USB-D/USB;</li>
 <li>NR, NB, entalhe e COMP desativados em DATA;</li>
 <li>janela integrada com deslocamento único; o registo preenche o bloco MESSAGES e o cabeçalho permanece fixo;</li>
-<li>barra de ferramentas <strong>LOG / MACROS / AJUDA</strong>.</li>
+<li>rail de ações <strong>LOG / MACROS / AJUDA</strong>.</li>
 </ul>
 <h2 id="75-mercury-1928">7.5 Mercury 1.9.28</h2>
-<p><img alt="Mercury Janela" src="img-pt/mercury.png" /></p>
+<p><img alt="Modo Mercury" src="img-pt/mercury.png" /></p>
 <p>Mercury é o modem HF ARQ de código aberto da <strong>Rhizomatica / HERMES</strong>. Ele é
 integrado no servidor sob a forma de um motor nativo acionado pelo seu TNC TCP.</p>
 <ul>
@@ -683,15 +684,15 @@ integrado no servidor sob a forma de um motor nativo acionado pelo seu TNC TCP.<
 <li>CQ, escuta, ligação e mensagens;</li>
 <li><strong>USB-D por predefinição</strong>, alternância DATA/SSB;</li>
 <li>NR, NB, entalhe e COMP desativados em DATA;</li>
-<li>barra de ferramentas <strong>LOG / MACROS / AJUDA</strong>.</li>
+<li>rail de ações <strong>LOG / MACROS / AJUDA</strong>.</li>
 </ul>
-<p>O motor é arrancado a partir da janela Mercury e depois parado quando é
+<p>O motor é arrancado a partir da modo Mercury e depois parado quando é
 fechado. Não usa Qt nem Xvfb: o binário Mercury não tem cabeça.</p>
 <p>Mercury não é compatível com JS8Call: é um transporte ARQ, não um
 rede de mensagens de sinal fraco. Ambas as estações devem usar um
 versão Mercury compatível.</p>
 <h2 id="76-freedv-rade-v1v2">7.6 FreeDV RADE V1/V2</h2>
-<p><img alt="Janela RADE" src="img-pt/rade.png" /></p>
+<p><img alt="Modo RADE" src="img-pt/rade.png" /></p>
 <ul>
 <li>RADE V1: 30 portadoras OFDM, cerca de 2,1 kHz;</li>
 <li>RADE V2: 14 portadoras, cerca de 820 Hz;</li>
@@ -703,7 +704,7 @@ versão Mercury compatível.</p>
 <li>mensagem FreeDV vazia por predefinição;</li>
 <li>keyer CQ de voz gravável (45 s máximo), importação MP3/WAV e biblioteca <code>CQ/tx</code>;</li>
 <li><strong>RX ONLY</strong> bloqueia PTT, espaço, CQ e mensagens;</li>
-<li>barra de ferramentas <strong>LOG / AJUDA</strong>.</li>
+<li>rail de ações <strong>LOG / AJUDA</strong>.</li>
 </ul>
 <p>RADE V1 utiliza <strong>DATA LSB-D</strong> abaixo dos 10 MHz (USB-D em 60 m e acima);
 RADE V2 utiliza <strong>DATA USB-D</strong> em todas as bandas.</p>
@@ -719,7 +720,7 @@ RADE V2 utiliza <strong>DATA USB-D</strong> em todas as bandas.</p>
 <li>botão <strong>LOG</strong> para abrir o livro de registo QSO com os campos pré-preenchidos.</li>
 </ul>
 <p>Quando o modem está ativo, a estação regista-se com:</p>
-<pre><code class="language-text">ShackCore 1.0.45 by &lt;indicatif&gt;
+<pre><code class="language-text">ShackCore 1.0.48 by &lt;indicatif&gt;
 </code></pre>
 <h2 id="78-livro-de-registo-qso-e-macros">7.8 Livro de registo QSO e macros</h2>
 <h3 id="livro-de-registo-qso">Livro de registo QSO</h3>
@@ -734,20 +735,18 @@ RADE V2 utiliza <strong>DATA USB-D</strong> em todas as bandas.</p>
 <ul>
 <li>macros configuráveis para CW, RTTY, JS8 e Mercury;</li>
 <li>variáveis <code>{CALL}</code>, <code>{TO}</code>, <code>{QRA}</code>, <code>{GRID}</code>, <code>{FREQ}</code>, <code>{MODE}</code>, <code>{UTC}</code>, <code>{DATE}</code>, <code>{NAME}</code> e <code>{SERIAL}</code>;</li>
-<li>barra de macros nas janelas CW, RTTY, JS8 e Mercury; o botão <strong>MACROS</strong> da barra de ferramentas abre o editor numa janela flutuante.</li>
+<li>barra de macros nos modos CW, RTTY, JS8 e Mercury; o botão <strong>MACROS</strong> do rail de ações abre o editor numa janela flutuante.</li>
 <li>armazenadas no servidor em <code>config.json</code>, chave <code>macros</code>; partilhadas por todos os navegadores. SSTV e RADE não têm macros de texto; a mensagem RADE permanece em <code>config.json</code>.</li>
 </ul>
-<h2 id="79-janelas-de-modo-e-ferramentas">7.9 Janelas de modo e ferramentas</h2>
-<p>As janelas RTTY, SSTV, JS8, Mercury e RADE estão integradas no ecrã da estação. O seu conteúdo desloca-se no painel e a cruz do cabeçalho fecha a janela. A CW é apresentada diretamente no ecrã principal com o scope RF original; a sua cruz de fecho restaura o contexto de voz. Em orientação vertical, a janela do modo ocupa todo o ecrã, oculta os controlos principais e mantém a cruz de fecho acessível no cabeçalho fixo. As janelas LOG, MACROS e AJUDA são flutuantes, podem ser movidas e não bloqueiam a interface.</p>
-<ul>
-<li><strong>LOG</strong> abre o livro de registo QSO sem sair do modo;</li>
-<li><strong>MACROS</strong> abre o editor de macros do modo (CW, RTTY, JS8 e Mercury);</li>
-<li><strong>AJUDA</strong> abre o guia do modo; o guia RADE é dedicado;</li>
-<li><strong>Subjanelas</strong>: JS8 Inbox e FreeDV Reporter abrem em janelas flutuantes, deslocáveis e não bloqueantes; a janela CQ de RADE abre dentro da área RADE. Esc ou a sua cruz fecha-as.</li>
-<li><strong>Fechar</strong> (✕) fecha o modo e restaura o contexto anterior.</li>
-<li><strong>LIMPAR</strong> limpa os dados recebidos e reinicia o descodificador em CW, RTTY e Mercury.</li>
-</ul>
-<p>Em JS8, o registo de mensagens preenche o bloco MESSAGES e o deslocamento da janela é único.</p>
+<h2 id="79-modos-integrados-e-ferramentas">7.9 Modos integrados e ferramentas</h2>
+<p>Todos os modos partilham o mesmo ecrã compacto. O cabeçalho reúne o VFO A/B, os filtros e os bargrafos; o rail vertical à direita agrupa LOG, MACROS, AJUDA e as ações próprias do modo. A cruz do cabeçalho fecha o modo e restaura o contexto de voz. As janelas LOG, MACROS, AJUDA e as bibliotecas de média abrem-se como janelas flutuantes não bloqueantes, contidas na área do modo quando dele dependem.</p>
+<p>abre o livro de registo QSO sem sair do modo;
+- <strong>MACROS</strong> abre o editor de macros do modo (CW, RTTY, JS8 e Mercury);
+- <strong>AJUDA</strong> abre o guia do modo; o guia RADE é dedicado;
+- <strong>Subjanelas</strong>: JS8 Inbox e FreeDV Reporter abrem em janelas flutuantes, deslocáveis e não bloqueantes; a janela CQ de RADE abre dentro da área RADE. Esc ou a sua cruz fecha-as.
+- <strong>Fechar</strong> (✕) fecha o modo e restaura o contexto anterior.
+- <strong>LIMPAR</strong> limpa os dados recebidos e reinicia o descodificador em CW, RTTY e Mercury.</p>
+<p>Em JS8, os registos MESSAGES e STATIONS deslocam-se dentro do seu quadro; a disposição do modo permanece fixa.</p>
 <p>Os guias integrados estão disponíveis em cinco línguas; documentam as definições, a operação e os botões de cada modo.</p>
 <h1 id="frequences">8. Frequências de chamada</h1>
 <p>A seleção de um modo com frequência de chamada (RTTY, SSTV, JS8, RADE), ou as teclas de banda, aplica a frequência predefinida da banda. RTTY, SSTV e JS8 seguem o perfil EU/US. RADE não tem frequência predefinida em 30 m e 6 m; SSTV não a tem em 60 m e 30 m.</p>
@@ -1086,7 +1085,7 @@ RADE V2 utiliza <strong>DATA USB-D</strong> em todas as bandas.</p>
 </ul>
 <p>Nenhum ficheiro pessoal está incluído no AppImage.</p>
 <h2 id="103-desligamento">10.3 Desligamento</h2>
-<pre><code class="language-bash">./ShackCore_Headless_1.0.45.AppImage --stop
+<pre><code class="language-bash">./ShackCore_Headless_1.0.48.AppImage --stop
 </code></pre>
 <h2 id="atualizacao-104">Atualização 10.4</h2>
 <p>Substitua o AppImage e reinicie. O lançador:</p>
@@ -1341,12 +1340,12 @@ Bugs e sugestões: <strong>radio.f1fqn@gmail.com</strong></p>
 <tr>
 <td>Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatíveis</td>
 <td><code>ShackCore_RPi234_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.45_arm64.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.48_arm64.AppImage</code></td>
 </tr>
 <tr>
 <td>Raspberry Pi 5</td>
 <td><code>ShackCore_RPi5_ARMv8_BASE.img.xz</code></td>
-<td><code>ShackCore_Headless_1.0.45_arm64-pi5.AppImage</code></td>
+<td><code>ShackCore_Headless_1.0.48_arm64-pi5.AppImage</code></td>
 </tr>
 </tbody>
 </table>

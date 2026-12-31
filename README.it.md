@@ -4,7 +4,7 @@
 
 Progettato da **Patrick (F1FQN)** con l’assistenza dell’IA **DeepSeek Flash**.
 
-**Versione documentata: 1.0.45** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 e Raspberry Pi (AppImage unico)** · **Client: browser web**
+**Versione documentata: 1.0.48** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 e Raspberry Pi (AppImage unico)** · **Client: browser web**
 
 ## Presentazione
 
@@ -12,15 +12,20 @@ ShackCore è un software client-server per il controllo del ricetrasmettitore. I
 
 Il software consente il controllo locale, il controllo remoto sulla rete locale e il controllo a distanza via Internet. L’accesso remoto è protetto da password e il profilo SWL permette, in opzione, di condividere la ricezione in sola ascolto.
 
-## Novità della 1.0.45
+## Novità della 1.0.48
 
-- **Archiviazione centrale dei media** in `~/ShackCore` (o `SHACKCORE_MEDIA_DIR` / `mediaRoot`): `SSTV/rx`, `SSTV/tx`, `CQ/tx`, `RECORDER/rx`, `DIFFUSION/tx`; migrazione automatica delle vecchie cartelle SSTV/CQ e dei CQ vocali;
-- **Librerie multimediali integrate**: galleria e immagini SSTV TX, CQ, diffusione e registrazioni, con import tramite trascinamento; si aprono nell’area della modalità che le avvia;
-- **RADE**: keyer CQ vocale registrabile (45 s max), libreria CQ sul server, stato di ascolto SWL predefinito a ogni sessione e ripristino di impostazioni/dispositivi audio del proprietario;
-- **RTTY**: velocità estese da 45,45 a 300 Bd e shift da 170 a 850 Hz;
-- **SSTV**: galleria delle immagini ricevute con anteprima, navigazione, download e cancellazione del proprietario;
-- **Registratore**: salvataggio diretto in `RECORDER/rx`, elenco, riproduzione e download in **Impostazioni → MEDIA**;
-- **Diffusione**: libreria `DIFFUSION/tx` e riproduzione diretta dal server.
+- **Tutte le modalità su un unico schermo**: CW, RTTY, JS8, SSTV, Mercury e RADE V1/V2 usano lo scope RF originale, un’intestazione compatta, filtri tra VFO B e i bargrafi e un rail verticale per LOG, MACROS e AIUTO;
+- **Layout compatto senza scorrimento della pagina**: waterfall ridotto, colonne SSTV di pari larghezza, griglia delle frequenze RADE a quattro colonne;
+- **CW MULTI**: il secondo decodificatore divide l’area di ricezione in due riquadri uguali, ciascuno con il proprio scorrimento;
+- **SSTV**: un clic sull’immagine ricevuta, in corso o completa, apre una grande finestra libera aggiornata durante la ricezione, con croce di chiusura;
+- croci di chiusura bianche su sfondo rosso per tutte le finestre;
+- include le novità della 1.0.45: archiviazione centrale dei media, librerie SSTV/CQ/diffusione/registratore, keyer CQ vocale RADE, velocità RTTY estese e galleria SSTV.
+
+## Sguardo rapido
+
+![Modalità CW con il secondo decodificatore diviso in due riquadri uguali](docs/manual/img-it/cw.png)
+
+![Anteprima ingrandita di un’immagine SSTV ricevuta](docs/manual/img-it/sstv-preview.png)
 
 ## Funzionalità
 
@@ -41,7 +46,7 @@ Il software consente il controllo locale, il controllo remoto sulla rete locale 
 - tasto SCOPE 2D/3D, media dedicata del waterfall OFF/×2/×4/×8 e 60 m protetto dal blocco con passaggio automatico a CENTER;
 - AUDIO e MENÙ integrati nello schermo principale, con profili voce e BEEP ROGER; il BIP ROGER è attivo solo in LSB, USB, AM e FM;
 - modalità CW integrata nello schermo principale con il scope RF originale, decodifica e trasmissione nella stessa vista;
-- finestre di modalità RTTY, SSTV, JS8, Mercury e RADE integrate nello schermo del ricetrasmettitore, con strumenti LOG, MACROS e AIUTO flottanti;
+- tutte le modalità CW, RTTY, JS8, SSTV, Mercury e RADE V1/V2 integrate nello schermo principale con lo scope RF originale, layout compatto e rail di azioni LOG/MACROS/AIUTO;
 - PTT e microfono Bluetooth (INRICO B01/B02) tramite HFP/SPP o relè sul PC del browser;
 - griglia VFO da 100 Hz per impostazione predefinita, passo fine da 10 Hz con RIT/XIT o dopo la calibrazione automatica, e indicatori AGC F/M/S;
 - AIUTO delle modalità completo e tradotto in cinque lingue, con la documentazione dei pulsanti;
@@ -132,14 +137,14 @@ Accendere il ricetrasmettitore. Lasciarlo in standby o spento secondo la procedu
 Da un terminale:
 
 ```bash
-cd /percorso/ShackCore_Headless_1.0.45
-chmod +x ShackCore_Headless_1.0.45.AppImage
-./ShackCore_Headless_1.0.45.AppImage
+cd /percorso/ShackCore_Headless_1.0.48
+chmod +x ShackCore_Headless_1.0.48.AppImage
+./ShackCore_Headless_1.0.48.AppImage
 ```
 
 L’AppImage può essere avviata anche dall’interfaccia grafica. Un doppio clic apre automaticamente una finestra di terminale.
 
-Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.45`, utile quando FUSE non è disponibile.
+Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.48`, utile quando FUSE non è disponibile.
 
 ### 3. Seguire la procedura guidata
 

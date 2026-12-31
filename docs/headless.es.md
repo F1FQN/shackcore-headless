@@ -4,7 +4,7 @@ Control CAT, audio USB y modos digitales para transceptores compatibles con Haml
 
 - **Diseño**: Patrick F1FQN
 - **Contacto**: radio.f1fqn@gmail.com
-- **Versión**: 1.0.45
+- **Versión**: 1.0.48
 - **Licencia**: AGPL-3.0-only
 
 
@@ -13,10 +13,10 @@ Control CAT, audio USB y modos digitales para transceptores compatibles con Haml
 ## Instalación
 
 ```bash
-unzip ShackCore_Headless_1.0.45.zip
-cd ShackCore_Headless_1.0.45
-chmod +x ShackCore_Headless_1.0.45 ShackCore_Headless_1.0.45.AppImage
-./ShackCore_Headless_1.0.45
+unzip ShackCore_Headless_1.0.48.zip
+cd ShackCore_Headless_1.0.48
+chmod +x ShackCore_Headless_1.0.48 ShackCore_Headless_1.0.48.AppImage
+./ShackCore_Headless_1.0.48
 ```
 
 En el primer arranque, elija **Français**, **English**, **Español** o **Italiano** e introduzca el perfil de la estación. El enlace USB/CAT se valida antes de iniciar el servidor.
@@ -32,7 +32,7 @@ Política de privacidad: https://shackcore.eu/es/privacidad
 ## Detener
 
 ```bash
-./ShackCore_Headless_1.0.45.AppImage --stop
+./ShackCore_Headless_1.0.48.AppImage --stop
 ```
 
 ## Warranty and support / Garantía y soporte / Garanzia e supporto

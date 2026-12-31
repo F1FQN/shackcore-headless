@@ -4,7 +4,7 @@
 
 Designed by **Patrick (F1FQN)** with assistance from **DeepSeek Flash** AI.
 
-**Documented version: 1.0.45** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
+**Documented version: 1.0.48** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
 
 ## Overview
 
@@ -12,15 +12,20 @@ ShackCore is client-server transceiver-control software. The server runs on Linu
 
 The software supports local control, remote control on the local network and remote control over the Internet. Remote access is password-protected, and the optional SWL profile allows reception-only sharing.
 
-## What's new in 1.0.45
+## What's new in 1.0.48
 
-- **Central media storage** under `~/ShackCore` (or `SHACKCORE_MEDIA_DIR` / `mediaRoot`): `SSTV/rx`, `SSTV/tx`, `CQ/tx`, `RECORDER/rx`, `DIFFUSION/tx`; automatic migration of old SSTV/CQ folders and voice CQs;
-- **Built-in media libraries**: SSTV gallery/TX images, CQ, broadcast and recordings, with drag-and-drop import; they open inside the mode area that launches them;
-- **RADE**: recordable voice CQ keyer (45 s max), server CQ library, default SWL listening state for each session and restoration of the owner settings/audio devices;
-- **RTTY**: extended baud rates 45.45–300 Bd and shifts 170–850 Hz;
-- **SSTV**: received-image gallery with preview, navigation, download and owner deletion;
-- **Recorder**: direct save to `RECORDER/rx`, list, playback and download in **Settings → MEDIA**;
-- **Broadcast**: `DIFFUSION/tx` library and direct playback from the server.
+- **All modes on one screen**: CW, RTTY, JS8, SSTV, Mercury and RADE V1/V2 use the original RF scope, a compact header, filters between VFO B and the bar graphs, and a vertical rail for LOG, MACROS and HELP;
+- **Compact layout with no page scrolling**: reduced waterfall, equal SSTV columns, RADE frequency grid in four columns;
+- **CW MULTI**: the secondary decoder splits the receive area into two equal panes, each with its own scrollbar;
+- **SSTV**: clicking the received image, partial or complete, opens a large free window updated while receiving, with a close cross;
+- white close crosses on red backgrounds for every window;
+- includes the 1.0.45 features: central media storage, SSTV/CQ/broadcast/recorder libraries, RADE voice CQ keyer, extended RTTY baud rates and SSTV gallery.
+
+## Quick look
+
+![CW mode with the secondary decoder split into two equal panes](docs/manual/img-en/cw.png)
+
+![Enlarged preview of a received SSTV image](docs/manual/img-en/sstv-preview.png)
 
 ## Features
 
@@ -41,7 +46,7 @@ The software supports local control, remote control on the local network and rem
 - 2D/3D SCOPE button, dedicated waterfall averaging OFF/×2/×4/×8 and 60 m protected from freezing by automatic CENTER mode;
 - AUDIO and MENU embedded in the main screen, with voice and BEEP ROGER profiles; ROGER BEEP is enabled only in LSB, USB, AM and FM;
 - CW mode integrated into the main screen with the original RF scope, decoding and transmission in the same view;
-- RTTY, SSTV, JS8, Mercury and RADE mode windows embedded in the transceiver screen, with floating LOG, MACROS and HELP tools;
+- all modes CW, RTTY, JS8, SSTV, Mercury and RADE V1/V2 integrated into the main screen with the original RF scope, compact layout and a LOG/MACROS/HELP action rail;
 - Bluetooth PTT and microphone (INRICO B01/B02) via HFP/SPP or a relay on the browser PC;
 - 100 Hz VFO grid by default, 10 Hz fine step with RIT/XIT or after auto-calibration, and AGC F/M/S LEDs;
 - complete mode HELP translated into five languages, documenting the buttons;
@@ -132,14 +137,14 @@ Power on the transceiver. Leave it in standby or switched off according to your 
 From a terminal:
 
 ```bash
-cd /path/to/ShackCore_Headless_1.0.45
-chmod +x ShackCore_Headless_1.0.45.AppImage
-./ShackCore_Headless_1.0.45.AppImage
+cd /path/to/ShackCore_Headless_1.0.48
+chmod +x ShackCore_Headless_1.0.48.AppImage
+./ShackCore_Headless_1.0.48.AppImage
 ```
 
 The AppImage can also be launched from the graphical desktop. Double-clicking it automatically opens a terminal window.
 
-The package also includes the portable launcher `ShackCore_Headless_1.0.45`, useful when FUSE is unavailable.
+The package also includes the portable launcher `ShackCore_Headless_1.0.48`, useful when FUSE is unavailable.
 
 ### 3. Follow the interactive setup
 

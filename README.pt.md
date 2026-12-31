@@ -4,7 +4,7 @@
 
 Concebido por **Patrick (F1FQN)** com a assistência da IA **DeepSeek Flash**.
 
-**Versão documentada: 1.0.45** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
+**Versão documentada: 1.0.48** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Apresentação
 
@@ -12,15 +12,20 @@ O ShackCore é um software cliente-servidor de controlo de transcetor. O servido
 
 O software permite o controlo local, o controlo remoto na rede local e o controlo remoto através da Internet. O acesso remoto está protegido por palavra-passe e o perfil SWL permite, opcionalmente, partilhar a receção em modo de escuta apenas.
 
-## Novidades da 1.0.45
+## Novidades da 1.0.48
 
-- **Armazenamento central de média** em `~/ShackCore` (ou `SHACKCORE_MEDIA_DIR` / `mediaRoot`): `SSTV/rx`, `SSTV/tx`, `CQ/tx`, `RECORDER/rx`, `DIFFUSION/tx`; migração automática das antigas pastas SSTV/CQ e dos CQs de voz;
-- **Bibliotecas de média integradas**: galeria e imagens SSTV TX, CQ, difusão e gravações, com importação por arrastar e largar; abrem-se dentro da área do modo que as inicia;
-- **RADE**: keyer CQ de voz gravável (45 s máximo), biblioteca CQ no servidor, estado de escuta SWL predefinido em cada sessão e restauro das definições/dispositivos de áudio do proprietário;
-- **RTTY**: velocidades estendidas de 45,45 a 300 Bd e shifts de 170 a 850 Hz;
-- **SSTV**: galeria das imagens recebidas com pré-visualização, navegação, transferência e eliminação pelo proprietário;
-- **Gravador**: gravação direta em `RECORDER/rx`, lista, reprodução e transferência em **Definições → MÉDIA**;
-- **Difusão**: biblioteca `DIFFUSION/tx` e reprodução direta a partir do servidor.
+- **Todos os modos num único ecrã**: CW, RTTY, JS8, SSTV, Mercury e RADE V1/V2 usam o scope RF original, um cabeçalho compacto, filtros entre VFO B e os bargrafos e um rail vertical para LOG, MACROS e AJUDA;
+- **Apresentação compacta sem deslocamento da página**: waterfall reduzido, colunas SSTV de igual largura, grelha de frequências RADE em quatro colunas;
+- **CW MULTI**: o segundo descodificador divide a área de receção em dois painéis iguais, cada um com o seu próprio deslocamento;
+- **SSTV**: um clique na imagem recebida, em curso ou concluída, abre uma grande janela livre atualizada durante a receção, com cruz de fecho;
+- cruzes de fecho brancas sobre fundo vermelho em todas as janelas;
+- inclui as novidades da 1.0.45: armazenamento central de média, bibliotecas SSTV/CQ/difusão/gravador, keyer CQ vocal RADE, velocidades RTTY alargadas e galeria SSTV.
+
+## Vista rápida
+
+![Modo CW com o segundo descodificador dividido em dois painéis iguais](docs/manual/img-pt/cw.png)
+
+![Pré-visualização ampliada de uma imagem SSTV recebida](docs/manual/img-pt/sstv-preview.png)
 
 ## Funcionalidades
 
@@ -41,7 +46,7 @@ O software permite o controlo local, o controlo remoto na rede local e o control
 - botão SCOPE 2D/3D, média dedicada do waterfall OFF/×2/×4/×8 e 60 m protegido do bloqueio com passagem automática para CENTER;
 - AUDIO e MENU integrados no ecrã principal, com perfis de voz e BEEP ROGER; o BIP ROGER só está ativo em LSB, USB, AM e FM;
 - modo CW integrado no ecrã principal com o scope RF original, descodificação e emissão na mesma vista;
-- janelas de modo RTTY, SSTV, JS8, Mercury e RADE integradas no ecrã do transceptor, com ferramentas LOG, MACROS e AJUDA flutuantes;
+- todos os modos CW, RTTY, JS8, SSTV, Mercury e RADE V1/V2 integrados no ecrã principal com o scope RF original, apresentação compacta e rail de ações LOG/MACROS/AJUDA;
 - PTT e microfone Bluetooth (INRICO B01/B02) via HFP/SPP ou relé no PC do navegador;
 - grelha VFO de 100 Hz por defeito, passo fino de 10 Hz com RIT/XIT ou após auto-alinhamento, e indicadores AGC F/M/S;
 - AJUDA dos modos completa e traduzida em cinco línguas, com documentação dos botões;
@@ -132,14 +137,14 @@ Ligue o transcetor. Deixe-o em espera ou desligado conforme o procedimento habit
 Num terminal:
 
 ```bash
-cd /caminho/para/ShackCore_Headless_1.0.45
-chmod +x ShackCore_Headless_1.0.45.AppImage
-./ShackCore_Headless_1.0.45.AppImage
+cd /caminho/para/ShackCore_Headless_1.0.48
+chmod +x ShackCore_Headless_1.0.48.AppImage
+./ShackCore_Headless_1.0.48.AppImage
 ```
 
 O AppImage também pode ser iniciado a partir do ambiente gráfico. Um duplo clique abre automaticamente uma janela de terminal.
 
-O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.45`, útil quando o FUSE não está disponível.
+O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.48`, útil quando o FUSE não está disponível.
 
 ### 3. Seguir o assistente interativo
 

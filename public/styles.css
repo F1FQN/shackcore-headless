@@ -7595,3 +7595,4 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 /* Image SSTV cliquable pour l’aperçu agrandi */
 #sstvRxCanvas { cursor: zoom-in; }
 #sstvRxCanvas:focus-visible { outline: 1px solid #63e7ff; outline-offset: 1px; }
+#cwIntegrated, #modeIntegrated { position: relative; }
