@@ -7264,9 +7264,13 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 
 /* ===================== CW INTÉGRÉ À L'ÉCRAN PRINCIPAL ===================== */
 .screen.cw-integrated .screen-main { display: none; }
+.screen.mode-integrated .screen-main { display: none; }
 .screen.cw-integrated .scope-hud-top,
-.screen.cw-integrated .scope-hud-bottom { display: none; }
-#cwIntegrated {
+.screen.cw-integrated .scope-hud-bottom,
+.screen.mode-integrated .scope-hud-top,
+.screen.mode-integrated .scope-hud-bottom { display: none; }
+#cwIntegrated,
+#modeIntegrated {
   grid-row: 2 / 5;
   min-height: 0;
   min-width: 0;
@@ -7279,7 +7283,8 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   color: #b8d7de;
   z-index: 1;
 }
-#cwIntegrated[hidden] { display: none !important; }
+#cwIntegrated[hidden],
+#modeIntegrated[hidden] { display: none !important; }
 .cw-int-head {
   display: flex;
   align-items: center;
@@ -7342,3 +7347,68 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 .cw-int-work .cw-tx-hint { min-height: 10px; font-size: 6px; }
 .cw-int-work .cw-multi-panel { gap: 2px; }
 .cw-int-work .cw-multi-head { font-size: 6px; }
+
+/* ---------- Modes RTTY / JS8 / SSTV / MERCURY intégrés ---------- */
+#modeIntegrated .mode-int-state-slot { display: flex; align-items: center; min-width: 0; max-width: 185px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 7px; letter-spacing: .06em; color: #6fdbe8; }
+#modeIntegrated .mode-int-state-slot > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#modeIntegrated .mode-int-state-slot .cw-state,
+#modeIntegrated .mode-int-state-slot #rttyAudioState,
+#modeIntegrated .mode-int-state-slot #js8RxState,
+#modeIntegrated .mode-int-state-slot #sstvRxState { font-size: 7px; letter-spacing: .06em; color: #6fdbe8; }
+#modeIntegrated .mode-int-state-slot .mercury-head-state { font-size: 7px; letter-spacing: .06em; color: #6fdbe8; }
+#modeIntegrated .mode-int-state-slot .mercury-head-state .led { width: 6px; height: 6px; }
+#modeIntegrated .mode-int-close-slot { display: flex; align-items: center; }
+#modeIntegrated .cw-close { width: 22px; height: 22px; border-radius: 3px; font-size: 11px; }
+#modeIntegrated .cw-int-vfo > .cw-freq-block { display: flex; align-items: baseline; gap: 3px; min-width: 0; }
+#modeIntegrated .cw-int-vfo .cw-freq-block span { font-size: 6.5px; color: #6f8d95; letter-spacing: .12em; }
+#modeIntegrated .cw-int-vfo .cw-freq-block b { font-family: var(--mono); font-size: 26px; line-height: 1; color: #ffb03a; text-shadow: 0 0 10px rgba(255,176,58,.35); white-space: nowrap; }
+#modeIntegrated .cw-int-vfo .cw-freq-block small { font-size: 7px; color: #7f9da4; }
+#modeIntegrated .cw-int-work { overflow: auto; }
+#modeIntegrated .cw-int-work > .cw-columns,
+#modeIntegrated .cw-int-work > .js8-columns,
+#modeIntegrated .cw-int-work > .sstv-columns,
+#modeIntegrated .cw-int-work > .mercury-grid { height: 100%; min-height: 0; gap: 6px; }
+#modeIntegrated .cw-int-work > .js8-columns { grid-template-columns: minmax(0, 1.45fr) minmax(260px, .9fr); }
+#modeIntegrated .cw-int-work > .sstv-columns { grid-template-columns: 1.2fr .8fr; }
+#modeIntegrated .cw-int-work > .mercury-grid { grid-template-columns: minmax(0, 1.25fr) minmax(300px, .9fr); }
+#modeIntegrated .js8-log-card,
+#modeIntegrated .js8-stations-card,
+#modeIntegrated .js8-tx-card,
+#modeIntegrated .sstv-image-card,
+#modeIntegrated .sstv-tx-card,
+#modeIntegrated .mercury-log-card,
+#modeIntegrated .mercury-session-card { min-height: 0; padding: 5px; gap: 3px; }
+#modeIntegrated .js8-log { font-size: 10px; line-height: 1.35; padding: 3px; }
+#modeIntegrated .js8-stations { font-size: 8px; }
+#modeIntegrated .js8-toolbar { font-size: 6px; gap: 3px; }
+#modeIntegrated .js8-toolbar select,
+#modeIntegrated .js8-toolbar input { height: 18px; font-size: 6px; }
+#modeIntegrated #js8Text { min-height: 32px; font-size: 9px; line-height: 1.35; padding: 4px; }
+#modeIntegrated .js8-stations-card { flex: 0 1 30%; }
+#modeIntegrated .js8-slotbar { font-size: 6px; }
+#modeIntegrated .sstv-image-card { overflow: auto; }
+#modeIntegrated #sstvRxCanvas { min-height: 70px; }
+#modeIntegrated .sstv-tx-card { overflow: auto; }
+#modeIntegrated #sstvTxCanvas { flex: 0 0 auto; height: 60px; min-height: 0; max-height: 70px; }
+#modeIntegrated .sstv-controls-row { font-size: 6px; gap: 3px; }
+#modeIntegrated .sstv-controls-row select { height: 18px; font-size: 6px; }
+#modeIntegrated .sstv-edit-card,
+#modeIntegrated .sstv-id-toggle { font-size: 6px; }
+#modeIntegrated .sstv-tx-card .cw-tx-actions button { height: 22px; }
+#modeIntegrated .mercury-log { font-size: 10px; line-height: 1.35; padding: 4px; }
+#modeIntegrated .mercury-log-actions { font-size: 6px; }
+#modeIntegrated .mercury-session-card { overflow: auto; }
+#modeIntegrated .mercury-form { gap: 3px; }
+#modeIntegrated .mercury-engine-row .cw-send { height: 22px; font-size: 7px; }
+#modeIntegrated .mercury-engine-row .cw-mini { height: 22px; font-size: 6px; }
+#modeIntegrated .mercury-inline input,
+#modeIntegrated .mercury-inline select { height: 22px; font-size: 8px; }
+#modeIntegrated .mercury-form textarea { min-height: 34px; font-size: 9px; line-height: 1.35; padding: 4px; }
+#modeIntegrated .mercury-status-grid { gap: 2px 6px; padding: 4px; }
+#modeIntegrated .mercury-status-grid div { font-size: 7px; }
+#modeIntegrated .mercury-status-grid b { font-size: 8px; }
+#modeIntegrated .mercury-debug pre { max-height: 60px; }
+#modeIntegrated .rtty-profile-row { gap: 3px; font-size: 6px; }
+#modeIntegrated .rtty-profile-row select { height: 18px; font-size: 6px; }
+#modeIntegrated .rtty-alt-card { padding: 3px 5px; }
+#modeIntegrated .rtty-alt-decoded { max-height: 55px; }

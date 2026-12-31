@@ -13,10 +13,12 @@ const css = fs.readFileSync(path.join(root, 'public', 'styles.css'), 'utf8');
 function block(source, startMarker) {
   const start = source.indexOf(startMarker);
   assert.ok(start >= 0, `bloc introuvable : ${startMarker}`);
-  return source.slice(start, source.indexOf('\n  function ', start + startMarker.length));
+  const tail = source.slice(start + startMarker.length);
+  const next = tail.search(/\n  (?:async )?function /);
+  return next < 0 ? source.slice(start) : source.slice(start, start + startMarker.length + next);
 }
 
-test('Les modes à fenêtre utilisent le défilement intégré ; la CW s’affiche dans l’écran principal', () => {
+test('CW, RTTY, JS8, SSTV et Mercury s’affichent dans l’écran principal ; RADE reste en fenêtre', () => {
   for (const marker of [
     'function openRttyWindow()',
     'function closeRttyWindow(',
@@ -28,31 +30,70 @@ test('Les modes à fenêtre utilisent le défilement intégré ; la CW s’affic
     'function closeMercuryWindow(',
     'function openRadeWindow(',
     'function closeRadeWindow(',
-    'function openCwWindow(',
+    'function openCwWindow()',
     'function closeCwWindow(',
   ]) {
     assert.ok(app.includes(marker), marker);
   }
-  assert.equal((app.match(/^    embedModeOverlay\(overlay\);/gm) || []).length, 5);
-  assert.equal((app.match(/^    releaseModeOverlay\(overlay\);/gm) || []).length, 5);
+  // Seul RADE conserve la surcouche de fenêtre intégrée.
+  assert.equal((app.match(/^    embedModeOverlay\(overlay\);/gm) || []).length, 1);
+  assert.equal((app.match(/^    releaseModeOverlay\(overlay\);/gm) || []).length, 1);
   assert.match(index, /id="cwIntegrated"/);
-  assert.match(app, /enterCwIntegrated\(\)/);
+  assert.match(index, /id="modeIntegrated"/);
+  for (const id of ['modeIntVfoSlot', 'modeIntVfoB', 'modeIntStateSlot', 'modeIntCloseSlot', 'modeIntScopeSlot', 'modeIntSoftkeysSlot', 'modeIntControls', 'modeIntWork', 'modeBarS', 'modeBarPO', 'modeBarALC']) {
+    assert.ok(index.includes(`id="${id}"`), id);
+  }
+  assert.match(app, /function enterCwIntegrated\(\)/);
+  assert.match(app, /function enterModeIntegrated\(mode\)/);
+  assert.match(app, /function leaveModeIntegrated\(mode/);
+  assert.match(app, /updateModeIntegratedHeader/);
+  assert.match(css, /\.screen\.cw-integrated \.screen-main \{ display: none; \}/);
+  assert.match(css, /\.screen\.mode-integrated \.screen-main \{ display: none; \}/);
+  for (const [mode, marker] of [
+    ['rtty', 'async function openRttyWindow()'],
+    ['js8', 'async function openJs8Window()'],
+    ['sstv', 'async function openSstvWindow()'],
+    ['mercury', 'async function openMercuryWindow()'],
+  ]) {
+    const fn = block(app, marker);
+    assert.doesNotMatch(fn, /embedModeOverlay\(overlay\)/, marker);
+    assert.match(fn, new RegExp(`enterModeIntegrated\\('${mode}'\\)`), marker);
+    assert.doesNotMatch(fn, /classList\.add\('cw-open'\)/, marker);
+  }
+  for (const [mode, marker] of [
+    ['rtty', 'function closeRttyWindow('],
+    ['js8', 'function closeJs8Window('],
+    ['sstv', 'function closeSstvWindow('],
+    ['mercury', 'function closeMercuryWindow('],
+  ]) {
+    const fn = block(app, marker);
+    assert.doesNotMatch(fn, /releaseModeOverlay\(overlay\)/, marker);
+    assert.match(fn, new RegExp(`leaveModeIntegrated\\('${mode}'\\)`), marker);
+  }
+  assert.match(block(app, 'async function openRadeWindow('), /embedModeOverlay\(overlay\)/);
+  assert.match(block(app, 'function closeRadeWindow('), /releaseModeOverlay\(overlay\)/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay:not\(\[hidden\]\)/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.cw-window \{[\s\S]*?overflow-y: auto;/);
   assert.match(css, /body\.desktop-shell \.screen\.mode-embedded > \.cw-overlay \.cw-window/);
   assert.match(css, /\.screen\.mode-embedded \{ min-height: min\(78dvh, 820px\);/);
-  // Les ouvertures de modes ne verrouillent plus le défilement du corps.
-  for (const marker of [
-    'async function openRttyWindow()',
-    'async function openSstvWindow()',
-    'async function openJs8Window()',
-    'async function openMercuryWindow()',
-    'async function openRadeWindow(',
-  ]) {
-    const fn = block(app, marker);
-    assert.doesNotMatch(fn, /classList\.add\('cw-open'\)/, marker);
-    assert.match(fn, /embedModeOverlay\(overlay\)/, marker);
+});
+
+test('Les modes intégrés conservent leurs références et leurs spectres dédiés restent éteints', () => {
+  const match = app.match(/const MODE_INTEGRATION = \{([\s\S]*?)\n  \};/);
+  assert.ok(match, 'configuration MODE_INTEGRATION');
+  const config = match[1];
+  for (const mode of ['rtty', 'js8', 'sstv', 'mercury']) {
+    assert.match(config, new RegExp(`\\n    ${mode}: \\{`), mode);
+    if (mode !== 'mercury') assert.match(app, new RegExp(`state\\.${mode}\\.open && state\\.modeIntegrated !== '${mode}'`), mode);
   }
+  assert.doesNotMatch(config, /\n    rade:/, 'RADE ne doit pas être déplacé dans le conteneur générique');
+  assert.match(app, /state\.modeIntegrationRefs = \{/);
+  assert.match(app, /const refs = state\.modeIntegrationRefs;/);
+  assert.match(app, /function renderModeIntegratedMeters/);
+  assert.match(css, /#modeIntegrated \.cw-int-work \{ overflow: auto; \}/);
+  assert.match(css, /#modeIntegrated \.cw-int-work > \.js8-columns/);
+  assert.match(css, /#modeIntegrated \.cw-int-work > \.sstv-columns/);
+  assert.match(css, /#modeIntegrated \.cw-int-work > \.mercury-grid/);
 });
 
 test('Chaque mode expose LOG, les macros disponibles et l’AIDE', () => {

@@ -357,6 +357,8 @@
     settingsEmbedded: false,
     settingsMenuOpen: false,
     scopeTouchMoved: false,
+    modeIntegrated: null,
+    modeIntegrationRefs: null,
     settingsTab: 'conn',
     media: { info: null, importTarget: '', importing: false, recordings: [], recordingsTotal: 0, recordingsDir: '', recordingsLoading: false },
     catOpen: false,
@@ -940,8 +942,8 @@
     state.sstv.filter = SSTV_DEFAULT_FILTER;
     const overlay = $('#sstvOverlay');
     if (!overlay) return;
-    overlay.hidden = false;
-    embedModeOverlay(overlay);
+    overlay.hidden = true;
+    enterModeIntegrated('sstv');
     const side = $('#sstvSideband'); if (side) side.value = state.sstv.sideband;
     populateSstvModes();
     const modeSel = $('#sstvMode'); if (modeSel) modeSel.value = state.sstv.useWasm ? String(state.sstv.modeId) : state.sstv.mode;
@@ -977,7 +979,7 @@
     state.sstv.open = false;
     const overlay = $('#sstvOverlay');
     if (overlay) overlay.hidden = true;
-    releaseModeOverlay(overlay);
+    leaveModeIntegrated('sstv');
     refreshAudioTap();
     state.sstv.decoder?.reset();
     if (state.sstv.rx.watch) { clearInterval(state.sstv.rx.watch); state.sstv.rx.watch = null; }
@@ -2710,8 +2712,8 @@
     state.js8.messages = []; state.js8.stations = new Map(); state.js8.chains = [];
     state.js8.txQueue = [];
     const overlay = $('#js8Overlay');
-    if (overlay) overlay.hidden = false;
-    embedModeOverlay(overlay);
+    if (overlay) overlay.hidden = true;
+    enterModeIntegrated('js8');
     const sub = $('#js8Submode'); if (sub) sub.value = String(state.js8.submode);
     const auto = $('#js8AutoAck'); if (auto) auto.checked = !!state.js8.autoAck;
     renderJs8Messages(); renderJs8Stations();
@@ -2816,7 +2818,7 @@
     if (state.js8.timer) { clearInterval(state.js8.timer); state.js8.timer = null; }
     if (state.js8.decoder) { try { state.js8.decoder.free(); } catch (_) {} state.js8.decoder = null; }
     const overlay = $('#js8Overlay'); if (overlay) overlay.hidden = true;
-    releaseModeOverlay(overlay);
+    leaveModeIntegrated('js8');
     refreshAudioTap();
     state.js8.returnCtx = null;
     forgetDigitalReturnContext();
@@ -5029,8 +5031,8 @@
   async function openMercuryWindow() {
     state.mercury.open = true;
     const overlay = $('#mercuryOverlay');
-    if (overlay) overlay.hidden = false;
-    embedModeOverlay(overlay);
+    if (overlay) overlay.hidden = true;
+    enterModeIntegrated('mercury');
     renderMercuryStatus();
     startMercuryPolling();
     await cmd('setMode', { value: modeForAudioData('MERCURY', 'USB') }, { silent: true }).catch(() => {});
@@ -5041,7 +5043,7 @@
   function closeMercuryWindow(options = {}) {
     const overlay = $('#mercuryOverlay');
     if (overlay) overlay.hidden = true;
-    releaseModeOverlay(overlay);
+    leaveModeIntegrated('mercury');
     state.mercury.open = false;
     stopMercuryPolling();
     if (state.snapshot) renderModeButtons(state.snapshot);
@@ -6789,8 +6791,8 @@
     const overlay = $('#rttyOverlay');
     if (!overlay) return;
     refreshModeCqMessages();
-    overlay.hidden = false;
-    embedModeOverlay(overlay);
+    overlay.hidden = true;
+    enterModeIntegrated('rtty');
     const side = $('#rttySideband');
     if (side) side.value = state.rtty.sideband;
     const rev = $('#rttyReverse');
@@ -6837,7 +6839,7 @@
     if (state.openAlign?.mode === 'RTTY') state.openAlign = null;
     const overlay = $('#rttyOverlay');
     if (overlay) overlay.hidden = true;
-    releaseModeOverlay(overlay);
+    leaveModeIntegrated('rtty');
     refreshAudioTap();
     state.rtty.decoder?.reset();
     state.rtty.altDecoder?.reset();
@@ -8922,6 +8924,166 @@
     screen?.classList.remove('cw-integrated');
     if (overlay) overlay.hidden = true;
     state.cw.integrated = false;
+    requestAnimationFrame(() => {
+      resizeScope();
+      markScopeDirty();
+      drawScope();
+    });
+  }
+
+  // ---------------------------------------------------- modes intégrés (hors CW/RADE)
+  // Chaque mode réutilise le scope RF, le waterfall et les touches d'écran
+  // d'origine. Seuls ses contrôles, son état et ses panneaux sont déplacés.
+  const MODE_INTEGRATION = {
+    rtty: {
+      title: 'RTTY', kicker: 'MODE RTTY · AFSK', overlay: '#rttyOverlay',
+      vfo: '.cw-head .cw-freq-block', close: '#rttyClose',
+      filter: '#rttyFilter', extras: ['#rttyAuto', '#rttyAfc'], extraParent: '.cw-tune-head',
+      rowActions: '.cw-row-actions', rowParent: '.cw-macro-tools',
+      state: '#rttyAudioState', stateParent: '.cw-decode-status', stateBefore: '#rttySidebandState',
+      columns: '.cw-columns', window: '.cw-window', footer: '.cw-foot',
+    },
+    js8: {
+      title: 'JS8', kicker: 'MODE NUMÉRIQUE · 8-FSK', overlay: '#js8Overlay',
+      vfo: '.cw-head .cw-freq-block', close: '#js8Close',
+      filter: '#js8Filter', extras: [],
+      rowActions: '.cw-row-actions', rowParent: '.cw-macro-tools',
+      state: '#js8RxState', stateParent: '.js8-log-card .cw-card-head',
+      columns: '.js8-columns', window: '.cw-window', footer: '.cw-foot',
+    },
+    sstv: {
+      title: 'SSTV', kicker: 'MODE IMAGE · AFSK', overlay: '#sstvOverlay',
+      vfo: '.cw-head .cw-freq-block', close: '#sstvClose',
+      filter: '#sstvFilter', extras: [],
+      rowActions: '.cw-row-actions', rowParent: '.cw-macro-tools',
+      state: '#sstvRxState', stateParent: '.sstv-image-card .cw-card-head',
+      columns: '.sstv-columns', window: '.cw-window', footer: '.cw-foot',
+    },
+    mercury: {
+      title: 'MERCURY', kicker: 'MODE HF · ARQ OFDM', overlay: '#mercuryOverlay',
+      vfo: '.cw-head .cw-freq-block', close: '#mercuryClose',
+      filter: null, extras: [],
+      rowActions: '.cw-row-actions', rowParent: '.cw-macro-tools',
+      state: '.mercury-head-state', stateHeader: true,
+      columns: '.mercury-grid', window: '.cw-window', footer: '.cw-foot',
+    },
+  };
+
+  function renderModeIntegratedMeters(S) {
+    if (!S) return;
+    const s = sMeterSpec(S);
+    const p = powerMeterSpec(S);
+    const a = alcMeterSpec(S);
+    setCwIntegratedBar('modeBarS', s.fraction, s.readout);
+    setCwIntegratedBar('modeBarPO', p.fraction, Math.round(S.meter?.power || 0) + ' W');
+    setCwIntegratedBar('modeBarALC', a.fraction, Math.round((S.meter?.alc || 0) * 100) + ' %');
+  }
+
+  function updateModeIntegratedHeader(S = state.snapshot) {
+    if (!state.modeIntegrated) return;
+    setText('modeIntVfoB', S?.radio?.freqB ? fmtHz(roundTuneHz(S.radio.freqB, S)) : '—');
+  }
+
+  function enterModeIntegrated(mode) {
+    const cfg = MODE_INTEGRATION[mode];
+    const shell = $('#modeIntegrated');
+    const screen = $('#screen');
+    if (!cfg || !shell || !screen) return;
+    if (state.modeIntegrated && state.modeIntegrated !== mode) leaveModeIntegrated(state.modeIntegrated);
+    const overlay = $(cfg.overlay);
+    const scope = $('#scopeZone');
+    const softkeys = $('.screen-softkeys');
+    const main = $('.screen-main');
+    if (!overlay || !scope || !softkeys || !main) return;
+    const vfo = overlay.querySelector(cfg.vfo);
+    const close = overlay.querySelector(cfg.close);
+    const filter = cfg.filter ? overlay.querySelector(cfg.filter) : null;
+    const stateEl = overlay.querySelector(cfg.state);
+    const rowActions = overlay.querySelector(cfg.rowActions);
+    const columns = overlay.querySelector(cfg.columns);
+    const windowEl = overlay.querySelector(cfg.window);
+    const footer = overlay.querySelector(cfg.footer);
+    const extras = (cfg.extras || []).map((sel) => overlay.querySelector(sel)).filter(Boolean);
+    const head = overlay.querySelector('.cw-head');
+    const rowParent = overlay.querySelector(cfg.rowParent);
+    const extraParent = cfg.extraParent ? overlay.querySelector(cfg.extraParent) : null;
+    const stateParent = cfg.stateParent ? overlay.querySelector(cfg.stateParent) : null;
+    const stateBefore = cfg.stateBefore ? overlay.querySelector(cfg.stateBefore) : null;
+    if (!columns || !windowEl) return;
+    shell.classList.remove('mode-rtty', 'mode-js8', 'mode-sstv', 'mode-mercury');
+    shell.classList.add('mode-' + mode);
+    shell.setAttribute('aria-label', 'Mode ' + cfg.title + ' intégré');
+    setText('modeIntKicker', cfg.kicker);
+    setText('modeIntTitle', cfg.title);
+    $('#modeIntScopeSlot')?.appendChild(scope);
+    $('#modeIntSoftkeysSlot')?.appendChild(softkeys);
+    if (vfo) $('#modeIntVfoSlot')?.appendChild(vfo);
+    if (filter) $('#modeIntControls')?.appendChild(filter);
+    for (const el of extras) $('#modeIntControls')?.appendChild(el);
+    if (rowActions) $('#modeIntControls')?.appendChild(rowActions);
+    if (stateEl) $('#modeIntStateSlot')?.appendChild(stateEl);
+    if (close) $('#modeIntCloseSlot')?.appendChild(close);
+    $('#modeIntWork')?.appendChild(columns);
+    shell.hidden = false;
+    screen.classList.add('mode-integrated');
+    overlay.hidden = true;
+    state.modeIntegrated = mode;
+    state.modeIntegrationRefs = {
+      mode, cfg, overlay, shell, screen, main, scope, softkeys, vfo, close, filter, stateEl,
+      rowActions, columns, windowEl, footer, extras, head, rowParent, extraParent, stateParent, stateBefore,
+    };
+    updateModeIntegratedHeader(state.snapshot);
+    if (state.snapshot) renderMeter(state.snapshot);
+    requestAnimationFrame(() => {
+      resizeScope();
+      markScopeDirty();
+      drawScope();
+    });
+  }
+
+  function leaveModeIntegrated(mode = state.modeIntegrated) {
+    if (state.modeIntegrated !== mode) return;
+    const cfg = MODE_INTEGRATION[mode];
+    const refs = state.modeIntegrationRefs;
+    if (!cfg || !refs) return;
+    const {
+      overlay, shell, screen, main, scope, softkeys, vfo, close, filter, stateEl,
+      rowActions, columns, windowEl, footer, extras, head, rowParent, extraParent, stateParent, stateBefore,
+    } = refs;
+    if (scope && main) main.appendChild(scope);
+    if (softkeys && screen && shell) screen.insertBefore(softkeys, shell);
+    if (columns && windowEl && footer) windowEl.insertBefore(columns, footer);
+    if (rowActions && rowParent) rowParent.appendChild(rowActions);
+    for (const el of extras) {
+      if (extraParent) extraParent.appendChild(el);
+    }
+    if (cfg.stateHeader) {
+      if (head) {
+        if (vfo) head.appendChild(vfo);
+        if (stateEl) head.appendChild(stateEl);
+        if (close) head.appendChild(close);
+      }
+    } else {
+      if (stateEl && stateParent) {
+        if (stateBefore) stateParent.insertBefore(stateEl, stateBefore);
+        else stateParent.appendChild(stateEl);
+      }
+      if (head) {
+        if (vfo) head.appendChild(vfo);
+        if (filter) head.appendChild(filter);
+        if (close) head.appendChild(close);
+      }
+    }
+    if (shell) {
+      shell.hidden = true;
+      shell.classList.remove('mode-rtty', 'mode-js8', 'mode-sstv', 'mode-mercury');
+    }
+    screen?.classList.remove('mode-integrated');
+    overlay.hidden = true;
+    state.modeIntegrated = null;
+    state.modeIntegrationRefs = null;
+    setText('modeIntKicker', 'MODE');
+    setText('modeIntTitle', '—');
     requestAnimationFrame(() => {
       resizeScope();
       markScopeDirty();
@@ -11067,6 +11229,7 @@
     renderKeys(S);
     renderPtt(S);
     updateBeepRogerUi(S);
+    updateModeIntegratedHeader(S);
     renderScopeHud(S);
     renderBadges(S);
     renderFooter(S);
@@ -12669,6 +12832,7 @@
     setText('txCardComp', Math.round((S.meter.comp || 0) * 100) + ' %');
     renderModeSmeter(S);
     renderCwIntegratedMeters(S);
+    renderModeIntegratedMeters(S);
   }
 
   function paintMeterBar(fractions) {
@@ -13842,7 +14006,7 @@
     // Waterfall.
     drawScopeWaterfall(ctx, sc, W, waterTop, waterH);
 
-    drawSpectrumRail(ctx, W, specH, center, span, topDbm, bottomDbm, { desktopLabels, thinLabels: document.getElementById('screen')?.classList.contains('cw-integrated') });
+    drawSpectrumRail(ctx, W, specH, center, span, topDbm, bottomDbm, { desktopLabels, thinLabels: !!document.getElementById('screen')?.matches('.cw-integrated, .mode-integrated') });
     ctx.lineWidth = 1;
 
     // Curseur.
@@ -17393,9 +17557,9 @@
     }
     if (state.txAudio.active) drawTxAudio(ts);
     if (state.cw.open && !state.cw.integrated) drawCwSpectrum(ts);
-    if (state.rtty.open) drawRttySpectrum(ts);
-    if (state.sstv.open) drawSstvSpectrum(ts);
-    if (state.js8.open) drawJs8Spectrum(ts);
+    if (state.rtty.open && state.modeIntegrated !== 'rtty') drawRttySpectrum(ts);
+    if (state.sstv.open && state.modeIntegrated !== 'sstv') drawSstvSpectrum(ts);
+    if (state.js8.open && state.modeIntegrated !== 'js8') drawJs8Spectrum(ts);
     if (state.rade.open) drawRadeSpectra(ts);
     if (ts - state.lastPotBar > 120) {
       state.lastPotBar = ts;
