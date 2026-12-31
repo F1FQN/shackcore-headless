@@ -7412,3 +7412,35 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
 #modeIntegrated .rtty-profile-row select { height: 18px; font-size: 6px; }
 #modeIntegrated .rtty-alt-card { padding: 3px 5px; }
 #modeIntegrated .rtty-alt-decoded { max-height: 55px; }
+
+/* ===================== CROIX DE FERMETURE DES FENÊTRES ===================== */
+/* Croix blanche sur fond rouge, pour toutes les fenêtres et sous-fenêtres. */
+.cw-close,
+.cw-int-close,
+.modal-close {
+  background: var(--red);
+  border-color: #ff9b92;
+  color: #fff;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 0 7px rgba(255, 75, 62, .28);
+}
+.cw-close:hover,
+.cw-int-close:hover,
+.modal-close:hover {
+  background: #ff6b61;
+  border-color: #ffd0cb;
+  color: #fff;
+}
+.cw-close:active,
+.cw-int-close:active,
+.modal-close:active {
+  background: #d92f28;
+  border-color: #ffb4ae;
+  color: #fff;
+}
+.cw-close:focus-visible,
+.cw-int-close:focus-visible,
+.modal-close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
