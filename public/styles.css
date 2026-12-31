@@ -7444,3 +7444,142 @@ body.desktop-shell .screen.mode-embedded > .cw-overlay .cw-head h2 { font-size: 
   outline: 2px solid #fff;
   outline-offset: 1px;
 }
+
+/* ===================== MODES COMPACTS SANS ASCENSEUR ===================== */
+#cwIntegrated {
+  grid-template-rows: 46px 64px 18px 24px minmax(0, 1fr);
+  gap: 3px;
+  padding: 0 5px 2px;
+}
+#modeIntegrated {
+  grid-template-rows: 46px 64px 18px minmax(0, 1fr);
+  gap: 3px;
+  padding: 0 5px 2px;
+}
+#modeIntegrated.mode-has-controls { grid-template-rows: 46px 64px 18px 24px minmax(0, 1fr); }
+#modeIntegrated:not(.mode-has-controls) #modeIntControls { display: none; }
+
+/* En-tête plus bas et plus serré */
+.cw-int-head { gap: 5px; padding-top: 0; }
+.cw-int-mode { min-width: 44px; }
+.cw-int-mode small { font-size: 5.5px; margin-bottom: 1px; }
+.cw-int-mode b { font-size: 20px; }
+.cw-int-vfo > b { font-size: 22px; }
+.cw-int-vfo > span { font-size: 6px; }
+.cw-int-vfo > small { font-size: 6.5px; }
+.cw-int-vfob { gap: 3px; padding-left: 6px; font-size: 6.5px; }
+.cw-int-bars { width: 160px; gap: 1px; }
+.cw-int-bar-row { height: 10px; gap: 3px; }
+.cw-int-bar-label { width: 38px; font-size: 5.3px; }
+.cw-int-bar { height: 7px; }
+.cw-int-bar-row > b { width: 24px; font-size: 5.5px; }
+.cw-int-state { font-size: 6px; max-width: 125px; overflow: hidden; text-overflow: ellipsis; }
+.mode-int-state-slot { max-width: 145px; font-size: 6px; }
+#modeIntegrated .mode-int-state-slot .cw-state,
+#modeIntegrated .mode-int-state-slot #rttyAudioState,
+#modeIntegrated .mode-int-state-slot #js8RxState,
+#modeIntegrated .mode-int-state-slot #sstvRxState { font-size: 6px; }
+#modeIntegrated .mode-int-state-slot .mercury-head-state { font-size: 6px; }
+#modeIntegrated .cw-int-vfo .cw-freq-block b { font-size: 22px; }
+#modeIntegrated .cw-int-vfo .cw-freq-block span { font-size: 6px; }
+
+/* Filtre entre VFO B et les bargraphes */
+.cw-int-filter { display: flex; align-items: center; min-width: 0; flex: 0 1 auto; overflow: hidden; border-left: 1px solid #1a3740; padding-left: 6px; }
+.cw-int-filter:empty { display: none; }
+.cw-int-filter .cw-filter { display: flex; align-items: center; flex-wrap: nowrap; gap: 2px; min-width: 0; }
+.cw-int-filter .cw-filter > span { margin-right: 1px; font-size: 5.5px; }
+.cw-int-filter .cw-filter button { height: 17px; min-width: 0; padding: 0 4px; font-size: 5.5px; }
+
+/* Barre de touches du scope moins haute */
+.cw-int-softkeys-slot { padding-top: 0; }
+.cw-int-softkeys-slot .screen-softkeys { height: 16px; }
+.cw-int-softkeys-slot .screen-softkeys button { height: 15px; padding: 0 3px; font-size: 5.5px; }
+.cw-int-softkeys-slot .screen-softkeys button b,
+.cw-int-softkeys-slot .screen-softkeys button .softkey-span-value,
+.cw-int-softkeys-slot .screen-softkeys button .softkey-span-main { font-size: 5.5px; }
+.cw-int-scope-label { font-size: 5.5px; width: 74px; }
+
+/* Commandes restantes (CW : AUTO/MULTI ; RADE plus tard) */
+.cw-int-controls { height: 24px; gap: 3px; }
+.cw-int-controls .cw-auto { height: 20px; padding: 0 5px; font-size: 5.5px; }
+.cw-int-controls .cw-multi-bar { gap: 2px 4px; font-size: 5.5px; }
+.cw-int-controls .cw-multi-bar .cw-check { gap: 2px; font-size: 5.5px; }
+.cw-int-controls .cw-multi-bar input[type="number"] { width: 44px; height: 18px; font-size: 6px; }
+.cw-int-controls .cw-multi-bar .cw-mini { height: 18px; padding: 0 4px; font-size: 5.5px; }
+
+/* Corps : zone de travail + rail vertical d'actions */
+.cw-int-body { min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 30px; gap: 4px; }
+.cw-int-actions { min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
+.cw-int-actions .cw-row-actions { display: flex; flex-direction: column; align-items: stretch; gap: 3px; margin: 0; }
+.cw-int-actions .cw-row-action { width: 100%; height: 24px; min-height: 24px; padding: 0 1px; font-size: 5.4px; letter-spacing: 0; }
+.cw-int-actions .cw-auto { width: 100%; height: 22px; margin: 0; padding: 0 1px; font-size: 5.4px; }
+
+/* Les panneaux ne défilent plus : tout tient dans la zone de travail */
+#modeIntegrated .cw-int-work { overflow: hidden; }
+#modeIntegrated .cw-int-work > .cw-columns,
+#modeIntegrated .cw-int-work > .js8-columns,
+#modeIntegrated .cw-int-work > .sstv-columns,
+#modeIntegrated .cw-int-work > .mercury-grid { height: 100%; min-height: 0; gap: 5px; }
+#modeIntegrated .cw-int-work > .sstv-columns { grid-template-columns: 1fr 1fr; }
+#modeIntegrated .cw-int-work > .js8-columns { grid-template-columns: minmax(0, 1.35fr) minmax(245px, .95fr); }
+#modeIntegrated .cw-int-work > .mercury-grid { grid-template-columns: minmax(0, 1.2fr) minmax(290px, .95fr); }
+#modeIntegrated .sstv-image-card,
+#modeIntegrated .sstv-tx-card { overflow: hidden; }
+#modeIntegrated .mercury-session-card { overflow: hidden; }
+#modeIntegrated .js8-side { min-height: 0; }
+#modeIntegrated .js8-log { min-height: 0; }
+#modeIntegrated .js8-stations { min-height: 0; }
+#modeIntegrated .sstv-image-card { gap: 3px; }
+#modeIntegrated .sstv-tx-card { gap: 3px; }
+#modeIntegrated .sstv-autosave-info { margin: 0; padding: 1px 0; line-height: 1.15; }
+#modeIntegrated .sstv-id-toggle { min-height: 17px; }
+#modeIntegrated .sstv-edit-card { min-height: 19px; }
+#modeIntegrated .mercury-debug { margin: 0; }
+#modeIntegrated .mercury-debug pre { max-height: 42px; }
+#modeIntegrated .js8-side { gap: 5px; }
+#modeIntegrated .js8-stations-card { flex: 0 1 22%; }
+#modeIntegrated .mercury-status-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 5px; padding: 3px; }
+#modeIntegrated .mercury-status-grid div { gap: 3px; font-size: 6px; }
+#modeIntegrated .mercury-status-grid b { font-size: 7px; }
+#modeIntegrated .mercury-form { gap: 2px; }
+#modeIntegrated .mercury-form textarea { min-height: 28px; }
+
+/* ===================== RADE V1/V2 INTÉGRÉS ===================== */
+#modeIntegrated .cw-int-work > .rade-layout { height: 100%; min-height: 0; gap: 5px; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); }
+#modeIntegrated .rade-status-card,
+#modeIntegrated .rade-info-card { min-height: 0; padding: 4px; gap: 3px; }
+#modeIntegrated .rade-grid { gap: 2px; padding: 0; }
+#modeIntegrated .rade-grid > div { padding: 2px 4px; gap: 0; }
+#modeIntegrated .rade-grid span { font-size: 5px; }
+#modeIntegrated .rade-grid b { font-size: 10px; }
+#modeIntegrated .rade-actions { gap: 2px; }
+#modeIntegrated .rade-actions .btn { min-height: 21px; height: 21px; padding: 1px 3px; font-size: 5.5px; line-height: 1.05; }
+#modeIntegrated .rade-message-row { gap: 3px; font-size: 5.5px; }
+#modeIntegrated .rade-message-row input { height: 19px; font-size: 7px; padding: 0 4px; }
+#modeIntegrated .rade-message-row .rade-clear { height: 19px; padding: 0 5px; font-size: 5.5px; }
+#modeIntegrated .rade-spectra { gap: 4px; min-height: 0; margin-top: 0; }
+#modeIntegrated .rade-spectrum { padding: 3px 4px; }
+#modeIntegrated .rade-spectrum-head { font-size: 5.5px; }
+#modeIntegrated .rade-spectrum-head b { font-size: 6px; }
+#modeIntegrated .rade-spectrum canvas { min-height: 45px; margin: 1px 0; }
+#modeIntegrated .rade-spectrum-foot { font-size: 5px; }
+#modeIntegrated .rade-spec-pill { padding: 0 3px; }
+#modeIntegrated .rade-info-card .cw-card-head { padding-bottom: 2px; }
+#modeIntegrated .rade-freq-toolbar { gap: 3px; font-size: 5.5px; }
+#modeIntegrated .rade-freq-toolbar select { height: 19px; font-size: 7px; padding: 0 3px; }
+#modeIntegrated #radeDefault { font-size: 5.5px; }
+#modeIntegrated .rade-custom-row input { height: 19px; font-size: 7px; padding: 0 4px; }
+#modeIntegrated #radeGo { height: 19px; font-size: 5.5px; }
+#modeIntegrated .rade-freq-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 2px; overflow: hidden; min-height: 0; padding: 0; align-content: stretch; }
+#modeIntegrated .rade-freq-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 2px; align-items: center; padding: 1px 3px; min-height: 0; height: auto; overflow: hidden; font-size: 0; }
+#modeIntegrated .rade-freq-kind { grid-column: 1; grid-row: 1; font-size: 5px; letter-spacing: .04em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#modeIntegrated .rade-freq-hz { grid-column: 2; grid-row: 1; font-size: 6px; white-space: nowrap; }
+#modeIntegrated .rade-freq-tag { grid-column: 1 / 3; grid-row: 2; font-size: 4.5px; padding: 0; border: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+#modeIntegrated .rade-info-card .cw-tx-hint { font-size: 5px; min-height: 0; }
+#modeIntegrated.mode-rade .cw-int-body { grid-template-columns: minmax(0, 1fr) 34px; }
+#modeIntegrated.mode-rade .cw-int-actions { gap: 2px; }
+#modeIntegrated.mode-rade .cw-int-actions .cw-row-action { height: 28px; min-height: 28px; font-size: 5.2px; line-height: 1.05; white-space: normal; }
+#modeIntegrated:has(#sstvEditCard[open]) #sstvTxCanvas,
+#modeIntegrated:has(#sstvEditCard[open]) .sstv-tx-card > .sstv-controls-row:has(#sstvChoose) { display: none; }
+#modeIntegrated:has(.mercury-debug[open]) .mercury-form textarea,
+#modeIntegrated:has(.mercury-debug[open]) .mercury-form .cw-tx-actions { display: none; }

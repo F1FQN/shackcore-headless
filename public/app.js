@@ -3385,6 +3385,13 @@
     setRadePanelText('radeRxSpecDetail', v2 ? '0–4 kHz · RADE V2 1062–1875' : '0–4 kHz · RADE 750–2200');
   }
 
+  function updateRadeIntegratedTitle() {
+    if (state.modeIntegrated !== 'rade') return;
+    const v2 = state.rade.version === 'v2';
+    setText('modeIntKicker', `VOIX NUMÉRIQUE · RADE ${v2 ? 'V2' : 'V1'}`);
+    setText('modeIntTitle', v2 ? 'RADEv2' : 'RADEv1');
+  }
+
   function updateRadeMeta(S = state.snapshot) {
     if (!S) return;
     const freq = Number(S.radio.freq) || radeCallingForBand(state.rade.band);
@@ -5604,8 +5611,9 @@
     state.rade.sync = false; state.rade.callsign = '';
     updateRadeVersionUi();
     const overlay = $('#radeOverlay');
-    if (overlay) overlay.hidden = false;
-    embedModeOverlay(overlay);
+    if (overlay) overlay.hidden = true;
+    enterModeIntegrated('rade');
+    updateRadeIntegratedTitle();
     state.rade.spectra.lastDraw = 0;
     // Affiche immédiatement les panneaux RX et micro, avant même le premier audio.
     drawRadeMicEnvelope(null);
@@ -5644,7 +5652,7 @@
     const overlay = $('#radeOverlay');
     if (overlay && document.activeElement && overlay.contains(document.activeElement)) document.activeElement.blur();
     if (overlay) overlay.hidden = true;
-    releaseModeOverlay(overlay);
+    leaveModeIntegrated('rade');
     refreshAudioTap();
     state.rade.returnCtx = null;
     forgetDigitalReturnContext();
@@ -8858,10 +8866,10 @@
     integrated.hidden = false;
     $('#cwIntScopeSlot')?.appendChild(scope);
     $('#cwIntSoftkeysSlot')?.appendChild(softkeys);
-    if (filter) $('#cwIntControls')?.appendChild(filter);
+    if (filter) $('#cwIntFilterSlot')?.appendChild(filter);
     if (auto) $('#cwIntControls')?.appendChild(auto);
     if (multiBar) $('#cwIntControls')?.appendChild(multiBar);
-    if (rowActions) $('#cwIntControls')?.appendChild(rowActions);
+    if (rowActions) $('#cwIntActions')?.appendChild(rowActions);
     $('#cwIntWork')?.appendChild(columns);
     screen.classList.add('cw-integrated');
     if (overlay) overlay.hidden = true;
@@ -8895,7 +8903,7 @@
     const filter = $('#cwFilter');
     const auto = $('#cwAuto');
     const multiBar = overlay?.querySelector('.cw-multi-bar') || $('#cwIntControls .cw-multi-bar');
-    const rowActions = overlay?.querySelector('.cw-row-actions') || $('#cwIntControls .cw-row-actions');
+    const rowActions = overlay?.querySelector('.cw-row-actions') || $('#cwIntActions .cw-row-actions, #cwIntControls .cw-row-actions');
     state.cw.intStateObserver?.disconnect();
     state.cw.intStateObserver = null;
     if (scope && main) main.appendChild(scope);
@@ -8967,6 +8975,14 @@
       state: '.mercury-head-state', stateHeader: true,
       columns: '.mercury-grid', window: '.cw-window', footer: '.cw-foot',
     },
+    rade: {
+      title: 'RADEv1', kicker: 'VOIX NUMÉRIQUE · RADE V1', overlay: '#radeOverlay',
+      vfo: '.cw-head .cw-freq-block', close: '#radeClose',
+      filter: '#radeFilter', extras: [],
+      rowActions: '.cw-row-actions', rowParent: '.rade-tool-row',
+      state: '#radeRxState', stateParent: '.rade-info-card .cw-card-head',
+      columns: '.rade-layout', window: '.cw-window', footer: '.cw-foot',
+    },
   };
 
   function renderModeIntegratedMeters(S) {
@@ -9018,12 +9034,13 @@
     $('#modeIntScopeSlot')?.appendChild(scope);
     $('#modeIntSoftkeysSlot')?.appendChild(softkeys);
     if (vfo) $('#modeIntVfoSlot')?.appendChild(vfo);
-    if (filter) $('#modeIntControls')?.appendChild(filter);
-    for (const el of extras) $('#modeIntControls')?.appendChild(el);
-    if (rowActions) $('#modeIntControls')?.appendChild(rowActions);
+    if (filter) $('#modeIntFilterSlot')?.appendChild(filter);
+    for (const el of extras) $('#modeIntActions')?.appendChild(el);
+    if (rowActions) $('#modeIntActions')?.appendChild(rowActions);
     if (stateEl) $('#modeIntStateSlot')?.appendChild(stateEl);
     if (close) $('#modeIntCloseSlot')?.appendChild(close);
     $('#modeIntWork')?.appendChild(columns);
+    shell.classList.toggle('mode-has-controls', !!$('#modeIntControls')?.children.length);
     shell.hidden = false;
     screen.classList.add('mode-integrated');
     overlay.hidden = true;
@@ -9076,7 +9093,7 @@
     }
     if (shell) {
       shell.hidden = true;
-      shell.classList.remove('mode-rtty', 'mode-js8', 'mode-sstv', 'mode-mercury');
+      shell.classList.remove('mode-rtty', 'mode-js8', 'mode-sstv', 'mode-mercury', 'mode-has-controls');
     }
     screen?.classList.remove('mode-integrated');
     overlay.hidden = true;

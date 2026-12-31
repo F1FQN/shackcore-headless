@@ -369,6 +369,7 @@
                   <div class="cw-int-mode"><small>MODE</small><b>CW</b></div>
                   <div class="cw-int-vfo"><span id="cwIntVfoLabel">VFO A</span><b id="cwIntFreq">14.074.00</b><small>MHz</small></div>
                   <div class="cw-int-vfob"><span>VFO B</span><b id="cwIntVfoB">7.074.00</b></div>
+                  <div class="cw-int-filter" id="cwIntFilterSlot"></div>
                   <div class="cw-int-bars" aria-label="VU-mètres">
                     <div class="cw-int-bar-row"><span class="cw-int-bar-label">S-MÈTRE</span><div class="cw-int-bar" id="cwBarS"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="cwBarSVal">—</b></div>
                     <div class="cw-int-bar-row"><span class="cw-int-bar-label">PO</span><div class="cw-int-bar" id="cwBarPO"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="cwBarPOVal">—</b></div>
@@ -380,7 +381,10 @@
                 <div class="cw-int-scope-slot" id="cwIntScopeSlot"></div>
                 <div class="cw-int-softkeys-slot" id="cwIntSoftkeysSlot"><span class="cw-int-scope-label">SCOPE D’ORIGINE</span></div>
                 <div class="cw-int-controls" id="cwIntControls"></div>
-                <div class="cw-int-work" id="cwIntWork"></div>
+                <div class="cw-int-body">
+                  <div class="cw-int-work" id="cwIntWork"></div>
+                  <div class="cw-int-actions" id="cwIntActions" aria-label="Actions du mode CW"></div>
+                </div>
               </div>
 
               <div class="cw-integrated mode-integrated-shell" id="modeIntegrated" role="region" aria-label="Mode intégré" hidden>
@@ -388,6 +392,7 @@
                   <div class="cw-int-mode"><small id="modeIntKicker">MODE</small><b id="modeIntTitle">—</b></div>
                   <div class="cw-int-vfo" id="modeIntVfoSlot"></div>
                   <div class="cw-int-vfob"><span>VFO B</span><b id="modeIntVfoB">—</b></div>
+                  <div class="cw-int-filter" id="modeIntFilterSlot"></div>
                   <div class="cw-int-bars" aria-label="VU-mètres">
                     <div class="cw-int-bar-row"><span class="cw-int-bar-label">S-MÈTRE</span><div class="cw-int-bar" id="modeBarS"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="modeBarSVal">—</b></div>
                     <div class="cw-int-bar-row"><span class="cw-int-bar-label">PO</span><div class="cw-int-bar" id="modeBarPO"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><b id="modeBarPOVal">—</b></div>
@@ -399,7 +404,10 @@
                 <div class="cw-int-scope-slot" id="modeIntScopeSlot"></div>
                 <div class="cw-int-softkeys-slot" id="modeIntSoftkeysSlot"><span class="cw-int-scope-label">SCOPE D’ORIGINE</span></div>
                 <div class="cw-int-controls" id="modeIntControls"></div>
-                <div class="cw-int-work" id="modeIntWork"></div>
+                <div class="cw-int-body">
+                  <div class="cw-int-work" id="modeIntWork"></div>
+                  <div class="cw-int-actions" id="modeIntActions" aria-label="Actions du mode"></div>
+                </div>
               </div>
 
               <div class="screen-popover modes" id="modePopover" hidden>
@@ -1893,7 +1901,7 @@
             <button class="cw-send" id="mercurySend" type="button">ENVOYER</button>
             <button class="cw-stop" id="mercuryAbort" type="button">COUPER</button>
           </div>
-          <details class="mercury-debug" open>
+          <details class="mercury-debug">
             <summary>JOURNAL DU MOTEUR</summary>
             <div class="mercury-debug-actions">
               <button class="cw-mini" id="mercuryCopyLog" type="button">COPIER LE JOURNAL</button>

@@ -18,7 +18,7 @@ function block(source, startMarker) {
   return next < 0 ? source.slice(start) : source.slice(start, start + startMarker.length + next);
 }
 
-test('CW, RTTY, JS8, SSTV et Mercury s’affichent dans l’écran principal ; RADE reste en fenêtre', () => {
+test('CW, RTTY, JS8, SSTV, Mercury et RADE s’affichent dans l’écran principal', () => {
   for (const marker of [
     'function openRttyWindow()',
     'function closeRttyWindow(',
@@ -35,9 +35,9 @@ test('CW, RTTY, JS8, SSTV et Mercury s’affichent dans l’écran principal ; R
   ]) {
     assert.ok(app.includes(marker), marker);
   }
-  // Seul RADE conserve la surcouche de fenêtre intégrée.
-  assert.equal((app.match(/^    embedModeOverlay\(overlay\);/gm) || []).length, 1);
-  assert.equal((app.match(/^    releaseModeOverlay\(overlay\);/gm) || []).length, 1);
+  // Tous les modes sont désormais dans l'écran principal.
+  assert.equal((app.match(/^    embedModeOverlay\(overlay\);/gm) || []).length, 0);
+  assert.equal((app.match(/^    releaseModeOverlay\(overlay\);/gm) || []).length, 0);
   assert.match(index, /id="cwIntegrated"/);
   assert.match(index, /id="modeIntegrated"/);
   for (const id of ['modeIntVfoSlot', 'modeIntVfoB', 'modeIntStateSlot', 'modeIntCloseSlot', 'modeIntScopeSlot', 'modeIntSoftkeysSlot', 'modeIntControls', 'modeIntWork', 'modeBarS', 'modeBarPO', 'modeBarALC']) {
@@ -54,6 +54,7 @@ test('CW, RTTY, JS8, SSTV et Mercury s’affichent dans l’écran principal ; R
     ['js8', 'async function openJs8Window()'],
     ['sstv', 'async function openSstvWindow()'],
     ['mercury', 'async function openMercuryWindow()'],
+    ['rade', 'async function openRadeWindow('],
   ]) {
     const fn = block(app, marker);
     assert.doesNotMatch(fn, /embedModeOverlay\(overlay\)/, marker);
@@ -65,13 +66,12 @@ test('CW, RTTY, JS8, SSTV et Mercury s’affichent dans l’écran principal ; R
     ['js8', 'function closeJs8Window('],
     ['sstv', 'function closeSstvWindow('],
     ['mercury', 'function closeMercuryWindow('],
+    ['rade', 'function closeRadeWindow('],
   ]) {
     const fn = block(app, marker);
     assert.doesNotMatch(fn, /releaseModeOverlay\(overlay\)/, marker);
     assert.match(fn, new RegExp(`leaveModeIntegrated\\('${mode}'\\)`), marker);
   }
-  assert.match(block(app, 'async function openRadeWindow('), /embedModeOverlay\(overlay\)/);
-  assert.match(block(app, 'function closeRadeWindow('), /releaseModeOverlay\(overlay\)/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay:not\(\[hidden\]\)/);
   assert.match(css, /\.screen\.mode-embedded > \.cw-overlay \.cw-window \{[\s\S]*?overflow-y: auto;/);
   assert.match(css, /body\.desktop-shell \.screen\.mode-embedded > \.cw-overlay \.cw-window/);
@@ -86,7 +86,6 @@ test('Les modes intégrés conservent leurs références et leurs spectres dédi
     assert.match(config, new RegExp(`\\n    ${mode}: \\{`), mode);
     if (mode !== 'mercury') assert.match(app, new RegExp(`state\\.${mode}\\.open && state\\.modeIntegrated !== '${mode}'`), mode);
   }
-  assert.doesNotMatch(config, /\n    rade:/, 'RADE ne doit pas être déplacé dans le conteneur générique');
   assert.match(app, /state\.modeIntegrationRefs = \{/);
   assert.match(app, /const refs = state\.modeIntegrationRefs;/);
   assert.match(app, /function renderModeIntegratedMeters/);
@@ -128,4 +127,24 @@ test('Les sous-fenêtres CQ et REPORTER ne laissent pas le corps verrouillé', (
   const reporter = block(app, 'async function closeReporterWindow()');
   assert.match(reporter, /classList\.remove\('cw-open'\)/);
   assert.doesNotMatch(reporter, /if \(!state\.rade\.open\)/);
+});
+
+test('Les modes sont compactés sans défilement de mise en page', () => {
+  for (const id of ['cwIntFilterSlot', 'cwIntActions', 'modeIntFilterSlot', 'modeIntActions']) {
+    assert.ok(index.includes(`id="${id}"`), id);
+  }
+  assert.match(app, /#modeIntFilterSlot/);
+  assert.match(app, /#cwIntFilterSlot/);
+  assert.match(app, /#modeIntActions/);
+  assert.match(app, /#cwIntActions/);
+  assert.match(css, /#cwIntegrated \{\s*grid-template-rows: 46px 64px 18px 24px minmax\(0, 1fr\);/);
+  assert.match(css, /#modeIntegrated \{\s*grid-template-rows: 46px 64px 18px minmax\(0, 1fr\);/);
+  assert.match(css, /#modeIntegrated \.cw-int-work > \.sstv-columns \{ grid-template-columns: 1fr 1fr; \}/);
+  assert.match(css, /#modeIntegrated \.cw-int-work \{ overflow: hidden; \}/);
+  assert.match(css, /#modeIntegrated \.sstv-image-card,\n#modeIntegrated \.sstv-tx-card \{ overflow: hidden; \}/);
+  assert.match(css, /#modeIntegrated \.rade-freq-list \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(4/);
+  assert.match(app, /function updateRadeIntegratedTitle/);
+  assert.match(app, /setText\('modeIntTitle', v2 \? 'RADEv2' : 'RADEv1'\)/);
+  assert.match(app, /enterModeIntegrated\('rade'\)/);
+  assert.match(app, /leaveModeIntegrated\('rade'\)/);
 });
