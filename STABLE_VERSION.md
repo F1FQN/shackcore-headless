@@ -1,46 +1,46 @@
 # Version de référence
 
-## Version préparée localement : 1.0.45 — 2026-12-31
+## Version publiée : 1.0.48 — 2026-12-31
 
-La version **1.0.45** est préparée localement. **Elle n’est pas publiée** sur le
-site `shackcore.eu` ni sur GitHub ; la version publiée reste la **1.0.44**.
-Aucun `git push`, aucune release GitHub et aucun déploiement du site n’ont été
-effectués.
+La version **1.0.48** est publiée sur le site `shackcore.eu` et sur GitHub
+(release `v1.0.48`). Le site et le service ont été vérifiés après déploiement.
 
-- branche : `main` (commit local)
-- tag local : `v1.0.45`
-- paquet PC : `dist/ShackCore_Headless_1.0.45.AppImage`
-- paquet complet : `dist/ShackCore_Headless_1.0.45.zip`
+- branche : `main`
+- tag : `v1.0.48`
+- paquet PC : `dist/ShackCore_Headless_1.0.48.AppImage`
+- paquet complet : `dist/ShackCore_Headless_1.0.48.zip`
 - AppImages Raspberry Pi :
-  - `dist/ShackCore_Headless_1.0.45_arm64.AppImage`
-  - `dist/ShackCore_Headless_1.0.45_arm64-pi5.AppImage`
+  - `dist/ShackCore_Headless_1.0.48_arm64.AppImage`
+  - `dist/ShackCore_Headless_1.0.48_arm64-pi5.AppImage`
 - images SD BASE : inchangées pour cette version, base 1.0.36 ; elles
-  installeront l’AppImage ARM64 1.0.45 au démarrage après publication :
+  installeront l’AppImage ARM64 1.0.48 au démarrage après publication :
   - `dist/ShackCore_RPi234_ARMv8_BASE.img.xz`
   - `dist/ShackCore_RPi5_ARMv8_BASE.img.xz`
-- déploiement local : Raspberry Pi 4 mise à jour en 1.0.45 le 31 décembre
-  2026 depuis l’AppImage ARM64 locale ; site et GitHub non publiés ;
+- déploiement : site `shackcore.eu` en 1.0.48, 13 nouveaux téléchargements
+  1.0.48 (3 AppImages, 5 manuels, 5 fiches) et 2 images SD BASE conservées ;
 - documentation : cinq manuels PDF (FR, EN, ES, IT, PT) et cinq fiches de
-  fonctionnement 1.0.45.
-- archive de sources : `dist/shackcore-1.0.45-source.tar.gz`.
+  fonctionnement 1.0.48 ;
+- archive de sources : `dist/shackcore-1.0.48-source.tar.gz`.
 
 Cette version ajoute notamment :
 
-- le **Roger beep** limité aux modes voix simples LSB, USB, AM et FM ; il est
-  automatiquement OFF et neutralisé en CW, RTTY, SSTV, JS8, RADE, Mercury,
-  DATA et les autres modes ;
-- le **mode CW intégré à l’écran principal** : scope RF et waterfall d’origine
-  réduits, graduations fines, en-tête VFO/bargraphes S-mètre/PO/ALC, décodage
-  et émission dans la même vue, sans fenêtre dédiée ni second spectrographe ;
-- le **PTT et le micro Bluetooth** (INRICO B01/B02) : lecture HFP/SPP côté
-  serveur, micro HFP, relais du bouton PTT sur le PC du navigateur et
-  installation automatique de ce relais ;
-- les traductions du nouveau libellé de scope.
+- tous les modes CW, RTTY, SSTV, JS8, Mercury et RADE V1/V2 sur un seul écran
+  compact, avec le scope RF d’origine, les filtres entre VFO B et les
+  bargraphes et un rail vertical LOG / MACROS / AIDE ;
+- le second décodeur CW en deux volets égaux, chacun avec son défilement ;
+- l’aperçu SSTV agrandi et libre au clic, mis à jour pendant la réception ;
+- les croix de fermeture blanches sur fond rouge ;
+- la reprise des fonctions 1.0.45 à 1.0.47 : stockage média centralisé et
+  bibliothèques, keyer CQ vocal RADE, bauds RTTY étendus, galerie SSTV, CW
+  intégré, PTT/micro Bluetooth et BEEP ROGER limité aux modes voix ;
+- cinq README avec de nouvelles captures, cinq manuels reconstruits et cinq
+  fiches de fonctionnement 1.0.48.
 
-Validation : **402 tests réussis** ; `npm run check` réussi ; AppImages x86_64,
-ARM64 et ARM64 Pi 5 construites ; vérification locale de l’interface CW et du
-Roger beep avec un rigctld factice ; Raspberry Pi 4 mise à jour localement en
-1.0.45. Aucune validation radio réelle n’a été effectuée dans ce lot.
+Validation : **409 tests réussis** ; `npm run check` réussi ; AppImages
+x86_64, ARM64 et ARM64 Pi 5 construites ; manuels et fiches 1.0.48 générés ;
+tests du site **17 réussis** ; API du site répondant 1.0.48, 15
+téléchargements, cinq fiches en HTTP 200 et service `shackcore-site` actif.
+Aucune validation radio réelle n’a été effectuée dans ce lot.
 
 ## Version publiée : 1.0.44 — 2026-12-30
 
