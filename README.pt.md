@@ -4,7 +4,7 @@
 
 Concebido por **Patrick (F1FQN)** com a assistência da IA **DeepSeek Flash**.
 
-**Versão documentada: 1.0.48** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
+**Versão documentada: 1.0.49** · **Licença: AGPL-3.0-only** · **Servidor: Linux x86_64 e Raspberry Pi (AppImage único)** · **Clientes: navegadores web**
 
 ## Apresentação
 
@@ -12,14 +12,12 @@ O ShackCore é um software cliente-servidor de controlo de transcetor. O servido
 
 O software permite o controlo local, o controlo remoto na rede local e o controlo remoto através da Internet. O acesso remoto está protegido por palavra-passe e o perfil SWL permite, opcionalmente, partilhar a receção em modo de escuta apenas.
 
-## Novidades da 1.0.48
+## Novidades da 1.0.49
 
-- **Todos os modos num único ecrã**: CW, RTTY, JS8, SSTV, Mercury e RADE V1/V2 usam o scope RF original, um cabeçalho compacto, filtros entre VFO B e os bargrafos e um rail vertical para LOG, MACROS e AJUDA;
-- **Apresentação compacta sem deslocamento da página**: waterfall reduzido, colunas SSTV de igual largura, grelha de frequências RADE em quatro colunas;
-- **CW MULTI**: o segundo descodificador divide a área de receção em dois painéis iguais, cada um com o seu próprio deslocamento;
-- **SSTV**: um clique na imagem recebida, em curso ou concluída, abre uma grande janela livre atualizada durante a receção, com cruz de fecho;
-- cruzes de fecho brancas sobre fundo vermelho em todas as janelas;
-- inclui as novidades da 1.0.45: armazenamento central de média, bibliotecas SSTV/CQ/difusão/gravador, keyer CQ vocal RADE, velocidades RTTY alargadas e galeria SSTV.
+- **Arranque headless corrigido**: o lançador ignora o `HOST` herdado da shell (como faz o zsh) e escuta em `0.0.0.0`; `SHACKCORE_HOST` permite escolher o endereço de escuta;
+- **Endereços CI-V corrigidos**: cada modelo Icom usa o seu endereço de fábrica (`8Eh` para o IC-7850/7851, `94h` para o IC-7300, `7Ah` para o IC-7600…) e o assistente headless permite introduzir o endereço realmente configurado no equipamento;
+- **Diagnóstico do arranque**: a mensagem de erro indica a sonda de saúde e a sua última resposta; `SHACKCORE_DEBUG=1` detalha as verificações;
+- interface e funcionalidades inalteradas no restante.
 
 ## Vista rápida
 
@@ -113,13 +111,13 @@ O relé consulta `/api/health` em `127.0.0.1:7300` e `127.0.0.1:7388`: se deteta
 
 Ligue um cabo USB de boa qualidade, de preferência blindado, entre o computador e o transcetor. Podem ser adicionadas ferrites de clip em cada extremidade.
 
-Configure previamente o transcetor. Exemplo para o ICOM IC-7300; o endereço CI-V pode variar conforme o modelo:
+Configure previamente o transcetor. Exemplo para o ICOM IC-7300, cujo endereço CI-V de fábrica é `94h`; o endereço depende do modelo (por exemplo `8Eh` para o IC-7850/7851, `7Ah` para o IC-7600) e pode ter sido alterado no menu do equipamento:
 
 ```text
 MENU → SET → CONNECTORS → CI-V
 
 CI-V Baud Rate       : Auto
-CI-V Address         : 94h
+CI-V Address         : 94h   (IC-7300)
 CI-V Transceive      : OFF
 CI-V USB Port        : Unlink from [REMOTE]
 CI-V USB Baud Rate   : 115200
@@ -137,14 +135,14 @@ Ligue o transcetor. Deixe-o em espera ou desligado conforme o procedimento habit
 Num terminal:
 
 ```bash
-cd /caminho/para/ShackCore_Headless_1.0.48
-chmod +x ShackCore_Headless_1.0.48.AppImage
-./ShackCore_Headless_1.0.48.AppImage
+cd /caminho/para/ShackCore_Headless_1.0.49
+chmod +x ShackCore_Headless_1.0.49.AppImage
+./ShackCore_Headless_1.0.49.AppImage
 ```
 
 O AppImage também pode ser iniciado a partir do ambiente gráfico. Um duplo clique abre automaticamente uma janela de terminal.
 
-O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.48`, útil quando o FUSE não está disponível.
+O pacote inclui ainda o lançador portátil `ShackCore_Headless_1.0.49`, útil quando o FUSE não está disponível.
 
 ### 3. Seguir o assistente interativo
 

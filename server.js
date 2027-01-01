@@ -45,9 +45,15 @@ const {
   validatePassword, hashPassword, verifyPassword, passwordConfigured,
   primaryLanInfo, isLanRequest, clientIp,
 } = require('./lib/auth');
+const { resolveBindHost } = require('./lib/bind-host');
+const { defaultCivForModel, ICOM_CIV_BY_MODEL } = require('./lib/icom-models');
 
 const PORT = Number(process.env.PORT || 7300);
-const HOST = process.env.HOST || '0.0.0.0';
+const BIND = resolveBindHost();
+const HOST = BIND.host;
+if (BIND.ignored) {
+  console.warn(`[config] HOST=${BIND.ignored} ignoré (variable de shell) ; écoute sur ${HOST}. Définir SHACKCORE_HOST pour choisir une adresse.`);
+}
 const HTTPS_PORT = Number(process.env.SHACKCORE_HTTPS_PORT || 0);
 const TLS_CERT = process.env.SHACKCORE_TLS_CERT || '';
 const TLS_KEY = process.env.SHACKCORE_TLS_KEY || '';
@@ -876,12 +882,15 @@ function sanitizeConfig(raw = {}) {
     const r = raw.rig;
     const mode = ['hamlib', 'external'].includes(r.mode) ? r.mode : 'hamlib';
     const bauds = [4800, 9600, 19200, 38400, 57600, 115200, 230400];
+    const model = SUPPORTED_MODEL_IDS.has(Math.trunc(Number(r.model))) ? Math.trunc(Number(r.model)) : 3073;
     out.rig = {
       mode,
-      model: SUPPORTED_MODEL_IDS.has(Math.trunc(Number(r.model))) ? Math.trunc(Number(r.model)) : 3073,
+      model,
       port: String(r.port || (IS_WINDOWS ? 'COM3' : '/dev/ttyUSB0')).slice(0, 200),
       baud: bauds.includes(Number(r.baud)) ? Number(r.baud) : 115200,
-      civAddr: clamp(Math.trunc(Number(r.civAddr) || 148), 0, 255),
+      // Sans adresse explicite, prendre celle du modèle (94h pour l'IC-7300,
+      // 8Eh pour l'IC-7851…) et non 94h pour tout le monde.
+      civAddr: clamp(Math.trunc(Number(r.civAddr) || defaultCivForModel(model)), 0, 255),
       pollMs: clamp(Math.trunc(Number(r.pollMs) || 500), 200, 5000),
       host: String(r.host || '127.0.0.1').slice(0, 100),
       tcpPort: clamp(Math.trunc(Number(r.tcpPort) || 4533), 1, 65535),
@@ -1566,8 +1575,12 @@ async function handleApi(req, res, url) {
     const timezone = String(body.timezone || '').trim().slice(0, 64);
     const qra = String(body.qra || '').toUpperCase().trim().slice(0, 10);
     const model = Math.trunc(Number(body.model) || 3073);
-    const knownCiv = new Map([[3073, 0x94], [3094, 0xB6], [3078, 0x98], [3081, 0xA2], [3085, 0xA4]]);
-    const civAddr = knownCiv.get(model) || Number(config.rig.civAddr) || 0x94;
+    // Conserver l'adresse déjà validée si seul l'indicatif ou le reste du
+    // profil change ; sinon repartir de l'adresse usine du modèle choisi.
+    const previousCiv = Number(config.rig?.civAddr) || 0;
+    const civAddr = Number(config.rig?.model) === model && previousCiv
+      ? previousCiv
+      : (ICOM_CIV_BY_MODEL.get(model) || previousCiv || 0x94);
     if (!callsign || !operator || !nationality || !timezone) return json(res, 400, { ok: false, error: 'Indicatif, prénom, langue et fuseau horaire requis.' });
     if (!/^[A-R]{2}[0-9]{2}([A-X]{2})?$/i.test(qra)) return json(res, 400, { ok: false, error: 'QRA Maidenhead invalide (ex. JN25KT).' });
     try { new Intl.DateTimeFormat('en', { timeZone: timezone }); } catch (_) { return json(res, 400, { ok: false, error: 'Fuseau horaire invalide.' }); }

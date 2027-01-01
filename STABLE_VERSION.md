@@ -1,5 +1,55 @@
 # Version de référence
 
+## Version publiée : 1.0.49 — 2027-01-01
+
+La version **1.0.49** est publiée sur le site `shackcore.eu` et sur GitHub
+(release `v1.0.49`). Le site et le service ont été vérifiés après déploiement.
+
+- branche : `main`
+- tag : `v1.0.49`
+- paquet PC : `dist/ShackCore_Headless_1.0.49.AppImage`
+- paquet complet : `dist/ShackCore_Headless_1.0.49.zip`
+- AppImages Raspberry Pi :
+  - `dist/ShackCore_Headless_1.0.49_arm64.AppImage`
+  - `dist/ShackCore_Headless_1.0.49_arm64-pi5.AppImage`
+- images SD BASE : inchangées pour cette version, base 1.0.36 ; elles
+  installeront l’AppImage ARM64 1.0.49 au démarrage après publication :
+  - `dist/ShackCore_RPi234_ARMv8_BASE.img.xz`
+  - `dist/ShackCore_RPi5_ARMv8_BASE.img.xz`
+- déploiement : site `shackcore.eu` en 1.0.49, 13 nouveaux téléchargements
+  1.0.49 (3 AppImages, 5 manuels, 5 fiches) et 2 images SD BASE conservées,
+  soit 15 téléchargements au total ; sauvegarde préalable dans
+  `/var/backups/shackcore-site-1.0.49-before-20270101-200643/` ;
+- documentation : cinq manuels PDF (FR, EN, ES, IT, PT) et cinq fiches de
+  fonctionnement 1.0.49 ; affiches 1.0.49 avec les captures d’interface 1.0.48
+  reprises, l’interface étant inchangée, et le bandeau de version mis à jour ;
+- archive de sources : `dist/shackcore-1.0.49-source.tar.gz`.
+
+Cette version corrige notamment :
+
+- le démarrage headless quand le shell exporte `HOST` avec le nom de la machine
+  (`zsh` par exemple) : le lanceur ignore désormais cette valeur, écoute sur
+  `0.0.0.0` sauf si `SHACKCORE_HOST` est défini, et sa sonde de santé interroge
+  l’adresse réellement liée au serveur ;
+- les adresses CI-V usine par modèle, alignées sur Hamlib (IC-7850/7851 `8Eh`,
+  IC-7600 `7Ah`, IC-7410 `80h`, IC-7100 `88h`, IC-7800 `6Ah`, IC-7200 `76h`,
+  IC-7700 `74h`, IC-7300 `94h`, IC-7610 `98h`, IC-9700 `A2h`, IC-705 `A4h`,
+  IC-7300 MK2 `B6h`) ; l’assistant headless demande l’adresse CI-V et permet de
+  saisir l’adresse réellement réglée sur le poste ;
+- le message d’échec du lanceur, qui indique maintenant la sonde interrogée, sa
+  dernière réponse et l’adresse d’écoute demandée ; `SHACKCORE_DEBUG=1` ajoute
+  le détail des sondes ;
+- la documentation (README, manuels, fiches, mode opératoire headless) et les
+  affiches de version.
+
+Validation : **417 tests application réussis** ; `npm run check` réussi ;
+AppImages x86_64, ARM64 et ARM64 Pi 5 construites ; manuels et fiches 1.0.49
+générés ; **17 tests du site réussis** ; API du site répondant 1.0.49, 15
+téléchargements, cinq fiches 1.0.49 en HTTP 200, ancienne fiche 1.0.48 en 404 ;
+service `shackcore-site` actif. Le correctif de démarrage headless a été
+reproduit avant correction puis vérifié après correction. Aucune validation sur
+un émetteur-récepteur réel n’a été effectuée dans ce lot.
+
 ## Version publiée : 1.0.48 — 2026-12-31
 
 La version **1.0.48** est publiée sur le site `shackcore.eu` et sur GitHub

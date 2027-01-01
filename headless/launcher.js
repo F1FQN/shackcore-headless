@@ -22,8 +22,13 @@ const APP_ROOT = path.resolve(__dirname, '..');
 const VERSION = require(path.join(APP_ROOT, 'package.json')).version;
 const PORT = Number(process.env.SHACKCORE_PORT || 7300);
 const HTTPS_PORT = Number(process.env.SHACKCORE_HTTPS_PORT || 7388);
-const HOST = process.env.HOST || '0.0.0.0';
-const URL = `http://127.0.0.1:${PORT}/`;
+const { resolveBindHost, probeHost, urlHost } = require(path.join(APP_ROOT, 'lib', 'bind-host'));
+const { ICOM_MODELS } = require(path.join(APP_ROOT, 'lib', 'icom-models'));
+const BIND = resolveBindHost();
+const HOST = BIND.host;
+const IGNORED_HOST = BIND.ignored;
+const URL = `http://${urlHost(probeHost(HOST))}:${PORT}/`;
+const DEBUG = /^(1|true|yes|on)$/i.test(String(process.env.SHACKCORE_DEBUG || '').trim());
 const configHome = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
 const dataHome = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
 const { portableProfileRoot, migrateLegacyProfile } = require(path.join(APP_ROOT, 'lib', 'media-store'));
@@ -42,20 +47,8 @@ const { loadConfig, saveConfig } = require(path.join(APP_ROOT, 'lib', 'config'))
 const { validatePassword, hashPassword } = require(path.join(APP_ROOT, 'lib', 'auth'));
 
 // Modèles strictement compatibles : CI-V USB + audio USB.
-const MODELS = [
-  { label: 'IC-7800', value: 3056, civ: 148 },
-  { label: 'IC-7200', value: 3061, civ: 148 },
-  { label: 'IC-7700', value: 3062, civ: 148 },
-  { label: 'IC-7600', value: 3063, civ: 148 },
-  { label: 'IC-7410', value: 3067, civ: 148 },
-  { label: 'IC-7100', value: 3070, civ: 148 },
-  { label: 'IC-7300', value: 3073, civ: 148 },
-  { label: 'IC-7850/7851', value: 3075, civ: 148 },
-  { label: 'IC-7610', value: 3078, civ: 152 },
-  { label: 'IC-9700', value: 3081, civ: 162 },
-  { label: 'IC-705', value: 3085, civ: 164 },
-  { label: 'IC-7300 MK2', value: 3094, civ: 182 },
-];
+// Les adresses CI-V par défaut viennent de lib/icom-models.js, aligné sur Hamlib.
+const MODELS = ICOM_MODELS.map((m) => ({ label: m.name, value: m.id, civ: m.civ }));
 
 fs.mkdirSync(dataDir, { recursive: true });
 
@@ -482,6 +475,20 @@ async function setupProfile(config) {
     const modelIndex = Math.max(0, MODELS.findIndex((m) => m.value === Number(config.rig.model)));
     const model = await selectMenu('Model', MODELS.map((m) => ({ label: `${m.label} (Hamlib ${m.value})`, value: m.value })), { defaultIndex: modelIndex });
     const modelInfo = MODELS.find((m) => m.value === model.value);
+    // L'adresse usine dépend du modèle (94h pour l'IC-7300, 8Eh pour
+    // l'IC-7851…). On propose l'adresse déjà validée pour ce modèle si elle
+    // existe, sinon l'adresse usine, et on laisse la corriger.
+    const civDefault = Number(config.rig?.model) === model.value && Number(config.rig?.civAddr)
+      ? Number(config.rig.civAddr)
+      : modelInfo.civ;
+    const civAnswer = await askText('CI-V address (hex)', civDefault.toString(16).toUpperCase(), (v) => {
+      const raw = String(v).trim().replace(/^0x/i, '');
+      if (!/^[0-9a-fA-F]{1,2}$/.test(raw)) return 'Invalid CI-V address (hexadecimal, for example 8E).';
+      const n = parseInt(raw, 16);
+      if (!(n >= 1 && n <= 0xdf)) return 'CI-V address must be between 01 and DF.';
+      return '';
+    });
+    const civAddr = parseInt(civAnswer.replace(/^0x/i, ''), 16);
 
     const callsign = (await askText('Callsign', config.station?.callsign || '', (v) => (
       /^[A-Za-z0-9/]{3,20}$/.test(v) ? '' : 'Invalid callsign (3-20 characters: A-Z, 0-9 or /).'
@@ -532,7 +539,7 @@ async function setupProfile(config) {
     log(`  USB port     : ${port}`);
     log(`  Remote pass  : ${initialPassword || config.auth ? 'configured (hidden)' : 'not configured (SWL only)'}`);
     log('  Baud rate    : 115200 (fixed)');
-    log(`  CI-V address : ${modelInfo.civ} (${modelInfo.civ.toString(16).toUpperCase()}h)`);
+    log(`  CI-V address : ${civAddr} (${civAddr.toString(16).toUpperCase()}h)`);
     log('');
     const confirm = await selectMenu('Use these settings?', [
       { label: 'Yes, continue', value: 'yes' },
@@ -554,7 +561,7 @@ async function setupProfile(config) {
       ...config.rig,
       mode: 'hamlib',
       model: modelInfo.value,
-      civAddr: modelInfo.civ,
+      civAddr,
       port,
       baud: 115200,
     };
@@ -728,16 +735,25 @@ function installRuntime() {
   fs.writeFileSync(marker, `${VERSION}:${runtimeFingerprint()}\n`);
 }
 
+let lastHealth = 'no response yet';
+
 function getStatus() {
   return new Promise((resolve) => {
     const req = http.get(`${URL}api/health`, { timeout: 900 }, (res) => {
       let body = '';
       res.setEncoding('utf8');
       res.on('data', (chunk) => { body += chunk; });
-      res.on('end', () => { try { resolve(JSON.parse(body)); } catch (_) { resolve(null); } });
+      res.on('end', () => {
+        let parsed = null;
+        try { parsed = JSON.parse(body); } catch (_) {}
+        if (!parsed) lastHealth = `HTTP ${res.statusCode}, invalid response`;
+        else if (parsed.version) lastHealth = `HTTP ${res.statusCode}, version ${parsed.version}`;
+        else lastHealth = `HTTP ${res.statusCode}, no version`;
+        resolve(parsed);
+      });
     });
-    req.on('timeout', () => { req.destroy(); resolve(null); });
-    req.on('error', () => resolve(null));
+    req.on('timeout', () => { lastHealth = 'timeout'; req.destroy(); resolve(null); });
+    req.on('error', (err) => { lastHealth = err.code || err.message || 'network error'; resolve(null); });
   });
 }
 
@@ -806,7 +822,7 @@ async function releaseLegacyPorts() {
 function httpsStatus(timeoutMs = 900) {
   if (!HTTPS_PORT) return Promise.resolve(false);
   return new Promise((resolve) => {
-    const req = https.get(`https://127.0.0.1:${HTTPS_PORT}/api/health`, {
+    const req = https.get(`https://${urlHost(probeHost(HOST))}:${HTTPS_PORT}/api/health`, {
       rejectUnauthorized: false,
       timeout: timeoutMs,
     }, (res) => {
@@ -850,6 +866,7 @@ async function startBackground() {
       ...process.env,
       PORT: String(PORT),
       HOST,
+      SHACKCORE_HOST: HOST,
       SHACKCORE_CONFIG: configFile,
       SHACKCORE_HEADLESS: '1',
       SHACKCORE_VERSION: VERSION,
@@ -865,14 +882,19 @@ async function startBackground() {
   child.unref();
   try { fs.closeSync(out); } catch (_) {}
   let status = null;
+  let loggedHealth = '';
   for (let i = 0; i < 60; i++) {
     const candidate = await getStatus();
     if (candidate && candidate.version === VERSION) { status = candidate; break; }
+    if (DEBUG && lastHealth !== loggedHealth) {
+      loggedHealth = lastHealth;
+      log(`  Debug: health probe ${URL}api/health -> ${lastHealth}`);
+    }
     await sleep(250);
   }
   if (!status) {
-    log('  FAILED: the server did not start. See:');
-    log(`    ${logFile}`);
+    log(`  FAILED: the server did not start. Last health check ${URL}api/health: ${lastHealth}; listening host: ${HOST}.`);
+    log(`    See: ${logFile}`);
     try { process.kill(child.pid, 'SIGTERM'); } catch (_) {}
     try { fs.unlinkSync(pidFile); } catch (_) {}
     process.exitCode = 1;
@@ -922,6 +944,13 @@ async function pauseTerminalWindow() {
 
 async function main() {
   if (process.argv.includes('--stop')) { await releaseLegacyPorts(); stopBackground(); return; }
+  if (IGNORED_HOST) {
+    log(`  Note: HOST=${IGNORED_HOST} comes from the shell and is ignored; listening on ${HOST}. Use SHACKCORE_HOST to choose an address.`);
+  }
+  if (DEBUG) {
+    const https = HTTPS_PORT ? `https://${urlHost(probeHost(HOST))}:${HTTPS_PORT}/api/health` : 'disabled';
+    log(`  Debug: bind=${HOST}, HTTP probe=${URL}api/health, HTTPS probe=${https}, version=${VERSION}`);
+  }
   await releaseLegacyPorts();
   const running = readPid();
   if (pidAlive(running)) {

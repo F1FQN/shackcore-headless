@@ -22,10 +22,10 @@ ARM64 Trixie pour RPi234 et RPi5 et intègrent l’AppImage
 `ShackCore_Headless_1.0.36_arm64.AppImage` (ou la variante
 `ShackCore_Headless_1.0.36_arm64-pi5.AppImage` pour l’image RPi5).
 
-## Mise à jour applicative 1.0.48
+## Mise à jour applicative 1.0.49
 
-Les images SD BASE n’ont pas été reconstruites pour 1.0.48. Elles restent
-basées sur l’AppImage 1.0.36 et installeront l’AppImage ARM64 1.0.48 au
+Les images SD BASE n’ont pas été reconstruites pour 1.0.49. Elles restent
+basées sur l’AppImage 1.0.36 et installeront l’AppImage ARM64 1.0.49 au
 démarrage via `shackcore-update` après publication. Leurs dernières révisions
 (clavier pré-login et ordonnancement du redémarrage après mise à jour) datent
 du 23 décembre 2026. Pour une installation neuve, il suffit de graver l’image

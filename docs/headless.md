@@ -6,7 +6,7 @@ ShackCore est un serveur autonome : l’AppImage démarre le serveur, la configu
 
 - **Conception** : Patrick F1FQN
 - **Bugs et suggestions** : radio.f1fqn@gmail.com
-- **Version documentée** : 1.0.48
+- **Version documentée** : 1.0.49
 - **Licence** : AGPL-3.0-only
 
 
@@ -34,13 +34,25 @@ ShackCore est un serveur autonome : l’AppImage démarre le serveur, la configu
 
 ## Postes pris en charge
 
-| Modèle | ID Hamlib | CI-V par défaut |
+| Modèle | ID Hamlib | CI-V usine |
 |---|---:|---:|
+| IC-7800 | 3056 | `6Ah` |
+| IC-7200 | 3061 | `76h` |
+| IC-7700 | 3062 | `74h` |
+| IC-7600 | 3063 | `7Ah` |
+| IC-7410 | 3067 | `80h` |
+| IC-7100 | 3070 | `88h` |
 | IC-7300 | 3073 | `94h` |
-| IC-7300 MK2 | 3094 | `B6h` |
+| IC-7850/7851 | 3075 | `8Eh` |
 | IC-7610 | 3078 | `98h` |
 | IC-9700 | 3081 | `A2h` |
 | IC-705 | 3085 | `A4h` |
+| IC-7300 MK2 | 3094 | `B6h` |
+
+L’adresse CI-V usine diffère donc selon le modèle : seul l’IC-7300 est à
+`94h`. L’adresse réellement programmable dans le menu CI-V du poste prime ;
+si elle a été changée (par exemple un IC-7851 réglé sur `94h`), utilisez
+cette valeur lors de la configuration.
 
 ## Prérequis
 
@@ -62,22 +74,22 @@ Déconnecter puis reconnecter la session après l’ajout au groupe `dialout`.
 ## Installation
 
 ```bash
-unzip ShackCore_Headless_1.0.48.zip
-cd ShackCore_Headless_1.0.48
-chmod +x ShackCore_Headless_1.0.48 ShackCore_Headless_1.0.48.AppImage
-./ShackCore_Headless_1.0.48
+unzip ShackCore_Headless_1.0.49.zip
+cd ShackCore_Headless_1.0.49
+chmod +x ShackCore_Headless_1.0.49 ShackCore_Headless_1.0.49.AppImage
+./ShackCore_Headless_1.0.49
 ```
 
 Un double-clic sur l’AppImage ouvre automatiquement une fenêtre de terminal.
 Le premier lancement y demande le profil de l’opérateur ; si la validation
 USB/CAT échoue, le terminal reste ouvert avec le message d’erreur.
 
-Le lanceur `ShackCore_Headless_1.0.48` force le mode sans FUSE : il fonctionne sur toutes les distributions Linux x86_64, même si `libfuse2` est absent. L’AppImage reste utilisable directement sur les systèmes où FUSE est présent.
+Le lanceur `ShackCore_Headless_1.0.49` force le mode sans FUSE : il fonctionne sur toutes les distributions Linux x86_64, même si `libfuse2` est absent. L’AppImage reste utilisable directement sur les systèmes où FUSE est présent.
 
 Si un lancement direct de l’AppImage est préféré :
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.48.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.49.AppImage
 ```
 
 Le runtime Node.js est inclus dans l’AppImage : aucune installation Node n’est nécessaire.
@@ -88,6 +100,7 @@ Le script demande en anglais :
 
 ```text
 Model
+CI-V address (hex)
 Callsign
 Name or Surname
 Country
@@ -95,6 +108,10 @@ Timezone
 QRA locator
 USB port
 ```
+
+L’adresse CI-V est proposée avec la valeur usine du modèle choisi (et avec la
+valeur déjà validée si le profil est repris) ; elle reste modifiable en
+hexadécimal, de `01` à `DF`.
 
 La vitesse série est **fixée à 115200 bauds** pour le waterfall et n’est pas demandée.
 
@@ -124,12 +141,41 @@ OK: ShackCore started in the background.
     Interface : http://127.0.0.1:7300/
     Network   : http://192.168.69.10:7300/
     Audio LAN : https://192.168.69.10:7388/
-    Stop      : ShackCore_Headless_1.0.48.AppImage --stop
+    Stop      : ShackCore_Headless_1.0.49.AppImage --stop
 
 You can close this window. The server continues in the background.
 ```
 
 La fenêtre du terminal peut être fermée : le serveur continue.
+
+## Dépannage : « the server did not start »
+
+Si le lanceur affiche `FAILED: the server did not start` alors que
+`server.log` contient le bandeau, `[CAT] Données CAT lues` puis
+`[SIGTERM] arrêt…`, le serveur a bien démarré : il a été arrêté par le lanceur
+parce que sa sonde locale (`http://127.0.0.1:7300/api/health`) n’a pas reçu de
+réponse.
+
+Le message d’échec indique désormais la dernière réponse de la sonde
+(par exemple `ECONNREFUSED`, `HTTP 200, version 1.0.47` ou `timeout`) ainsi que
+l’adresse d’écoute demandée. `SHACKCORE_DEBUG=1` ajoute le détail de chaque
+changement de réponse et les adresses réellement sondées.
+
+Regardez aussi la ligne `Interface` du journal :
+
+- `http://127.0.0.1:7300` : le serveur écoute correctement en local ;
+- `http://<nom-de-machine>:7300` (par exemple `http://ms-7c56:7300`) : le
+  serveur a été lié au nom d’hôte. C’est le cas lorsque le shell exporte la
+  variable générique `HOST` avec le nom de la machine, ce que fait `zsh` par
+  défaut. Le lanceur ignore désormais cette valeur et écoute sur `0.0.0.0`.
+
+Sur une version antérieure à la 1.0.49, contournez le problème avec :
+
+```bash
+env -u HOST ./ShackCore_Headless_1.0.48.AppImage
+# ou, si vous avez volontairement choisi une adresse d’écoute :
+HOST=0.0.0.0 ./ShackCore_Headless_1.0.48.AppImage
+```
 
 ## Accès navigateur et HTTPS
 
@@ -227,7 +273,9 @@ Variables utiles :
 | `SHACKCORE_PORTABLE_DIR` | force le dossier de profil portable |
 | `SHACKCORE_PORTABLE` | `1` force le mode portable |
 | `SHACKCORE_RUNTIME_DIR` | dossier du runtime extrait |
-| `HOST` | interface d’écoute, `0.0.0.0` par défaut |
+| `SHACKCORE_DEBUG` | `1` : détaille dans le lanceur l’adresse d’écoute, la sonde de santé et ses réponses |
+| `SHACKCORE_HOST` | adresse d’écoute, `0.0.0.0` par défaut (une adresse IP, `localhost` ou un nom d’hôte) |
+| `HOST` | ancien nom conservé : accepté seulement s’il s’agit d’une adresse IP ou de `localhost` ; le `HOST` hérité du shell (zsh) est ignoré |
 
 ## Mises à jour et confidentialité
 
@@ -240,7 +288,7 @@ Politique de confidentialité : https://shackcore.eu/fr/confidentialite
 ## Arrêt et mise à jour
 
 ```bash
-./ShackCore_Headless_1.0.48.AppImage --stop
+./ShackCore_Headless_1.0.49.AppImage --stop
 ```
 
 Au redémarrage suivant, le lanceur :

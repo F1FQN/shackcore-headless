@@ -4,7 +4,7 @@
 
 Progettato da **Patrick (F1FQN)** con l’assistenza dell’IA **DeepSeek Flash**.
 
-**Versione documentata: 1.0.48** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 e Raspberry Pi (AppImage unico)** · **Client: browser web**
+**Versione documentata: 1.0.49** · **Licenza: AGPL-3.0-only** · **Server: Linux x86_64 e Raspberry Pi (AppImage unico)** · **Client: browser web**
 
 ## Presentazione
 
@@ -12,14 +12,12 @@ ShackCore è un software client-server per il controllo del ricetrasmettitore. I
 
 Il software consente il controllo locale, il controllo remoto sulla rete locale e il controllo a distanza via Internet. L’accesso remoto è protetto da password e il profilo SWL permette, in opzione, di condividere la ricezione in sola ascolto.
 
-## Novità della 1.0.48
+## Novità della 1.0.49
 
-- **Tutte le modalità su un unico schermo**: CW, RTTY, JS8, SSTV, Mercury e RADE V1/V2 usano lo scope RF originale, un’intestazione compatta, filtri tra VFO B e i bargrafi e un rail verticale per LOG, MACROS e AIUTO;
-- **Layout compatto senza scorrimento della pagina**: waterfall ridotto, colonne SSTV di pari larghezza, griglia delle frequenze RADE a quattro colonne;
-- **CW MULTI**: il secondo decodificatore divide l’area di ricezione in due riquadri uguali, ciascuno con il proprio scorrimento;
-- **SSTV**: un clic sull’immagine ricevuta, in corso o completa, apre una grande finestra libera aggiornata durante la ricezione, con croce di chiusura;
-- croci di chiusura bianche su sfondo rosso per tutte le finestre;
-- include le novità della 1.0.45: archiviazione centrale dei media, librerie SSTV/CQ/diffusione/registratore, keyer CQ vocale RADE, velocità RTTY estese e galleria SSTV.
+- **Avvio headless corretto**: il lanciatore ignora l’`HOST` ereditato dalla shell (come fa zsh) e ascolta su `0.0.0.0`; `SHACKCORE_HOST` permette di scegliere l’indirizzo di ascolto;
+- **Indirizzi CI-V corretti**: ogni modello Icom usa il proprio indirizzo di fabbrica (`8Eh` per l’IC-7850/7851, `94h` per l’IC-7300, `7Ah` per l’IC-7600…) e la procedura guidata headless consente di inserire l’indirizzo realmente impostato sul ricetrasmettitore;
+- **Diagnostica dell’avvio**: il messaggio di errore indica la sonda di stato e la sua ultima risposta; `SHACKCORE_DEBUG=1` dettaglia i controlli;
+- interfaccia e funzioni invariate per il resto.
 
 ## Sguardo rapido
 
@@ -113,13 +111,13 @@ Il relè interroga `/api/health` su `127.0.0.1:7300` e `127.0.0.1:7388`: se rile
 
 Collegare un cavo USB di buona qualità, preferibilmente schermato, tra il computer e il ricetrasmettitore. È possibile aggiungere ferriti a clip a entrambe le estremità.
 
-Configurare prima il ricetrasmettitore. Esempio per l’ICOM IC-7300; l’indirizzo CI-V può variare in base al modello:
+Configurare prima il ricetrasmettitore. Esempio per l’ICOM IC-7300, il cui indirizzo CI-V di fabbrica è `94h`; l’indirizzo dipende dal modello (per esempio `8Eh` per l’IC-7850/7851, `7Ah` per l’IC-7600) e può essere stato modificato nel menu del ricetrasmettitore:
 
 ```text
 MENU → SET → CONNECTORS → CI-V
 
 CI-V Baud Rate       : Auto
-CI-V Address         : 94h
+CI-V Address         : 94h   (IC-7300)
 CI-V Transceive      : OFF
 CI-V USB Port        : Unlink from [REMOTE]
 CI-V USB Baud Rate   : 115200
@@ -137,14 +135,14 @@ Accendere il ricetrasmettitore. Lasciarlo in standby o spento secondo la procedu
 Da un terminale:
 
 ```bash
-cd /percorso/ShackCore_Headless_1.0.48
-chmod +x ShackCore_Headless_1.0.48.AppImage
-./ShackCore_Headless_1.0.48.AppImage
+cd /percorso/ShackCore_Headless_1.0.49
+chmod +x ShackCore_Headless_1.0.49.AppImage
+./ShackCore_Headless_1.0.49.AppImage
 ```
 
 L’AppImage può essere avviata anche dall’interfaccia grafica. Un doppio clic apre automaticamente una finestra di terminale.
 
-Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.48`, utile quando FUSE non è disponibile.
+Il pacchetto include anche il launcher portatile `ShackCore_Headless_1.0.49`, utile quando FUSE non è disponibile.
 
 ### 3. Seguire la procedura guidata
 

@@ -4,7 +4,7 @@
 
 Designed by **Patrick (F1FQN)** with assistance from **DeepSeek Flash** AI.
 
-**Documented version: 1.0.48** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
+**Documented version: 1.0.49** · **License: AGPL-3.0-only** · **Server: Linux x86_64 and Raspberry Pi (single AppImage)** · **Clients: web browsers**
 
 ## Overview
 
@@ -12,14 +12,12 @@ ShackCore is client-server transceiver-control software. The server runs on Linu
 
 The software supports local control, remote control on the local network and remote control over the Internet. Remote access is password-protected, and the optional SWL profile allows reception-only sharing.
 
-## What's new in 1.0.48
+## What's new in 1.0.49
 
-- **All modes on one screen**: CW, RTTY, JS8, SSTV, Mercury and RADE V1/V2 use the original RF scope, a compact header, filters between VFO B and the bar graphs, and a vertical rail for LOG, MACROS and HELP;
-- **Compact layout with no page scrolling**: reduced waterfall, equal SSTV columns, RADE frequency grid in four columns;
-- **CW MULTI**: the secondary decoder splits the receive area into two equal panes, each with its own scrollbar;
-- **SSTV**: clicking the received image, partial or complete, opens a large free window updated while receiving, with a close cross;
-- white close crosses on red backgrounds for every window;
-- includes the 1.0.45 features: central media storage, SSTV/CQ/broadcast/recorder libraries, RADE voice CQ keyer, extended RTTY baud rates and SSTV gallery.
+- **Headless startup fixed**: the launcher ignores `HOST` inherited from the shell (as zsh does) and listens on `0.0.0.0`; `SHACKCORE_HOST` selects the listening address;
+- **CI-V addresses fixed**: each Icom model now uses its factory address (`8Eh` for the IC-7850/7851, `94h` for the IC-7300, `7Ah` for the IC-7600…) and the headless assistant lets you enter the address actually set on the radio;
+- **Startup diagnostics**: the failure message reports the health probe and its last response; `SHACKCORE_DEBUG=1` details the checks;
+- interface and features otherwise unchanged.
 
 ## Quick look
 
@@ -113,13 +111,13 @@ The relay queries `/api/health` on `127.0.0.1:7300` and `127.0.0.1:7388`: if it 
 
 Connect a good-quality USB cable, preferably shielded, between the computer and the transceiver. Clip-on ferrite chokes may be added at each end.
 
-Configure the transceiver first. Example for the ICOM IC-7300; the CI-V address may vary by model:
+Configure the transceiver first. Example for the ICOM IC-7300, whose factory CI-V address is `94h`; the address depends on the model (for example `8Eh` for the IC-7850/7851, `7Ah` for the IC-7600) and may have been changed in the radio menu:
 
 ```text
 MENU → SET → CONNECTORS → CI-V
 
 CI-V Baud Rate       : Auto
-CI-V Address         : 94h
+CI-V Address         : 94h   (IC-7300)
 CI-V Transceive      : OFF
 CI-V USB Port        : Unlink from [REMOTE]
 CI-V USB Baud Rate   : 115200
@@ -137,14 +135,14 @@ Power on the transceiver. Leave it in standby or switched off according to your 
 From a terminal:
 
 ```bash
-cd /path/to/ShackCore_Headless_1.0.48
-chmod +x ShackCore_Headless_1.0.48.AppImage
-./ShackCore_Headless_1.0.48.AppImage
+cd /path/to/ShackCore_Headless_1.0.49
+chmod +x ShackCore_Headless_1.0.49.AppImage
+./ShackCore_Headless_1.0.49.AppImage
 ```
 
 The AppImage can also be launched from the graphical desktop. Double-clicking it automatically opens a terminal window.
 
-The package also includes the portable launcher `ShackCore_Headless_1.0.48`, useful when FUSE is unavailable.
+The package also includes the portable launcher `ShackCore_Headless_1.0.49`, useful when FUSE is unavailable.
 
 ### 3. Follow the interactive setup
 

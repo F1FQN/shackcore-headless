@@ -179,15 +179,16 @@
   // Modèles strictement compatibles : CI-V USB + audio USB, même famille
   // de dialogue CAT que l'IC-7300. Cette liste est volontairement fermée.
   const SUPPORTED_RIG_IDS = new Set([3056, 3061, 3062, 3063, 3067, 3070, 3073, 3075, 3078, 3081, 3085, 3094]);
+  // Adresses CI-V usine, alignées sur la table icom_addr_list de Hamlib.
   const RIG_MODELS = [
-    { id: 3056, name: 'IC-7800', civ: 0x94 },
-    { id: 3061, name: 'IC-7200', civ: 0x94 },
-    { id: 3062, name: 'IC-7700', civ: 0x94 },
-    { id: 3063, name: 'IC-7600', civ: 0x94 },
-    { id: 3067, name: 'IC-7410', civ: 0x94 },
-    { id: 3070, name: 'IC-7100', civ: 0x94 },
+    { id: 3056, name: 'IC-7800', civ: 0x6A },
+    { id: 3061, name: 'IC-7200', civ: 0x76 },
+    { id: 3062, name: 'IC-7700', civ: 0x74 },
+    { id: 3063, name: 'IC-7600', civ: 0x7A },
+    { id: 3067, name: 'IC-7410', civ: 0x80 },
+    { id: 3070, name: 'IC-7100', civ: 0x88 },
     { id: 3073, name: 'IC-7300', civ: 0x94 },
-    { id: 3075, name: 'IC-7850/7851', civ: 0x94 },
+    { id: 3075, name: 'IC-7850/7851', civ: 0x8E },
     { id: 3078, name: 'IC-7610', civ: 0x98 },
     { id: 3081, name: 'IC-9700', civ: 0xA2 },
     { id: 3085, name: 'IC-705', civ: 0xA4 },
@@ -16577,10 +16578,12 @@
   }
 
   function selectedRigCiv() {
+    // L'adresse réellement configurée prime : elle peut différer de l'adresse
+    // usine affichée par la table (poste réglé sur une autre adresse CI-V).
+    const configured = Number(state.config?.rig?.civAddr);
+    if (Number.isFinite(configured) && configured > 0) return configured;
     const id = Number(state.config?.rig?.model || state.snapshot?.server?.modelId || 3073);
-    return RIG_MODELS.find((m) => m.id === id)?.civ
-      || Number(state.config?.rig?.civAddr)
-      || 0x94;
+    return RIG_MODELS.find((m) => m.id === id)?.civ || 0x94;
   }
 
   function updateFooterAppVersion() {
@@ -16962,7 +16965,7 @@
     if (rig.model) setVal('cfgModel', String(rig.model));
     setVal('cfgPort', rig.port || '/dev/ttyUSB0');
     setVal('cfgBaud', String(rig.baud || 115200));
-    setVal('cfgCiv', toHex(rig.civAddr || 148));
+    setVal('cfgCiv', toHex(rig.civAddr || RIG_MODELS.find((m) => m.id === Number(rig.model))?.civ || 0x94));
     setVal('cfgPoll', String(rig.pollMs || 500));
     setVal('cfgHost', rig.host || '127.0.0.1');
     setVal('cfgTcp', String(rig.tcpPort || 4533));

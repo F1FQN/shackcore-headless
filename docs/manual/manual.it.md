@@ -1,6 +1,6 @@
 # Informazioni su questo manuale
 
-Questo manuale descrive **ShackCore 1.0.48**, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.
+Questo manuale descrive **ShackCore 1.0.49**, software di controllo remoto per ricetrasmettitori compatibili con il protocollo CAT / CI-V di ICOM. Il server funziona su Linux (PC x86_64 o Raspberry Pi); le versioni Windows e macOS sono in sviluppo. La configurazione iniziale avviene nel terminale e l’utilizzo in un browser.
 
 **Design: Patrick F1FQN**  
 **Assistenza IA: DeepSeek Flash**  
@@ -18,20 +18,20 @@ Questo manuale descrive **ShackCore 1.0.48**, software di controllo remoto per r
 # Sommario
 
 1. [Presentazione](#presentation) <span class="toc-page">4</span>
-2. [Installazione](#installation) <span class="toc-page">7</span>
-3. [Configurazione nel terminale](#configuration-terminal) <span class="toc-page">9</span>
-4. [Connessione alla stazione](#connexion-poste) <span class="toc-page">13</span>
-5. [HTTPS, rete e audio](#https-reseau-audio) <span class="toc-page">15</span>
-6. [Interfaccia del browser](#interface-navigateur) <span class="toc-page">18</span>
-7. [Modalità di lavoro](#modes) <span class="toc-page">23</span>
-8. [Frequenze di chiamata](#frequences) <span class="toc-page">32</span>
-9. [Impostazioni, aiuto e scorciatoie](#reglages-aide) <span class="toc-page">35</span>
-10. [File, stop e manutenzione](#fichiers-maintenance) <span class="toc-page">37</span>
-11. [Risoluzione dei problemi](#depannage) <span class="toc-page">39</span>
-12. [Profili d’uso: operatore e SWL](#securite) <span class="toc-page">41</span>
-13. [Crediti e licenze](#credits) <span class="toc-page">45</span>
-14. [Installazione e configurazione su Raspberry Pi](#raspberry-pi) <span class="toc-page">46</span>
-15. [Appendice — Windows e macOS](#annexes) <span class="toc-page">51</span>
+2. [Installazione](#installation) <span class="toc-page">8</span>
+3. [Configurazione nel terminale](#configuration-terminal) <span class="toc-page">10</span>
+4. [Connessione alla stazione](#connexion-poste) <span class="toc-page">14</span>
+5. [HTTPS, rete e audio](#https-reseau-audio) <span class="toc-page">16</span>
+6. [Interfaccia del browser](#interface-navigateur) <span class="toc-page">19</span>
+7. [Modalità di lavoro](#modes) <span class="toc-page">24</span>
+8. [Frequenze di chiamata](#frequences) <span class="toc-page">33</span>
+9. [Impostazioni, aiuto e scorciatoie](#reglages-aide) <span class="toc-page">36</span>
+10. [File, stop e manutenzione](#fichiers-maintenance) <span class="toc-page">38</span>
+11. [Risoluzione dei problemi](#depannage) <span class="toc-page">40</span>
+12. [Profili d’uso: operatore e SWL](#securite) <span class="toc-page">42</span>
+13. [Crediti e licenze](#credits) <span class="toc-page">46</span>
+14. [Installazione e configurazione su Raspberry Pi](#raspberry-pi) <span class="toc-page">47</span>
+15. [Appendice — Windows e macOS](#annexes) <span class="toc-page">52</span>
 # 1. Presentazione {#presentation}
 
 ## 1.1 ShackCore
@@ -88,13 +88,22 @@ ShackCore non apre **alcuna finestra dell’applicazione**. Il terminale serve s
 
 ## 1.3 Modelli supportati
 
-| Modello | ID Hamlib | CI-V predefinito |
+| Modello | ID Hamlib | CI-V di fabbrica |
 |---|---:|---:|
-| IC-7300 | 3073| `94h` |
-| IC-7300 MK2 | 3094| `B6h` |
-| IC-7610 | 3078| `98h` |
-| IC-9700 | 3081| `A2h` |
-| IC-705 | 3085| `A4h` |
+| IC-7800 | 3056 | `6Ah` |
+| IC-7200 | 3061 | `76h` |
+| IC-7700 | 3062 | `74h` |
+| IC-7600 | 3063 | `7Ah` |
+| IC-7410 | 3067 | `80h` |
+| IC-7100 | 3070 | `88h` |
+| IC-7300 | 3073 | `94h` |
+| IC-7850/7851 | 3075 | `8Eh` |
+| IC-7610 | 3078 | `98h` |
+| IC-9700 | 3081 | `A2h` |
+| IC-705 | 3085 | `A4h` |
+| IC-7300 MK2 | 3094 | `B6h` |
+
+L’indirizzo CI-V di fabbrica dipende dal modello: solo l’IC-7300 è a `94h`. Prevale l’indirizzo realmente impostato nel menu CI-V del ricetrasmettitore; la procedura guidata propone l’indirizzo di fabbrica del modello e permette di correggerlo.
 
 ## 1.4 Architettura
 
@@ -121,7 +130,7 @@ CAT e PTT passano attraverso il server. L'audio viene catturato e renderizzato d
 ## 2.1 Prerequisiti
 
 - PC Linux x86_64 o Raspberry Pi (vedere l’appendice);
-- Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.48;
+- Hamlib 5 con supporto multicast, incluso nell’AppImage 1.0.49;
 - `ffmpeg` per registratore MP3;
 - cavo USB di buona qualità, preferibilmente schermato, con ferriti a clip possibili a ciascuna estremità;
 - PulseAudio o PipeWire con `parec` e `pacat` per il ponte audio;
@@ -148,18 +157,18 @@ arecord -l
 ## 2.2 Installazione
 
 ```bash
-unzip ShackCore_Headless_1.0.48.zip
-cd ShackCore_Headless_1.0.48
-chmod +x ShackCore_Headless_1.0.48 ShackCore_Headless_1.0.48.AppImage
-./ShackCore_Headless_1.0.48
+unzip ShackCore_Headless_1.0.49.zip
+cd ShackCore_Headless_1.0.49
+chmod +x ShackCore_Headless_1.0.49 ShackCore_Headless_1.0.49.AppImage
+./ShackCore_Headless_1.0.49
 ```
 
-Il lanciatore `ShackCore_Headless_1.0.48` forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se `libfuse2` non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.
+Il lanciatore `ShackCore_Headless_1.0.49` forza il funzionamento senza FUSE. Si avvia su tutte le distribuzioni Linux x86_64, anche se `libfuse2` non è installato. L'AppImage rimane disponibile per il lancio diretto sui sistemi dotati di FUSE.
 
 Lancio diretto di emergenza:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.48.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./ShackCore_Headless_1.0.49.AppImage
 ```
 
 Il runtime Node.js è incluso: Node non è richiesto sul sistema.
@@ -195,6 +204,7 @@ Tutti i testi della sceneggiatura sono in inglese, ma la prima scelta **Interfac
 |---|---|
 | **Interface language / Langue de l’interface** | Français, English, Español, Italiano o Português |
 | **Modello** | IC-7800, IC-7200, IC-7700, IC-7600, IC-7410, IC-7100, IC-7300, IC-7850/7851, IC-7610, IC-9700, IC-705 e IC-7300 MK2 (CI-V USB + audio USB) |
+| **CI-V address (hex)** | indirizzo CI-V del ricetrasmettitore, proposto con il valore di fabbrica del modello scelto (o l’indirizzo già convalidato se si riprende il profilo); modificabile da `01` a `DF` |
 | **Nominativo** | cartello della stazione |
 | **Nome o Cognome** | nome o cognome dell'operatore |
 | **Paese** | paese dell'operatore |
@@ -202,6 +212,8 @@ Tutti i testi della sceneggiatura sono in inglese, ma la prima scelta **Interfac
 | **QRA localizzatore** | localizzatore Maidenhead, ad esempio `JN25KT` |
 | **Porta USB** | porta seriale rilevata, ad esempio `/dev/ttyUSB0` |
 | **Password di accesso remoto (facoltativa)** | password di accesso remoto; lasciare vuota per consentire solo il profilo SWL da remoto |
+
+L’indirizzo CI-V di fabbrica dipende dal modello: `94h` per l’IC-7300, `8Eh` per l’IC-7850/7851, `7Ah` per l’IC-7600, ecc. Se il ricetrasmettitore è stato impostato su un altro indirizzo, inserire quel valore.
 
 La velocità seriale è **fissa a 115200 baud**. Non è richiesto: è obbligatorio per la cascata.
 
@@ -732,7 +744,7 @@ Selezionando RADEv1 o RADEv2, il VFO si porta sulla frequenza di chiamata predef
 Quando il modem è attivo, la stazione si registra con:
 
 ```text
-ShackCore 1.0.48 by <indicatif>
+ShackCore 1.0.49 by <indicatif>
 ```
 
 ## 7.8 Registro QSO e macro
@@ -915,7 +927,7 @@ Nessun file personale è incluso nell'AppImage.
 ## 10.3 Spegnimento
 
 ```bash
-./ShackCore_Headless_1.0.48.AppImage --stop
+./ShackCore_Headless_1.0.49.AppImage --stop
 ```
 
 ## Aggiornamento 10.4
@@ -969,6 +981,23 @@ Controllare cavo, diritti, CI-V e `Unlink from [REMOTE]`.
 ## 11.6 PTT bloccato
 
 Rilascia il pulsante o la barra spaziatrice, premi `Échap`, quindi disattiva l'PTT sulla stazione. La sicurezza del server si spegne dopo 3 minuti.
+
+## 11.7 Il server non si avvia
+
+Se il lanciatore mostra `FAILED: the server did not start` mentre `server.log` contiene il banner, `[CAT] Données CAT lues` e poi `[SIGTERM] arrêt…`, il server è partito ed è stato poi fermato dal lanciatore.
+
+Controllare la riga `Interface` del registro:
+
+- `http://127.0.0.1:7300`: il server ascolta correttamente in locale;
+- `http://<nome-macchina>:7300`: il server è stato associato al nome host tramite una variabile `HOST` ereditata dalla shell (zsh la esporta per impostazione predefinita).
+
+Dalla versione 1.0.49, il lanciatore ignora quel `HOST` e ascolta su `0.0.0.0`. Su una versione precedente:
+
+```bash
+env -u HOST ./ShackCore_Headless_1.0.48.AppImage
+```
+
+`SHACKCORE_HOST` permette di scegliere intenzionalmente un indirizzo di ascolto. `SHACKCORE_DEBUG=1` mostra i dettagli delle sonde di avvio.
 
 # 12. Profili d’uso: operatore e SWL {#securite}
 
@@ -1123,8 +1152,8 @@ ShackCore è disponibile per PC Linux x86_64 e per Raspberry Pi. Questa sezione 
 
 | Destinazione | Immagine SD BASE da masterizzare | AppImage ARM64 |
 | --- | --- | --- |
-| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.48_arm64.AppImage` |
-| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.48_arm64-pi5.AppImage` |
+| Raspberry Pi 2 v1.2, 3, 4, Zero 2 W, CM compatibili | `ShackCore_RPi234_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.49_arm64.AppImage` |
+| Raspberry Pi 5 | `ShackCore_RPi5_ARMv8_BASE.img.xz` | `ShackCore_Headless_1.0.49_arm64-pi5.AppImage` |
 
 L’immagine SD BASE è già operativa: contiene una base ShackCore 1.0.36, il runtime Node.js, Hamlib 5, il servizio di avvio e l’aggiornamento automatico. Non c’è nessun sistema operativo da installare né AppImage da copiare manualmente. Dopo la masterizzazione, la stazione si avvia e l’assistente di primo accesso configura ShackCore.
 
